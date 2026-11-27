@@ -137,14 +137,23 @@
 | TODO | 状态 | 前置条件 / 依赖 | 备注 |
 |---|---|---|---|
 | 01 范围白名单 | ⚠️ 有条件 | 先定清单格式（`.sdlc/change/<id>.json` vs commit trailer）与"未声明时不拦"的兼容策略 | `gate.sh scope` 原型仅在 speaker，未进框架 |
-| 02 验证报告 + 哈希 | ⚠️ 有条件 | 先定 `.sdlc/verify/<sha>.json` schema 与 collect facts 字段（涉及 schema 版本） | 原型 `gate.sh final/verify` 仅在 speaker |
+| 02 验证报告 + 哈希 | ⚠️ 部分完成 | 报告哈希链已实现；剩余"pre-push 结果落盘 `.sdlc/verify/<sha>.json` + collect facts" | 只需补验证结果，不必再做链 |
 | 03 红测门禁 | ⚠️ 有条件 | 先定与 `CLAUDE_FIX_TASK` 的开关绑定与误报处理 | 原型 `gate.sh red` 仅在 speaker |
 | 04 增量验证 + lint 基线 | ⚠️ 有条件 | 需设计 Gradle 变更→测试映射、基线存储与行号归一化 | 无原型，工作量最大 |
 | 05 审查 PASS 绑定 | ⚠️ 有条件 | 依赖 02 的 SHA 绑定；需 owner 先定义高风险路径与 `review.md` 格式 | |
 | 06 bug-commit 范围 | ⚠️ 有条件 | 与 01 的清单机制保持一致 | 实现本身简单 |
 | 08 push 审批技术化 | ⛔ 暂不具备 | 需先调研各 agent 运行时的可识别信号；禁止启发式 | 调研完成前保持文档约定 |
-| 09 SES 服务仓 CI | ⚠️ 有条件 | 外部：Actions secrets、分支保护、Testcontainers 运行环境 | 需仓库管理员操作，AI 只能提交 workflow |
+| 09 CI 权威门禁 | ⚠️ 有条件 | 外部：Actions secrets、分支保护、Testcontainers 运行环境 | 扩为 strict/链校验/`app-verify` |
 | 13 README 独立开发小节 | ✅ 可实施 | 依赖已满足（TODO-10/11 已归档） | 用真实命令写单仓降级/补传步骤 |
+| 14 远端下发回执 | ⚠️ 有条件 | 需 gh/CI 访问远端 PR 状态；先做单命令 adopt | 影响"签核后是否真的生效" |
+| 15 门禁证据存在性 | ✅ 可实施 | 需定义 artifact 路径解析（服务 clone/框架仓） | 防"文件删了 strict 仍过" |
+| 16 门禁队列时效 | ✅ 可实施 | 无 | due/report + 周报 |
+| 17 哈希链最新锚定 | ⚠️ 有条件 | 需定锚定格式（sidecar/anchor 文件） | 保护最新报告 |
+| 18 多服务下发 fixture | ✅ 可实施 | 无 | 两服务 appliesTo/退役清理 |
+| 19 E2E 脚本入库 | ✅ 可实施 | 无 | 已完成临时验证，整理即可 |
+| 20 S1→S2 提升脚手架 | ⚠️ 有条件 | 需定草稿文本策略（正文仍人写） | 不自动签核 |
+| 21 skill/lesson/context 物化 | ⚠️ 有条件 | 需定物化格式与下发位置 | 目前只有 constraint 可执行 |
+| 22 新服务初始认知 | ✅ 可实施 | 无 | 生成时 pin 当前 pack（或显式开关） |
 
 **全局前置条件**（每条都适用）：
 
@@ -152,7 +161,8 @@
 2. 新增门禁必须带 selftest 用例（当前基线 132 项，改完同步 §1 计数）；
 3. 完成后按文件头的归档规则移入 `todo-archive.md`。
 
-**建议顺序**：01 → 03 → 02 → 06 → 05 → 04；13 现在可实施；08/09 等条件满足再启动。
+**建议顺序**：19 → 13 → 15 → 16 → 18 → 14 → 17 → 02 → 01 → 03 → 06 → 20 → 21 → 22 → 05 → 04；
+08/09 等外部条件满足再启动。14/17 是"闭环可信度"的关键，不要长期排在后面。
 
 ### [ ] TODO-01（P1）变更范围白名单（scope guard）
 
@@ -171,6 +181,8 @@
 
 - 进展（2026-11-26）：`gate.sh final` 已产出 `final.json`（检查结果 + 变更内容 digest），`verify` 能发现 final 后改动；
   待并进 `pre-push` 与 `collect.sh` 的 report。
+- 进展（2026-11-27）：**报告哈希链已实现**（`verify-report-chain.sh`，validate 断链即失败）；
+  仍未做的是"pre-push 验证结果落盘并与 collect facts 绑定"，本条只保留这部分。
 
 - 现状：`pre-push` 跑完验证只打印结果，不落盘、不可审计。
 - 建议：`pre-push` 成功后在 `.sdlc/verify/<HEAD>.json` 记录：`commitSha`、命令、退出码、耗时、环境（JDK/Gradle 版本）、输出摘要哈希；`collect.sh` 把它带进 execution report 的 facts（新增字段需同步 schema）。
@@ -216,13 +228,14 @@
 - 建议：研究 agent 运行时可识别的环境变量（Claude Code/Codex/opencode），在 agent 上下文中要求 `SDL_PUSH_APPROVED=1` 才放行；人类终端保持原行为。不可识别时保持文档约定，不要用不可靠的启发式。
 - 验收：agent 环境无审批 → 被拦且提示"询问人类"；人类终端正常推送；两种环境的 selftest（用 env 模拟）。
 
-### [ ] TODO-09（P3）SES 服务仓 CI 镜像
+### [ ] TODO-09（P1）CI 权威门禁（控制平面 + 服务）
 
 - 现状：`ses-control-plane` / `ses-speaker-management` 已有 GitHub 私有远端，但**没有验证 CI**；
   只带了 `collect.yml`（缺 `MANAGEMENT_REPO`/`SYNC_TOKEN` 时上传 no-op），本地 hook 仍是唯一验证门禁。
-- 建议：加 GitHub Actions：`app-verify all`（含 Testcontainers）+ `validate-skills`，作为权威门禁；
+- 建议：加 GitHub Actions 作为权威门禁：服务仓 `app-verify build+test+lint`（itest 视环境）+
+  `validate-skills`；控制平面 `validate-project --strict` + `verify-report-chain` + `local-cognition-report`；
   本地 hook 只做快速失败；`collect.yml` 的上传步骤保持"未配置即跳过"。
-- 验收：PR 上 CI 必跑且失败阻断合并；本地与 CI 的命令一致（同一脚本入口）。
+- 验收：PR 上 CI 必跑且失败阻断合并（分支保护）；本地与 CI 使用同一脚本入口；strict/链校验在远端也执行。
 
 
 
@@ -233,6 +246,75 @@
 - 依赖：已满足（TODO-10/11 已归档；`SDL_MGMT_REPO`、`--resolve-mgmt`、`replay-reports.sh` 可直接写进文档）。
 - 内容：4.0 的降级表 + 单仓可用的验证命令 + 补传步骤 + 何时必须要有 control-plane。
 - 验收：模板 README 与已生成服务仓 README 同步；命令可复制执行；不承诺尚未实现的能力。
+
+### [ ] TODO-14（P0）远端下发回执（adopt）
+
+- 现状：`sync-cognition-remote.sh` 只记录 `pendingVersion`/`pendingPr`；PR 合并后注册表不会自动转成 adopted，
+  可能长期显示旧版本（`validate` 只校验"注册表 vs 本地 clone"的漂移，远端合并后无人回写）。
+- 建议：新增 `scripts/adopt-cognition.sh <mgmt> <service>`：读取远端 `service.json` 的 pin，回写注册表并清
+  `pendingVersion/pendingPr`；控制平面用 workflow 或定时任务检查 pendingPr 的合并状态；人工也能一键执行。
+- 验收：PR 合并后注册表变为实际 pin；pending 字段清空；`validate` 通过；无权限/无 gh 时明确失败；
+  selftest 用本地模拟或 gh stub 覆盖。
+
+### [ ] TODO-15（P1）门禁证据存在性校验
+
+- 现状：`implementation.artifact` 是文本路径，`validate --strict` 只认 `status=synced`；门禁文件被删/改名后
+  strict 仍通过。
+- 建议：`validate`/`have_gate` 校验每条 implementation 的 artifact 在声明的 repo 中真实存在；
+  本地 clone 不可见时给 warning（strict 可配置为失败）。
+- 验收：删除门禁文件后 `--strict` 失败；恢复后通过；selftest 覆盖"文件存在/缺失/仓库不可见"。
+
+### [ ] TODO-16（P1）门禁队列时效与报告
+
+- 现状：`gate-queue.sh` 的 open 任务没有 due，也没有积压扫描；deterministic 规则可以永远停在 open。
+- 建议：`add --due`；`gate-queue.sh due [--days]` / `report`；`knowledge-review.yml` 汇总 open/overdue；
+  SessionStart 一行提示优先显示逾期项。
+- 验收：逾期任务可查询并进入周报；不会自动关闭；selftest 覆盖 due/report。
+
+### [ ] TODO-17（P1）哈希链最新报告锚定
+
+- 现状：链校验保护"每条报告与上一条"的链接；最新一条报告没有后继，单独篡改无法发现。
+- 建议：collect 上传时附带锚定文件（如 `reports/<toSha>.sha256`）或把 `lastHash` 写入注册表/签名文件；
+  `validate` 比对最新报告哈希与锚定值。锚定文件必须与报告分开存放，不能由报告自身推导。
+- 验收：篡改最新报告 → `validate` 失败；正常 collect/replay 通过；历史链行为不变；selftest 覆盖。
+
+### [ ] TODO-18（P1）多服务下发 fixture
+
+- 现状：真实项目只有 speaker 一个服务；`appliesTo` 多服务、同名门禁、跨服务提升候选只用合成报告测过。
+- 建议：selftest/E2E 生成两个 business 服务，同一 project gate `appliesTo` 两者；验证 `--check`/`--write`
+  覆盖两个服务、部分缺失时 strict 失败、退役时两边都清理。
+- 验收：新增 5~6 条 selftest 用例；不依赖 Docker/网络。
+
+### [ ] TODO-19（P1）E2E 闭环脚本入库
+
+- 现状：2026-11-27 的端到端验证使用临时脚本跑通（scaffold → S1 → collect → analyze → sign-off → gate →
+  sync → chain → retire → reject），但脚本未入库。
+- 建议：整理为 `scripts/e2e-knowledge-loop.sh`（阶段化输出、`--keep` 保留临时目录、默认清理），
+  可选接入 CI 的独立 job（不与 selftest 互相调用）。
+- 验收：一键运行输出 `E2E PASS`；失败时保留现场并指出阶段；文档给出命令。
+
+### [ ] TODO-20（P2）S1 → S2 提升脚手架
+
+- 现状：`local-cognition-report.sh` 能提示跨服务提升候选，但不能生成 proposal 草稿；正文仍要人写。
+- 建议：新增 `promote-local-cognition.sh <candidate>`，用上报的 `problem/summary/gate` 生成
+  `scope=project`、`status=proposed` 的草稿（`statement` 留空/待人工补全），附 provenance/证据；
+  不自动签核。
+- 验收：候选 → 草稿 proposal；人工补正文后可走现有签核；不产生 active 条目；selftest 覆盖。
+
+### [ ] TODO-21（P2）skill/lesson/context 物化与分发
+
+- 现状：pack 的 `skill`/`lesson`/`context` 类型只作为文本渲染进服务 block；没有像 constraint 那样
+  物化成可执行/可加载资产。
+- 建议：定义物化格式与下发：`skill` → 服务/控制平面的 `.agents/skills/<id>/SKILL.md`；`lesson/context`
+  → `docs/` 或独立 managed block；`sync-cognition` 负责写入，退役时清理；`validate` 校验存在性。
+- 验收：签核一条 skill 后下发可见并可被 agent 加载；退役后清理；selftest 覆盖。
+
+### [ ] TODO-22（P2）新服务初始认知
+
+- 现状：新服务从 `cognitionPack.version = 0.0.0` 开始，需要人工再点一次下发。
+- 建议：`new-service-repo.sh` 在管理仓已有 pack 时，把新服务 pin 到当前版本并复制 `.sdlc/cognition-pack.json`
+  （或提供 `--adopt-cognition` 显式开关，避免生成时隐式扩散）。
+- 验收：新建服务直接 pin 当前版本并通过 `validate` 漂移检查；无 pack 时保持 0.0.0；selftest 覆盖。
 
 ---
 
@@ -296,3 +378,6 @@ git checkout main && git push gate-test main                 # 应被拦
   pre-push 改用 `--strict`；pack 0.1.11 下发到 speaker（注册表同步到 0.1.11）；selftest 132 项。
 - 2026-11-27：补齐规则退役（`retire-cognition.sh`、signoff Active 列表、guardrail/队列联动、sync 清理）
   与报告哈希链校验（`verify-report-chain.sh`，validate 断链即失败）；selftest 132 项。
+- 2026-11-27：把闭环审计缺口补进 TODO-14～22（远端 adopt 回执、门禁证据存在性、队列时效、
+  哈希链最新锚定、多服务 fixture、E2E 脚本、S1→S2 脚手架、知识类型物化、新服务初始认知）；
+  更新 §4.1 优先级；TODO-02 标注"链已完成，剩余验证结果落盘"。
