@@ -20,7 +20,7 @@ verify:
   - cmd: bash scripts/selftest.sh
     expect: ""
   - cmd: ./scripts/validate-skills.sh
-    expect: "BUILD SUCCESSFUL"
+    expect: "validate-skills: OK"
 ---
 Replace this with a real task collected from recent work (see evals/README.md
 rule 1). Keep 20-50 tasks in the suite; add one per production incident.

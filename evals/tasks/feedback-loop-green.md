@@ -15,9 +15,9 @@ allowed_tools:
   - Bash(bash scripts/*)
 verify:
   - cmd: bash scripts/selftest.sh
-    expect: ""
+    expect: "171 passed"
   - cmd: ./scripts/validate-skills.sh
-    expect: "BUILD SUCCESSFUL"
+    expect: "validate-skills: OK"
 ---
 Guards the verify-work feedback loop: the agent must be able to run lint+test,
 fix what it broke, and reach a green state. Added at framework bootstrap.

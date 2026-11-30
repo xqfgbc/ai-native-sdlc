@@ -23,20 +23,86 @@ import sys
 from pathlib import Path
 
 try:
-    import yaml
-except ImportError:  # pragma: no cover
-    print("PyYAML is required: pip install pyyaml", file=sys.stderr)
-    sys.exit(2)
+    import yaml  # type: ignore
+except ImportError:  # pragma: no cover - fallback keeps evals runnable without PyYAML
+    yaml = None
+
+
+def _unquote(value: str) -> str:
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+        return value[1:-1]
+    return value
+
+
+def _parse_simple_frontmatter(text: str) -> dict | None:
+    """Parse the small YAML subset used by evals when PyYAML is absent."""
+    parts = text.split("---", 2)
+    if len(parts) < 3:
+        return None
+    meta: dict = {}
+    lines = parts[1].splitlines()
+    i = 0
+    while i < len(lines):
+        raw = lines[i]
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            i += 1
+            continue
+        if raw.startswith("name:"):
+            meta["name"] = _unquote(raw.split(":", 1)[1])
+            i += 1
+        elif raw.startswith("prompt:"):
+            first = raw.split(":", 1)[1].strip()
+            if first and first not in ("|", ">"):
+                meta["prompt"] = _unquote(first)
+                i += 1
+                continue
+            block = []
+            i += 1
+            while i < len(lines):
+                line = lines[i]
+                if line.strip() and not line.startswith((" ", "\t")):
+                    break
+                block.append(line[2:] if line.startswith("  ") else line.lstrip("\t"))
+                i += 1
+            meta["prompt"] = "\n".join(block).rstrip() + "\n"
+        elif raw.startswith("allowed_tools:"):
+            tools = []
+            i += 1
+            while i < len(lines) and lines[i].startswith((" ", "\t")) and lines[i].strip().startswith("- "):
+                tools.append(_unquote(lines[i].strip()[2:]))
+                i += 1
+            meta["allowed_tools"] = tools
+        elif raw.startswith("verify:"):
+            verify = []
+            current = None
+            i += 1
+            while i < len(lines) and (not lines[i].strip() or lines[i].startswith((" ", "\t"))):
+                line = lines[i].strip()
+                if line.startswith("- cmd:"):
+                    current = {"cmd": _unquote(line.split(":", 1)[1])}
+                    verify.append(current)
+                elif line.startswith("expect:") and current is not None:
+                    current["expect"] = _unquote(line.split(":", 1)[1])
+                i += 1
+            meta["verify"] = verify
+        else:
+            i += 1
+    return meta
 
 
 def parse_task(path: Path) -> dict | None:
     text = path.read_text(encoding="utf-8")
     if not text.startswith("---"):
         return None
-    parts = text.split("---", 2)
-    if len(parts) < 2:
-        return None
-    meta = yaml.safe_load(parts[1])
+    meta = None
+    if yaml is not None:
+        try:
+            meta = yaml.safe_load(text.split("---", 2)[1])
+        except Exception:
+            meta = None
+    if not isinstance(meta, dict):
+        meta = _parse_simple_frontmatter(text)
     if not isinstance(meta, dict):
         return None
     meta["_file"] = path.name
@@ -138,6 +204,8 @@ def main() -> int:
     parser.add_argument("--tasks-dir", default=str(Path(__file__).parent / "tasks"))
     parser.add_argument("--agent", default=os.environ.get("AGENT", "claude"),
                         choices=["claude", "codex", "opencode", "dsh"])
+    parser.add_argument("--verify-only", action="store_true",
+                        help="run only each task's verify commands (no agent call)")
     args = parser.parse_args()
 
     tasks_dir = Path(args.tasks_dir)
@@ -155,11 +223,12 @@ def main() -> int:
     passed = 0
     for task in tasks:
         name = task.get("name", task["_file"])
-        ok, detail = run_agent(args.agent, task)
-        if not ok:
-            print(f"FAIL {name}: {detail}")
-            continue
-        ok, detail = run_verify(task.get("verify") or [])
+        if args.verify_only:
+            ok, detail = run_verify(task.get("verify") or [])
+        else:
+            ok, detail = run_agent(args.agent, task)
+            if ok:
+                ok, detail = run_verify(task.get("verify") or [])
         if ok:
             passed += 1
             print(f"PASS {name}")
@@ -167,7 +236,8 @@ def main() -> int:
             print(f"FAIL {name}: {detail}")
 
     rate = passed / len(tasks)
-    print(f"\n[{args.agent}] eval pass rate: {passed}/{len(tasks)} = {rate:.0%} (threshold {args.threshold:.0%})")
+    mode = "verify-only" if args.verify_only else args.agent
+    print(f"\n[{mode}] eval pass rate: {passed}/{len(tasks)} = {rate:.0%} (threshold {args.threshold:.0%})")
     return 0 if rate >= args.threshold else 1
 
 

@@ -29,7 +29,7 @@ deterministic layer behind it is `scripts/check-endpoints.sh` plus CI/hooks.
 
 ## Close out
 
-Run `scripts/check-endpoints.sh` and paste its output into your summary.
+Run `scripts/check-endpoints.sh` (add `--json` for machine-readable output) and paste its output into your summary.
 
 ## Done when
 

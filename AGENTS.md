@@ -143,6 +143,7 @@ intent/<YYYY-MM-DD>-<slug>/
 - 加载技能：**incident-to-intent**。
 - 读 `config/bands.yaml` 的指标层级：1σ 只记录；2σ 只读诊断；3σ 提议——开 PR 进评审门，或触发预批准 runbook
   `docs/runbook-rollback-deploy.md`。绝不在评审门外应用生产修复。
+- 注意：`config/bands.yaml` 目前只是阈值配置，**没有内置检测器**；外部监控/CI 未接入前，不得声称控制带门禁已生效。
 - 产物：诊断写成新 `intent/<date>-<slug>/intent.md`，像其他变更一样走阶段 1。
 - 度量：breach 到 intent 的时间；同类重复事故（每次修复加一条 eval）。
 

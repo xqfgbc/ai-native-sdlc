@@ -23,7 +23,7 @@
         "type": "object",
         "required": ["id", "type", "scope", "title", "status", "enforcement"],
         "properties": {
-          "id": { "type": "string", "pattern": "^(C|S|L|X)-\\d{3,}$", "description": "C=constraint, S=skill, L=lesson, X=context" },
+          "id": { "type": "string", "pattern": "^(P|C|S|L|X)-[A-Za-z0-9][A-Za-z0-9._-]*$", "description": "P=proposal (promoted), C=constraint, S=skill, L=lesson, X=context" },
           "type": { "enum": ["constraint", "skill", "lesson", "context"] },
           "scope": { "enum": ["project", "service", "process"] },
           "title": { "type": "string" },

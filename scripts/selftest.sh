@@ -61,6 +61,7 @@ fi
 [ -f "$WORK/demo-order-service-management/.github/workflows/collect.yml" ] && ok "service repo collect workflow (C1)" || bad "collect workflow"
 [ -f "$WORK/demo-order-service-management/scripts/upload-report.sh" ] && ok "service repo upload script (C2)" || bad "upload script"
 [ -f "$WORK/demo-order-service-management/scripts/app-verify.sh" ] && ok "service repo unified verify CLI" || bad "app-verify"
+[ -f "$WORK/demo-order-service-management/scripts/check-endpoints.sh" ] && ok "service repo ships the endpoint check" || bad "endpoint check shipped"
 grep -q 'out-of-order: true' "$WORK/demo-order-service-management/src/main/resources/application.yml" \
   && ok "business template allows timestamped out-of-order Flyway migrations" || bad "flyway out-of-order"
 [ -f "$WORK/demo-order-service-management/feature-map.md" ] && ok "feature map seeded" || bad "feature-map"
@@ -469,6 +470,15 @@ if grep -q "本地探针规则" "$local_report" 2>/dev/null; then
 else
   ok "local statement is not uploaded"
 fi
+# Layer facts must follow the current package layout (apis/domain/infrastructure/configuration).
+mkdir -p "$SVC/src/main/java/com/example/app/domain"
+printf 'package com.example.app.domain;\nclass LayerProbe {}\n' > "$SVC/src/main/java/com/example/app/domain/LayerProbe.java"
+( cd "$SVC" && git add src/main/java/com/example/app/domain/LayerProbe.java \
+  && git commit -q -m "[AI-Agent] #N/A chore: layer probe" && bash .sdlc/collect.sh >/dev/null )
+layer_sha="$(git -C "$SVC" rev-parse HEAD)"
+layer_report="$(find "$WORK/demo-control-plane/execution" -name "$layer_sha.json" | head -1)"
+[ -n "$layer_report" ] && jq -e '.spec.facts.layers | contains(["domain"])' "$layer_report" >/dev/null 2>&1 \
+  && ok "collect infers the domain layer from the new package layout" || bad "collect layer inference"
 # S1 rollup + cross-service promotion signal + stale gate detection.
 lcr="$( cd "$WORK/demo-control-plane" && bash scripts/local-cognition-report.sh . --json 2>/dev/null )"
 [ "$(printf '%s' "$lcr" | jq -r '[.services[]|select(.service=="order-service")]|length')" = "1" ] \
@@ -553,6 +563,18 @@ else
 fi
 ( cd "$SVC" && bash scripts/red-check.sh check --task selftest-red --quiet ) \
   && ok "red-check finds the evidence" || bad "red-check check"
+# A red record from an unrelated commit must not satisfy the gate.
+red_file="$SVC/.sdlc/red/selftest-red.json"
+cp "$red_file" "$WORK/red-backup.json"
+side_commit="$(git -C "$SVC" commit-tree "$(git -C "$SVC" rev-parse HEAD^{tree})" \
+  -p "$(git -C "$SVC" rev-parse HEAD)" -m "side red probe")"
+jq --arg h "$side_commit" '.head=$h' "$red_file" > "$WORK/red-side.json" && mv "$WORK/red-side.json" "$red_file"
+if ( cd "$SVC" && bash scripts/red-check.sh check --task selftest-red --quiet ) >/dev/null 2>&1; then
+  bad "red-check rejects evidence from an unrelated commit"
+else
+  ok "red-check rejects evidence from an unrelated commit"
+fi
+cp "$WORK/red-backup.json" "$red_file"
 ( cd "$SVC" && SDL_FIX_TASK=selftest-red SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest \
   bash .githooks/pre-push ) >/dev/null 2>&1 \
   && ok "pre-push accepts red evidence" || bad "pre-push red evidence"
@@ -656,6 +678,90 @@ fi
 ( for _ in 1 2 3 4 5 6 7 8; do sleep 1; kill -0 "$ns_pid" 2>/dev/null || exit 0; done; kill "$ns_pid" 2>/dev/null ) &
 if wait "$ns_pid" 2>/dev/null; then ns_rc=0; else ns_rc=$?; fi
 [ "$ns_rc" -le 1 ] && [ -s "$WORK/no-secrets.out" ] && ok "no-secrets hook does not block on an open stdin pipe" || bad "no-secrets stdin hang"
+
+# 6b. endpoint heuristic scans the real source tree (not a non-existent services/).
+mkdir -p "$WORK/ep/src/main/java/com/example/apis"
+cat > "$WORK/ep/src/main/java/com/example/apis/BadController.java" <<'EOF'
+package com.example.apis;
+import org.springframework.web.bind.annotation.*;
+@RestController
+class BadController {
+  @PostMapping("/x")
+  void x(@RequestBody String body) {}
+}
+EOF
+ep_rc=0
+ep_out="$(bash "$ROOT/scripts/check-endpoints.sh" "$WORK/ep" 2>&1)" || ep_rc=$?
+[ "$ep_rc" -eq 1 ] && printf '%s' "$ep_out" | grep -q 'BadController.java' \
+  && ok "check-endpoints finds a controller without @Valid" || bad "check-endpoints missing @Valid"
+ep_json="$(bash "$ROOT/scripts/check-endpoints.sh" --json "$WORK/ep" 2>/dev/null || true)"
+[ "$(printf '%s' "$ep_json" | jq -r '.ok')" = "false" ] \
+  && ok "check-endpoints --json reports the finding" || bad "check-endpoints --json"
+cat > "$WORK/ep/src/main/java/com/example/apis/GoodController.java" <<'EOF'
+package com.example.apis;
+import org.springframework.web.bind.annotation.*;
+@RestController
+class GoodController {
+  @PostMapping("/x")
+  void x(@Valid @RequestBody String body) {}
+}
+EOF
+rm -f "$WORK/ep/src/main/java/com/example/apis/BadController.java"
+bash "$ROOT/scripts/check-endpoints.sh" "$WORK/ep" >/dev/null 2>&1 \
+  && ok "check-endpoints passes when @Valid is present" || bad "check-endpoints @Valid"
+
+# 6c. production gate: mutating + production, but read-only/dev commands pass.
+pg_rc=0
+printf '{"tool_input":{"command":"kubectl apply -f overlays/prod"}}' | bash "$ROOT/hooks/production-gate.sh" >/dev/null 2>&1 || pg_rc=$?
+[ "$pg_rc" -eq 2 ] && ok "production-gate blocks a prod mutation" || bad "production-gate prod mutation"
+printf '{"tool_input":{"command":"kubectl get pods -n prod"}}' | bash "$ROOT/hooks/production-gate.sh" >/dev/null 2>&1 \
+  && ok "production-gate allows prod read-only" || bad "production-gate prod read"
+printf '{"tool_input":{"command":"kubectl apply -f overlays/dev"}}' | bash "$ROOT/hooks/production-gate.sh" >/dev/null 2>&1 \
+  && ok "production-gate allows a dev mutation" || bad "production-gate dev"
+printf '{"tool_input":{"command":"helm upgrade app ./chart -n production"}}' \
+  | RELEASE_APPROVAL=tester bash "$ROOT/hooks/production-gate.sh" >/dev/null 2>&1 \
+  && ok "production-gate allows an explicitly approved prod mutation" || bad "production-gate approval"
+
+# 6d. schema subset validator is actually wired into control-plane validation.
+python3 "$ROOT/scripts/validate-schema.py" "$ROOT/schemas/service-registry.schema.json" \
+  "$WORK/demo-control-plane/loop/04-build/services.json" >/dev/null 2>&1 \
+  && ok "schema validator accepts the registry" || bad "schema validator registry"
+jq 'del(.services)' "$WORK/demo-control-plane/loop/04-build/services.json" > "$WORK/bad-registry.json"
+if python3 "$ROOT/scripts/validate-schema.py" "$ROOT/schemas/service-registry.schema.json" "$WORK/bad-registry.json" >/dev/null 2>&1; then
+  bad "schema validator rejects a missing required field"
+else
+  ok "schema validator rejects a missing required field"
+fi
+if ( cd "$WORK/demo-control-plane" && cp loop/04-build/services.json "$WORK/registry-backup.json" \
+  && cp "$WORK/bad-registry.json" loop/04-build/services.json \
+  && bash scripts/validate-project.sh . >/dev/null 2>&1 ); then
+  bad "validate-project fails on a schema-invalid registry"
+else
+  ok "validate-project fails on a schema-invalid registry"
+fi
+cp "$WORK/registry-backup.json" "$WORK/demo-control-plane/loop/04-build/services.json"
+
+# 6e. eval runner works without PyYAML/API keys (--verify-only).
+mkdir -p "$WORK/eval-task"
+cat > "$WORK/eval-task/probe.md" <<'EOF'
+---
+name: probe
+prompt: |
+  noop
+verify:
+  - cmd: "true"
+    expect: ""
+---
+EOF
+python3 "$ROOT/evals/run.py" --verify-only --tasks-dir "$WORK/eval-task" --threshold 1.0 >/dev/null 2>&1 \
+  && ok "evals run locally with --verify-only" || bad "evals --verify-only"
+
+# 6f. skill examples must use the commit format enforced by commit-msg.
+if grep -rqE '`(intent|spec|plan)\(<slug>\):' "$ROOT/.agents/skills" 2>/dev/null; then
+  bad "skill commit examples avoid the legacy intent()/spec()/plan() form"
+else
+  ok "skill commit examples avoid the legacy intent()/spec()/plan() form"
+fi
 
 # 7. framework skills config
 "$ROOT/scripts/validate-skills.sh" >/dev/null && ok "validate-skills passes" || bad "validate-skills"

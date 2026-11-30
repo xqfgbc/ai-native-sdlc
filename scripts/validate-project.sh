@@ -13,6 +13,24 @@ cd "$MGMT"
 fail=0
 fail_msg() { echo "VALIDATE: $1" >&2; fail=1; }
 
+# JSON Schema subset validation (stdlib only; see scripts/validate-schema.py).
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCHEMA_DIR=""
+for d in sync/schemas "$SCRIPT_DIR/../schemas" "${SDL_FRAMEWORK_REPO:-}/schemas"; do
+  [ -n "$d" ] && [ -d "$d" ] && { SCHEMA_DIR="$d"; break; }
+done
+VALIDATOR="$SCRIPT_DIR/validate-schema.py"
+schema_check() { # <instance> <schema-name>
+  local inst="$1" name="$2" out
+  [ -f "$inst" ] || return 0
+  if [ -n "$SCHEMA_DIR" ] && [ -f "$SCHEMA_DIR/$name" ] && [ -f "$VALIDATOR" ]; then
+    out="$(python3 "$VALIDATOR" "$SCHEMA_DIR/$name" "$inst" 2>&1)" \
+      || fail_msg "schema: $inst: ${out}"
+  else
+    echo "VALIDATE: WARN: schema validator or $name unavailable; skipped $inst" >&2
+  fi
+}
+
 # 1. services.json
 REG="loop/04-build/services.json"
 if [ ! -f "$REG" ]; then fail_msg "missing $REG"; else
@@ -20,6 +38,7 @@ if [ ! -f "$REG" ]; then fail_msg "missing $REG"; else
     || fail_msg "services.json invalid (apiVersion/kind/services)"
   jq -e '.services | all(has("name") and has("type") and has("repo") and has("phase") and has("requirements"))' "$REG" >/dev/null 2>&1 \
     || fail_msg "services.json: entry missing required fields"
+  schema_check "$REG" service-registry.schema.json
 fi
 
 # 2. cognition pack
@@ -33,6 +52,7 @@ if [ ! -f "$PACK" ]; then fail_msg "missing $PACK"; else
   jq -e '[.items[]|select(.status=="retired")
           |select((.retiredAt // "")=="" or (.retiredBy // "")=="")]|length==0' "$PACK" >/dev/null 2>&1 \
     || fail_msg "pack.json: retired item missing retiredAt/retiredBy"
+  schema_check "$PACK" cognition-pack.schema.json
 fi
 
 # 2b. cognition adoption consistency
@@ -172,6 +192,7 @@ REPORTS="$(find execution -path '*/reports/*.json' -type f 2>/dev/null || true)"
 for f in $REPORTS; do
   jq -e '.apiVersion == "sdlc/v1" and .kind == "ExecutionReport" and (.metadata.service|length>0) and (.spec.stage|length>0)' "$f" >/dev/null \
     || fail_msg "report invalid: $f"
+  schema_check "$f" execution-report.schema.json
   # Local cognition is reported as evidence/context only; a statement here is a leak.
   jq -e '[.spec.localCognition[]? | select(has("statement"))] | length == 0' "$f" >/dev/null 2>&1 \
     || fail_msg "report leaks a local cognition statement: $f"

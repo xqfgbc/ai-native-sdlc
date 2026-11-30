@@ -22,7 +22,7 @@ editing a document.
    alternatives were rejected.
 5. Iterate until an engineer who never saw the conversation could implement from
    the plan alone.
-6. Commit `plan.md` (message `plan(<slug>): implementation plan`). The accepted
+6. Commit `plan.md` (message `[AI-Agent] #N/A docs: plan <slug>`). The accepted
    plan joins the audit trail and the PR review later checks the diff against it.
 7. When implementation departs from the plan, update `plan.md` in the same commit.
 

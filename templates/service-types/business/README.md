@@ -97,7 +97,7 @@ bash scripts/replay-reports.sh <mgmt>       # 幂等；已存在的报告跳过
    `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT=<adot collector>`。
 5. **验证后再说完成**：`bash scripts/app-verify.sh all`（itest 需 Docker/Podman）或至少 build+test+lint，
    把输出贴进结果；同步 `feature-map.md`。测试失败改代码，不改测试（bug 修复流程除外）。
-6. **提交与门禁**：消息遵循 `AGENTS.md §6`（如 `feat(<slug>): add {{SERVICE}} lookup`）。
+6. **提交与门禁**：消息遵循 `AGENTS.md §6`（如 `[AI-Agent] #N/A feat: add {{SERVICE}} lookup`）。
    `pre-commit`（secret / 受保护路径 / Boot4 违规）、`commit-msg`、`pre-push`（推送前 build+test+lint）
    会自动执行；`release*` 分支必须走 PR，其他分支可直推但必须先过验证。
 7. **采集与会话**：commit 后运行 `bash .sdlc/collect.sh`，增量报告上传到控制平面仓 `execution/`；

@@ -29,7 +29,7 @@ allowed_tools:
   - Bash(bash scripts/*)
 verify:
   - cmd: bash scripts/selftest.sh
-    expect: "155 passed"
+    expect: "171 passed"
   - cmd: ./scripts/validate-skills.sh
     expect: "validate-skills: OK"
 ---
@@ -39,6 +39,10 @@ verify:
 ## 本地运行
 
 ```bash
+# 无 API key / 只验证任务定义与 verify 命令
+python3 evals/run.py --verify-only --threshold 1.0
+
+# 真正跑 agent
 ANTHROPIC_API_KEY=... python3 evals/run.py --agent claude --threshold 0.8
 OPENAI_API_KEY=...   python3 evals/run.py --agent codex --threshold 0.8
 python3 evals/run.py --agent opencode --threshold 0.8

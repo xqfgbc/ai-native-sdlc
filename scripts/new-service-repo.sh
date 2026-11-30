@@ -178,7 +178,7 @@ cp "$ROOT/scripts/replay-reports.sh" "$TARGET/scripts/" 2>/dev/null || true
 cp "$ROOT/scripts/app-verify.sh" "$TARGET/scripts/" 2>/dev/null || true
 [ -f "$TARGET/scripts/app-verify.sh" ] && chmod +x "$TARGET/scripts/app-verify.sh"
 # Trust ladder + scanner queue tooling.
-cp "$ROOT/scripts/autopilot-gate.sh" "$ROOT/scripts/scan-findings.sh" "$TARGET/scripts/" 2>/dev/null || true
+cp "$ROOT/scripts/autopilot-gate.sh" "$ROOT/scripts/scan-findings.sh" "$ROOT/scripts/check-endpoints.sh" "$TARGET/scripts/" 2>/dev/null || true
 chmod +x "$TARGET/scripts/autopilot-gate.sh" "$TARGET/scripts/scan-findings.sh" 2>/dev/null || true
 
 # Deterministic guardrails: ship the universal hooks with the repo and enable

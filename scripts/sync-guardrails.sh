@@ -41,6 +41,7 @@ FILES=(
   "scripts/app-verify.sh|scripts/app-verify.sh"
   "scripts/autopilot-gate.sh|scripts/autopilot-gate.sh"
   "scripts/change.sh|scripts/change.sh"
+  "scripts/check-endpoints.sh|scripts/check-endpoints.sh"
   "scripts/red-check.sh|scripts/red-check.sh"
   "scripts/cognition.sh|scripts/cognition.sh"
   "scripts/collect.sh|.sdlc/collect.sh"

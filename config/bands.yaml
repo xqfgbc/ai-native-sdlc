@@ -1,9 +1,12 @@
 # Control bands for closing the loop (Stage 6: Maintain).
 #
-# Detection is deterministic: a version-controlled script computes the
-# baseline (mean + stddev over a rolling window, Western Electric rules so
-# bands catch slow drift as well as spikes) and invokes Claude per tier.
-# No model is involved in detection.
+# STATUS: reference configuration only. This repository does not ship a metrics
+# ingester or detector; an external monitoring/CI job must compute the baseline
+# and evaluate these tiers. Do not treat this file as an active gate until that
+# detector exists (tracked as TODO-23/24 follow-up).
+#
+# Intended semantics once wired: deterministic baseline (mean + stddev over a
+# rolling window) with 1/2/3-sigma tiers; no model is involved in detection.
 #
 # Tiers:
 #   1sigma -> log only

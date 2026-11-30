@@ -65,13 +65,28 @@ case "$cmd" in
     done
     [ -n "$TASK" ] || { echo "red-check: check needs --task" >&2; exit 1; }
     f="$DIR/$TASK.json"
-    if [ -f "$f" ] && [ "$(jq -r '.task // ""' "$f" 2>/dev/null)" = "$TASK" ]; then
-      if [ "$JSON" = 1 ]; then jq . "$f"; else [ "$QUIET" = 1 ] || echo "red-check: $TASK ok"; fi
-      exit 0
+    if [ ! -f "$f" ] || [ "$(jq -r '.task // ""' "$f" 2>/dev/null)" != "$TASK" ]; then
+      [ "$QUIET" = 1 ] || echo "red-check: no red evidence for $TASK" >&2
+      [ "$JSON" = 1 ] && jq -n --arg t "$TASK" '{task:$t,ok:false,reason:"missing"}'
+      exit 1
     fi
-    [ "$QUIET" = 1 ] || echo "red-check: no red evidence for $TASK" >&2
-    [ "$JSON" = 1 ] && jq -n --arg t "$TASK" '{task:$t,ok:false}'
-    exit 1
+    # Evidence recorded before the fix must still belong to this branch history.
+    # An unrelated/stale baseline is not proof that the test failed for this change.
+    ev_head="$(jq -r '.head // ""' "$f" 2>/dev/null || true)"
+    if [ -n "$ev_head" ]; then
+      if ! git cat-file -e "${ev_head}^{commit}" 2>/dev/null; then
+        [ "$QUIET" = 1 ] || echo "red-check: evidence head $ev_head is not a commit in this repo" >&2
+        [ "$JSON" = 1 ] && jq -n --arg t "$TASK" --arg h "$ev_head" '{task:$t,ok:false,reason:"unknown-head",head:$h}'
+        exit 1
+      fi
+      if ! git merge-base --is-ancestor "$ev_head" HEAD 2>/dev/null; then
+        [ "$QUIET" = 1 ] || echo "red-check: evidence head $ev_head is not an ancestor of HEAD; re-record the red test" >&2
+        [ "$JSON" = 1 ] && jq -n --arg t "$TASK" --arg h "$ev_head" '{task:$t,ok:false,reason:"stale-head",head:$h}'
+        exit 1
+      fi
+    fi
+    if [ "$JSON" = 1 ]; then jq '. + {ok:true}' "$f"; else [ "$QUIET" = 1 ] || echo "red-check: $TASK ok"; fi
+    exit 0
     ;;
   *) sed -n '2,14p' "$0" >&2; exit 1 ;;
 esac

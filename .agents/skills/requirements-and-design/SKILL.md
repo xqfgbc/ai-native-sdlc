@@ -21,7 +21,7 @@ is written — not discovered weeks later in review.
 4. Flag every concern explicitly — especially policy conflicts that cannot all be
    satisfied — and name the policy owner who must resolve each before engineering
    sees the spec.
-5. Commit `spec.md` next to `intent.md` (message `spec(<slug>): requirements and design`).
+5. Commit `spec.md` next to `intent.md` (message `[AI-Agent] #N/A docs: spec <slug>`).
    The file pair records what was asked for and what was decided.
 
 ## Governance

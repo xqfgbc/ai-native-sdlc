@@ -75,11 +75,11 @@
 | D8 | 多 Agent 规范源 | `.agents/skills/` 规范源；`.claude/skills/` 生成副本；`validate-skills.sh` 校验 |
 | D9 | 采集分工 | **facts 100% 确定性**；`candidateKnowledge` 仅 AI 摘要且**强制 evidenceRef**；`review.status` 确定性规则判定 |
 | D10 | 报告幂等 | 幂等键 = **`toSha`** |
-| D11 | schemas 去留 | **保留**，升级为正式契约（`sync/schemas/`），CI/validate 同源 |
+| D11 | schemas 去留 | **保留**，升级为正式契约（`sync/schemas/`）；`validate-project` 用 stdlib 子集校验，CI 接入见 TODO-09 |
 | D12 | 报告流转 | 服务仓 `sync/reports/<toSha>.json` → 管理仓 `execution/<stage>/<service>/reports/<toSha>.json`（见 `DESIGN.md` §6） |
 | D13 | 模板统一要求 | 多 agent 规范源 + 版本/环境落位（见 `DESIGN.md` §9） |
 | D14 | 度量 | 对齐 **DORA 四键** |
-| D15 | 策略执行面 | **hooks + CI(Schema/Conftest) + validate 三处同源 schema** |
+| D15 | 策略执行面 | **hooks + validate（stdlib schema 子集）**；CI(Schema/Conftest) 待 TODO-09 接入 |
 | D16 | 门禁硬化 | 人类门禁 **CODEOWNERS** 固化 |
 | D17 | Spec Kit 对齐 | `loop/00-constitution.md` + spec 阶段 **clarify** |
 | D18 | 脱敏 | 采集器对 session-log / 报告强制过 **no-secrets** |

@@ -22,6 +22,7 @@
 | TODO-17 | 哈希链最新报告锚定 | 2026-11-30 | 见条目 |
 | TODO-18 | 多服务下发 fixture | 2026-11-30 | 见条目 |
 | TODO-19 | E2E 闭环脚本入库 | 2026-11-30 | 见条目 |
+| TODO-24 | 修复失效的确定性门禁 | 2026-11-30 | `selftest: 171 passed`；见条目 |
 
 ## 条目
 
@@ -204,3 +205,21 @@
 - 建议：整理为 `scripts/e2e-knowledge-loop.sh`（阶段化输出、`--keep` 保留临时目录、默认清理），
   可选接入 CI 的独立 job（不与 selftest 互相调用）。
 - 验收：一键运行输出 `E2E PASS`；失败时保留现场并指出阶段；文档给出命令。
+
+### [x] TODO-24（P0）修复失效的确定性门禁（gate truth audit）
+
+- 完成：2026-11-30
+- 改动：
+  - `scripts/check-endpoints.sh`：默认扫描 `src/main/java`，支持多目录与 `--json`；生成器/同步脚本下发到服务仓。
+  - `scripts/red-check.sh`：`check` 要求证据 `head` 是本仓提交且为当前 HEAD 的祖先；过期/无关证据拒绝。
+  - `scripts/collect.sh`：层识别改为 `apis|configuration|domain|infrastructure`。
+  - `evals/run.py`：无 PyYAML 时使用内置 frontmatter 解析；新增 `--verify-only`；修正期望输出。
+  - 技能/模板提交示例统一为 `[AI-Agent] #N/A <type>: ...`。
+  - `scripts/validate-schema.py`：stdlib JSON Schema 子集校验；`validate-project.sh` 校验 registry/pack/report。
+  - `hooks/production-gate.sh`：覆盖 kubectl/helm/flux/terraform/argocd/ecs 等生产变更，保留只读放行。
+  - `config/bands.yaml`、AGENTS/维护 README：标注“仅配置，未接检测器”。
+- 验证：
+  - `bash scripts/selftest.sh` → `selftest: 171 passed, 0 failed`（新增 15 条负例）。
+  - `./scripts/validate-skills.sh` → OK（25 skills / 8 agents）。
+  - `python3 evals/run.py --verify-only --threshold 1.0` → PASS。
+  - 真实 `ses-control-plane` registry/pack/reports 通过 schema 校验。

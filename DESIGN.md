@@ -330,7 +330,7 @@ spec:
 ## 10. 策略执行面与门禁
 
 - **同源 schema**：`schemas/*.schema.json` → `sync/schemas/`。
-- **三消费点**：本地 hooks、CI（JSON Schema/Conftest）、validate 工具（D15）。
+- **消费点**：本地 hooks（快速检查）、`validate-project.sh`（stdlib schema 子集）；CI 接入见 TODO-09。
 - **CODEOWNERS**：固化 code owner / release manager 门禁（D16）。
 - **治理原则**：fail closed、append-only、最小权限、agent 不批准自己、不隐式升级版本。
 
@@ -429,7 +429,7 @@ spec:
 3. 服务仓 commit → 采集器产出报告（facts 确定性、candidateKnowledge 带 evidenceRef、prevHash）。
 4. 报告上传管理仓（幂等）→ analyzer 生成 wiki + proposals（不自动 active）。
 5. `validate` 校验注册表/报告/pack 一致性通过。
-6. `bash scripts/selftest.sh`（156 项）+ `validate-skills.sh` 绿。
+6. `bash scripts/selftest.sh`（171 项）+ `validate-skills.sh` 绿。
 
 ---
 

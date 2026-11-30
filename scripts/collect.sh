@@ -71,7 +71,7 @@ REQS="$( { git log --format=%s "$FROM..$TO" 2>/dev/null | grep -oE 'REQ-[0-9]+' 
 REQS="${REQS:-[]}"
 
 # Layer inference from changed file paths.
-LAYERS="$( { echo "$CHANGED" | jq -r '.[]' | grep -oE '/(api|core|adapters)/' | tr -d '/' | sort -u | jq -R -s 'split("\n")|map(select(length>0))'; } 2>/dev/null || true )"
+LAYERS="$( { echo "$CHANGED" | jq -r '.[]' | grep -oE '/(apis|configuration|domain|infrastructure)/' | tr -d '/' | sort -u | jq -R -s 'split("\n")|map(select(length>0))'; } 2>/dev/null || true )"
 LAYERS="${LAYERS:-[]}"
 
 # A3: tests from Gradle reports (if a build ran), architecture signal, dependency files changed.

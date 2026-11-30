@@ -49,7 +49,8 @@
 | `app-verify.sh [build\|test\|lint\|itest\|all\|smoke]` | **统一验证 CLI**（Java/Node 自动识别） |
 | `autopilot-gate.sh` | L3 autopilot 确定性门禁（信任阶梯） |
 | `scan-findings.sh` | 确定性 foot-gun 扫描 → findings/inbox.md |
-| `check-endpoints.sh <dir>` | 端点安全启发式检查 |
+| `check-endpoints.sh [--json] [dir...]` | 端点安全启发式检查（默认 `src/main/java`；支持多目录） |
+| `validate-schema.py <schema> <instance> [--json]` | JSON Schema 子集校验（stdlib；`validate-project` 使用） |
 | `selftest.sh` | 框架端到端自测 |
 | `e2e-knowledge-loop.sh [--keep|--json]` | 临时项目里跑完整知识闭环 |
 | `validate-skills.sh` | 技能/子代理配置校验 |

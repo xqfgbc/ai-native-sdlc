@@ -19,13 +19,13 @@
 | git commit | `commit-msg` | `.githooks/commit-msg` | 不符合 `AGENTS.md §6` 的提交信息 | 同上 |
 | git push | `pre-push` | `.githooks/pre-push` | `release*` 直推需走 PR；其余分支（含 main/master）可直推，但必须先通过变更范围、红测证据与本仓验证，并写 `.sdlc/verify/<sha>.json` | `SDL_SKIP_VERIFY=1` + `SDL_SKIP_REASON`（分支规则不可跳过） |
 | 会话结束 | Stop | `hooks/session-log-guard.sh` | 有实质提交但未写 `sdlc/session-log/` | 显式写日志后放行 |
-| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（156 项）、技能/agent 配置评测 | 无（远端权威） |
+| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（171 项）、技能/agent 配置评测 | 无（远端权威） |
 
 `pre-push` 的"本仓验证"按仓类型分派：
 
 - 服务仓：`scripts/app-verify.sh build` + `test` + `lint`（不含需要 Docker 的 itest）
 - 控制平面仓：`scripts/validate-project.sh .`（创建 `loop/04-build/gates/strict` 后使用 `--strict`）
-- 框架仓：`scripts/selftest.sh`（156 项）
+- 框架仓：`scripts/selftest.sh`（171 项）
 
 安装方式：`core.hooksPath` 是**本地配置**；生成器会写入并在 bootstrap 后启用，新 clone 靠 SessionStart 或 `AGENTS.md` 第 0 步恢复。
 
@@ -148,7 +148,6 @@
 | 06 bug-commit 范围 | ⚠️ 有条件（P3） | 与 01 的清单机制保持一致 | 实现本身简单 |
 | 08 push 审批技术化 | ⛔ 暂不具备（P3） | 需先调研各 agent 运行时的可识别信号；禁止启发式 | 调研完成前保持文档约定 |
 | 09 CI 权威门禁 | ⚠️ 有条件（P0） | 外部：Actions secrets、分支保护、Testcontainers 运行环境 | 扩为 strict/链校验/agent-run verify |
-| 24 修复失效门禁 | ✅ 可实施（P0） | 无；逐项修复并补负例 | 先修 truth，再谈新协议 |
 | 25 API 契约与审批 | ⚠️ 有条件（P1） | 需定 OpenAPI 产物位置与审批人 | 与 spec 阶段衔接 |
 | 26 QA-lite 验收证据 | ⚠️ 有条件（P1） | 需定 AC→证据的最小格式 | 不搬 sun-life 四阶段全套 |
 | 27 Bug 生命周期 | ⚠️ 有条件（P1） | 依赖 04 的红测证据 | 与 06 合并考虑 |
@@ -160,10 +159,10 @@
 **全局前置条件**（每条都适用）：
 
 1. 按 §4 要求先走 `loop/01-intent → 02-spec → 03-plan`，plan 写明改动文件与验证命令；
-2. 新增门禁必须带 selftest 用例（当前基线 156 项，改完同步 §1 计数）；
+2. 新增门禁必须带 selftest 用例（当前基线 171 项，改完同步 §1 计数）；
 3. 完成后按文件头的归档规则移入 `todo-archive.md`。
 
-**建议顺序**：24 → 04 → 05 → 09 → 25 → 26 → 27 → 06 → 20 → 21 → 22 → 23；
+**建议顺序**：04 → 05 → 09 → 25 → 26 → 27 → 06 → 20 → 21 → 22 → 23；
 08 等外部条件满足再启动。04/05 是"执行证据链"的关键，优先于新功能。
 
 
@@ -212,7 +211,7 @@
   bash scripts/agent-run.sh item 1 && bash scripts/agent-run.sh final && bash scripts/agent-run.sh verify
   bash scripts/selftest.sh   # 新增负例全绿
   ```
-- 依赖：TODO-24（先把现有名义门禁修真）；风险：协议过重 → pre-commit 不跑，重检查只在 item/final/pre-push。
+- 前置：无（TODO-24 已完成）；风险：协议过重 → pre-commit 不跑，重检查只在 item/final/pre-push。
 
 ### [ ] TODO-05（P0）代码审查 PASS 绑定与返工预算
 
@@ -313,25 +312,6 @@
 - 备注：session log 不在本条范围（文本小、且是知识证据），另行决定是否按年打包。
 
 
-### [ ] TODO-24（P0）修复失效的确定性门禁（gate truth audit）
-
-- 现状（已核实）：
-  - `scripts/check-endpoints.sh` 扫 `services/`，服务仓代码在 `src/main/java` → 永远输出 no findings。
-  - `scripts/red-check.sh check` 只看证据文件存在，不比对当前 HEAD/digest → 旧红测证据可复用。
-  - `scripts/collect.sh` 的层识别只匹配 `api|core|adapters`，与 `apis/domain/infrastructure` 不符。
-  - `evals/tasks/feedback-loop-green.md` 期望 `BUILD SUCCESSFUL`，实际输出 `validate-skills: OK`。
-  - 技能里的 `intent(...)` / `spec(...)` / `plan(...)` 提交示例与 `commit-msg` 冲突。
-  - `schemas/` 没有 schema 引擎消费；`config/bands.yaml` 没有检测器；`production-gate.sh` 是字符串启发式。
-- 目标：每个“确定性门禁”要么真的能拦，要么降级为文档并删掉承诺。
-- 步骤：
-  1. 修 `check-endpoints.sh` 路径（`src/main/java` 或显式目录参数），补正/负例。
-  2. `red-check.sh check` 比对 `head` 与当前 HEAD（必要时加测试文件 digest），过期证据拒绝。
-  3. `collect.sh` 层识别改为 `apis|domain|infrastructure|configuration`，补回归用例。
-  4. 修 eval 期望为 `validate-skills: OK`，并让 `evals/run.py` 可本地跑通。
-  5. 统一技能/模板的提交示例为 `[AI-Agent] #N/A <type>: ...`（或明确控制平面同一格式）。
-  6. schema：用 `ajv`/`check-jsonschema` 真正校验，或删除“已 schema 校验”的表述；bands 补 detector 或标注“仅配置”；production-gate 扩到 kubectl/helm/flux 或移到 CI/GitOps。
-- 验收：上述每项都有“应拦截而拦截、应放行而放行”的 selftest；`selftest.sh` 计数同步；文档不再宣称未实现的能力。
-
 ### [ ] TODO-25（P1）API 契约产物与 SHA 审批
 
 - 现状：API 契约只是 `spec.md` 的一节，没有 OpenAPI 产物、没有校验、没有审批绑定。
@@ -402,6 +382,10 @@ git checkout main && git push gate-test main                 # 应被拦
 
 ## 7. 变更记录
 
+- 2026-11-30：完成并归档 TODO-24（修复失效门禁）：check-endpoints 扫描真实源码并下发到服务仓；
+  red-check 校验证据基线是否为本分支祖先；collect 层识别适配新包结构；eval 修正期望并支持 `--verify-only`；
+  提交示例与 commit-msg 对齐；新增 stdlib JSON Schema 子集校验并接入 `validate-project`；
+  production-gate 覆盖 kubectl/helm/flux/terraform；bands 标注为“仅配置”；selftest 171 项。
 - 2026-11-30：评估引入 sun-life 交付执行规范；新增 §4.2，TODO-04/05/09 提升为 P0，
   新增 TODO-24（失效门禁修复）、TODO-25（API 契约）、TODO-26（QA-lite）、TODO-27（Bug 生命周期）；
   selftest 基线 156 项。

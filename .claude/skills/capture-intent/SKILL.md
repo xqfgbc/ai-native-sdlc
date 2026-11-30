@@ -17,7 +17,7 @@ written from the originator's own words — never invented or padded.
    constraints. Do not add constraints the originator or policy did not state.
 4. Ask the originator to correct anything misunderstood before commit.
 5. Commit `intent/<YYYY-MM-DD>-<slug>/intent.md` with message
-   `intent(<slug>): capture <title>`. The slug is kebab-case and stable — it is
+   `[AI-Agent] #N/A docs: capture <slug>`. The slug is kebab-case and stable — it is
    the change ID used in every later commit.
 
 ## House rules (intent/README.md)
