@@ -73,7 +73,7 @@ bash scripts/replay-reports.sh <mgmt>       # 幂等；已存在的报告跳过
 ## 数据库迁移（Flyway）
 
 - 文件名固定为 `V<yyyy_MM_dd_HH_mm>__<Description>.sql`，例如 `V2026_11_30_15_30__Add_Speaker_Status.sql`。
-- 描述用可读的 Pascal/下划线风格：`Create_Table_<table>`、`Alter_Table_<table>_<change>`、`Add_<column>_To_<table>`、`Drop_<object>`。
+- 描述只需可读；建议 `Create_Table_<table>`、`Alter_Table_<table>_<change>` 这类风格，但不强制。
 - 已应用的迁移**不可修改**（checksum 会变）；任何变更都新建文件。
 - `spring.flyway.out-of-order=true`：并行分支的较晚时间戳可以先应用、后补，Flyway 允许乱序。
 - 本地历史里若还有旧的 `V1/V2` 版本号，用一次性 SQL 更新 `flyway_schema_history` 的 `version/script`
