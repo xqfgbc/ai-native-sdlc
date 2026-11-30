@@ -35,6 +35,19 @@ bash scripts/local-cognition.sh add --statement "…" --problem "它解决什么
 - 渲染进 `CLAUDE.md`/`AGENTS.md` 的本地块，并由 SessionStart hook 注入。
 - 只有需要多服务统一时才提升为项目级（S2）：人工写 proposal 并签核。
 
+## 2c. 变更范围（可选）
+
+大改动可以声明本次允许修改的路径；没有 manifest 时不限制：
+
+```bash
+bash scripts/change.sh start --id <change-id> --paths "src/main/**,src/main/resources/**" --owner <你>
+bash scripts/change.sh check --staged      # pre-commit 自动执行
+bash scripts/change.sh close <change-id>
+```
+
+`src/test/`、`src/itest/`、`docs/`、`sdlc/`、`.sdlc/change/`、`*.md` 自动放行；越界文件会被 pre-commit /
+pre-push 拦下。
+
 ## 3. 采集与上传
 - commit 触发 `.sdlc/collect.sh`：增量采集（上次 sha → HEAD）→ `sync/reports/<toSha>.json` → 上传管理仓。
 - **facts 确定性提取**，AI 只产出候选认知；`review.status` 由确定性规则判定。

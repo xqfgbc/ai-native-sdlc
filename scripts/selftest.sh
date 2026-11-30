@@ -509,6 +509,24 @@ vrep="$(find "$WORK/demo-control-plane/execution" -name "$vsha.json" | head -1)"
 [ "$(jq -r '.spec.verify.skipped' "$vrep" 2>/dev/null)" = "true" ] \
   && [ "$(jq -r '.spec.verify.reason' "$vrep" 2>/dev/null)" = "selftest" ] \
   && ok "collect records the verify summary" || bad "verify summary in report"
+# Change scope manifest (declared paths; tests/docs auto-allowed).
+( cd "$SVC" && bash scripts/change.sh start --id selftest-scope --paths "src/main/**" --owner tester >/dev/null )
+mkdir -p "$SVC/src/main" "$SVC/config" "$SVC/docs"
+printf 'x\n' > "$SVC/src/main/probe.txt"
+( cd "$SVC" && git add src/main/probe.txt && bash scripts/change.sh check --staged --quiet ) \
+  && ok "change scope allows declared paths" || bad "change scope declared"
+printf 'x\n' > "$SVC/config/probe.txt"
+if ( cd "$SVC" && git add config/probe.txt && bash scripts/change.sh check --staged --quiet ) >/dev/null 2>&1; then
+  bad "change scope blocks undeclared paths"
+else
+  ok "change scope blocks undeclared paths"
+fi
+( cd "$SVC" && git reset -q )
+printf 'x\n' > "$SVC/docs/probe.md"
+( cd "$SVC" && git add docs/probe.md && bash scripts/change.sh check --staged --quiet ) \
+  && ok "change scope auto-allows docs" || bad "change scope docs"
+( cd "$SVC" && git reset -q && rm -f src/main/probe.txt config/probe.txt docs/probe.md \
+  && bash scripts/change.sh close selftest-scope >/dev/null )
 # A service-scoped proposal can never be promoted into the project pack.
 jq -n --arg id "P-order-service-scope-guard" \
   '{apiVersion:"sdlc/v1",kind:"KnowledgeProposal",id:$id,type:"constraint",scope:"service",

@@ -40,6 +40,7 @@ SOURCE="$(cd "$SOURCE" 2>/dev/null && pwd)" || {
 FILES=(
   "scripts/app-verify.sh|scripts/app-verify.sh"
   "scripts/autopilot-gate.sh|scripts/autopilot-gate.sh"
+  "scripts/change.sh|scripts/change.sh"
   "scripts/cognition.sh|scripts/cognition.sh"
   "scripts/collect.sh|.sdlc/collect.sh"
   "scripts/debt.sh|scripts/debt.sh"

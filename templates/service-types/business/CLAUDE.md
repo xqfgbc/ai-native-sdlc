@@ -20,5 +20,7 @@
 7. **服务本地规则（S1）**：`bash scripts/local-cognition.sh add --statement "…" --problem "…" \
    --origin-ref <来源> --enforcement deterministic --gate-type archunit --gate-name <规则>`；
    statement 只在本仓，collect 只上报证据，不进控制平面签核。
-8. **结束前**：写 `sdlc/session-log/<YYYYMMDD-HHMM>.md`（人的指令/实际改动/纠正/规则缺口/未决问题）并随改动提交；
+8. **大改动**：`bash scripts/change.sh start --id <id> --paths "src/main/**" --owner <你>` 声明范围；
+   越界文件会被 pre-commit/pre-push 拦截；没有 manifest 时不限制。
+9. **结束前**：写 `sdlc/session-log/<YYYYMMDD-HHMM>.md`（人的指令/实际改动/纠正/规则缺口/未决问题）并随改动提交；
    Stop hook 会在有实质提交却没写日志时阻止结束。

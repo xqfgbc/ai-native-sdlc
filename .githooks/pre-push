@@ -29,6 +29,11 @@ fi
 
 root="$(git rev-parse --show-toplevel)"
 sha="$(git rev-parse HEAD)"
+
+# Declared change scope (no manifest = no restriction).
+if [ -f "$root/scripts/change.sh" ]; then
+  bash "$root/scripts/change.sh" check --range --quiet || exit 1
+fi
 verify_dir="$root/.sdlc/verify"
 
 hash_file() { [ -f "$1" ] && (command -v sha256sum >/dev/null && sha256sum "$1" || shasum -a 256 "$1") | awk '{print $1}' || true; }
