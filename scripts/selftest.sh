@@ -507,6 +507,23 @@ fi
   && ok "gate sync check passes after pruning" || bad "retired gate check"
 ( cd "$WORK/demo-control-plane" && bash scripts/validate-project.sh . --strict >/dev/null 2>&1 ) \
   && ok "strict validate passes after retirement" || bad "retire strict validate"
+# Gate artifacts must exist (TODO-15).
+printf 'probe\n' > "$WORK/demo-control-plane/guardrails/artifact-probe.txt"
+jq '.items += [{id:"P-demo-artifact",type:"constraint",scope:"project",title:"artifact probe",
+  statement:"artifact probe",owner:"tester",status:"active",enforcement:"deterministic",
+  provenance:[],path:"knowledge/constraints/P-demo-artifact.md",
+  implementation:{repo:"control-plane",status:"synced",artifacts:["guardrails/artifact-probe.txt"]}}]' \
+  "$WORK/demo-control-plane/knowledge/pack.json" > "$WORK/ap.tmp" && mv "$WORK/ap.tmp" "$WORK/demo-control-plane/knowledge/pack.json"
+( cd "$WORK/demo-control-plane" && bash scripts/validate-project.sh . --strict >/dev/null 2>&1 ) \
+  && ok "artifact existence passes when present" || bad "artifact existence present"
+rm -f "$WORK/demo-control-plane/guardrails/artifact-probe.txt"
+if ( cd "$WORK/demo-control-plane" && bash scripts/validate-project.sh . --strict ) >/dev/null 2>&1; then
+  bad "strict fails on a missing artifact"
+else
+  ok "strict fails on a missing artifact"
+fi
+jq 'del(.items[]|select(.id=="P-demo-artifact"))' "$WORK/demo-control-plane/knowledge/pack.json" > "$WORK/ap.tmp" \
+  && mv "$WORK/ap.tmp" "$WORK/demo-control-plane/knowledge/pack.json"
 
 # 6. deterministic guard hooks (agent mode works; stdin can never hang them)
 printf 'clean\n' > "$WORK/clean.txt"

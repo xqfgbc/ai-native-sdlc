@@ -67,17 +67,54 @@ fi
 
 # 2c. deterministic gates: a signed rule without evidence is a claim, not a gate.
 #     Default = warning (legacy packs would otherwise block every push); --strict fails.
+repo_path_of() { # <repo label> -> local path, exit 1 when unavailable
+  local name="$1" repo cand
+  case "$name" in
+    ""|control-plane|ses-control-plane)
+      pwd; return 0 ;;
+    ai-native-sdlc|framework)
+      if [ -n "${SDL_FRAMEWORK_REPO:-}" ] && [ -d "$SDL_FRAMEWORK_REPO" ]; then
+        printf '%s\n' "$SDL_FRAMEWORK_REPO"; return 0
+      fi
+      cand="$(dirname "$(pwd)")/ai-native-sdlc"
+      if [ -d "$cand" ]; then printf '%s\n' "$cand"; return 0; fi
+      return 1 ;;
+    *)
+      repo="$(jq -r --arg n "$name" '.services[]|select(.name==$n)|.repo // empty' "$REG" 2>/dev/null || true)"
+      [ -n "$repo" ] || return 1
+      if [ -d "$repo" ] && [ -f "$repo/service.json" ]; then printf '%s\n' "$repo"; return 0; fi
+      cand="$(dirname "$(pwd)")/${repo##*/}"
+      if [ -d "$cand" ] && [ -f "$cand/service.json" ]; then printf '%s\n' "$cand"; return 0; fi
+      return 1 ;;
+  esac
+}
+
 have_gate() { # <item-id>
-  local id="$1" m
+  local id="$1" m impl repo p art missing
   if [ -f loop/04-build/gates/queue.json ] && \
      jq -e --arg id "$id" '[.items[]|select(.proposalId==$id and .status=="done")]|length>0' \
        loop/04-build/gates/queue.json >/dev/null 2>&1; then return 0; fi
   for m in $(ls guardrails/*/manifest.json 2>/dev/null || true); do
     jq -e --arg id "$id" '(.proposalId==$id or .id==$id)' "$m" >/dev/null 2>&1 && return 0
   done
-  jq -e --arg id "$id" '.items[]|select(.id==$id and (.implementation.status // "") == "synced")' \
-    knowledge/pack.json >/dev/null 2>&1 && return 0
-  return 1
+  impl="$(jq -c --arg id "$id" '.items[]|select(.id==$id)|.implementation // empty' knowledge/pack.json 2>/dev/null || true)"
+  [ -n "$impl" ] || return 1
+  [ "$(printf '%s' "$impl" | jq -r '.status // ""')" = "synced" ] || return 1
+  repo="$(printf '%s' "$impl" | jq -r '.repo // ""')"
+  p="$(repo_path_of "$repo" || true)"
+  if [ -z "$p" ]; then
+    echo "VALIDATE: WARN: cannot verify gate $id (repo ${repo:-?} not local)" >&2
+    return 0
+  fi
+  missing=0
+  while IFS= read -r art; do
+    [ -n "$art" ] || continue
+    if [ ! -f "$p/$art" ]; then
+      echo "VALIDATE: WARN: gate $id missing artifact ${repo:-control-plane}/$art" >&2
+      missing=1
+    fi
+  done <<< "$(printf '%s' "$impl" | jq -r '.artifacts[]?')"
+  [ "$missing" -eq 0 ]
 }
 if [ -f "$PACK" ]; then
   gate_missing=0
