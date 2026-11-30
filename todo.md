@@ -154,6 +154,7 @@
 | 20 S1→S2 提升脚手架 | ⚠️ 有条件 | 需定草稿文本策略（正文仍人写） | 不自动签核 |
 | 21 skill/lesson/context 物化 | ⚠️ 有条件 | 需定物化格式与下发位置 | 目前只有 constraint 可执行 |
 | 22 新服务初始认知 | ✅ 可实施 | 无 | 生成时 pin 当前 pack（或显式开关） |
+| 23 报告冷热分层 | ✅ 可实施 | 策略已定（热 30 / bundle 30 / 冷 40 / 70 清理）；需 ledger + analyzer 源索引 | 报告本体可删，链账本永久保留 |
 
 **全局前置条件**（每条都适用）：
 
@@ -161,7 +162,7 @@
 2. 新增门禁必须带 selftest 用例（当前基线 132 项，改完同步 §1 计数）；
 3. 完成后按文件头的归档规则移入 `todo-archive.md`。
 
-**建议顺序**：19 → 13 → 15 → 16 → 18 → 14 → 17 → 02 → 01 → 03 → 06 → 20 → 21 → 22 → 05 → 04；
+**建议顺序**：19 → 13 → 15 → 16 → 18 → 23 → 14 → 17 → 02 → 01 → 03 → 06 → 20 → 21 → 22 → 05 → 04；
 08/09 等外部条件满足再启动。14/17 是"闭环可信度"的关键，不要长期排在后面。
 
 ### [ ] TODO-01（P1）变更范围白名单（scope guard）
@@ -316,6 +317,38 @@
   （或提供 `--adopt-cognition` 显式开关，避免生成时隐式扩散）。
 - 验收：新建服务直接 pin 当前版本并通过 `validate` 漂移检查；无 pack 时保持 0.0.0；selftest 覆盖。
 
+### [ ] TODO-23（P1）报告冷热分层与归档
+
+- 现状：没有保留策略。服务仓 `sync/reports/`（gitignored）持续增长；控制平面 `execution/` 进 git，
+  按 ~4–5 KB/报告累积；session log 也全部进 git。
+- 已定策略（报告）：
+  - `hotDays: 30`：30 天内保留完整报告在 `execution/`（热层）；
+  - `bundleAfterDays: 30`：满 30 天按月打成 `reports-YYYY-MM.jsonl.gz` + `manifest.json`（温层）；
+  - `coldDays: 40`：bundle 在冷层保留 40 天；
+  - 合计 `purgeAfterDays: 70`（30 热 + 40 冷）后删除 bundle 本体；
+  - **链账本永久保留**：`execution/<service>/chain.jsonl` 只存 `toSha/createdAt/hash/prevHash/stage`，
+    报告本体删除后仍可验证链完整性。
+- 配置：`loop/04-build/retention.json`
+  ```json
+  {"reports":{"hotDays":30,"bundleAfterDays":30,"coldDays":40,"purgeAfterDays":70,"coldStorage":"repo"}}
+  ```
+- 要做：
+  - `scripts/archive-reports.sh <mgmt> [--write] [--json]`：dry-run 列出待归档月份；`--write` 生成
+    bundle/manifest、补 ledger、删除热报告；只处理超过 `hotDays` 的报告；
+  - `scripts/prune-local-reports.sh <service-repo> --keep <n>`：只删 `lastUploadedSha` 之前的本地报告；
+  - `analyze-reports.sh` 先落候选/标题计数索引（`knowledge/sources/<service>.jsonl`），归档后仍能算 repeat；
+  - `verify-report-chain.sh --include-archive`：bundle 存在时解包校验；bundle 已 purge 时用 ledger 校验；
+  - `validate-project.sh`：ledger 必须覆盖所有已归档报告；禁止删除未归档/未上传报告。
+- 验收：
+  - 29/30/31 天边界行为正确（30 天内不动，31 天进入 bundle）；
+  - bundle 哈希、manifest 条数、ledger 首尾与热报告衔接一致；
+  - 超过 70 天后 bundle 被清理，但 `verify-report-chain` 仍通过（ledger）；
+  - 归档后 analyzer 的 repeatCount 与归档前一致；
+  - 本地 prune 不会删除 `lastUploadedSha` 之后的报告；
+  - selftest 覆盖以上用例。
+- 备注：session log 不在本条范围（文本小、且是知识证据），另行决定是否按年打包。
+
+
 ---
 
 ## 5. AI 接手方式（照做即可）
@@ -381,3 +414,5 @@ git checkout main && git push gate-test main                 # 应被拦
 - 2026-11-27：把闭环审计缺口补进 TODO-14～22（远端 adopt 回执、门禁证据存在性、队列时效、
   哈希链最新锚定、多服务 fixture、E2E 脚本、S1→S2 脚手架、知识类型物化、新服务初始认知）；
   更新 §4.1 优先级；TODO-02 标注"链已完成，剩余验证结果落盘"。
+- 2026-11-30：新增 TODO-23 报告冷热分层：热 30 天、bundleAfterDays 30 天、冷层 40 天、
+  70 天后清理 bundle；链账本永久保留，归档前落 analyzer 源索引。
