@@ -8,3 +8,6 @@ node_modules/
 
 # pre-push verification evidence (local only)
 .sdlc/verify/
+
+# red-first evidence (local only)
+.sdlc/red/

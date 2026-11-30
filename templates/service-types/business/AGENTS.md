@@ -48,6 +48,18 @@ bash scripts/change.sh close <change-id>
 `src/test/`、`src/itest/`、`docs/`、`sdlc/`、`.sdlc/change/`、`*.md` 自动放行；越界文件会被 pre-commit /
 pre-push 拦下。
 
+## 2d. 红测（修 bug）
+
+修 bug 时先证明测试失败，且失败必须是断言失败：
+
+```bash
+export SDL_FIX_TASK=<task-id>
+bash scripts/red-check.sh run --task "$SDL_FIX_TASK" -- ./gradlew test --tests '*YourTest'
+```
+
+pre-push 检测到 `SDL_FIX_TASK`/`CLAUDE_FIX_TASK` 时会要求对应证据；编译错误、找不到 symbol、
+没有测试都不算红。只有显式 `SDL_SKIP_RED=1` + `SDL_SKIP_RED_REASON` 才能跳过。
+
 ## 3. 采集与上传
 - commit 触发 `.sdlc/collect.sh`：增量采集（上次 sha → HEAD）→ `sync/reports/<toSha>.json` → 上传管理仓。
 - **facts 确定性提取**，AI 只产出候选认知；`review.status` 由确定性规则判定。

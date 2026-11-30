@@ -22,5 +22,7 @@
    statement 只在本仓，collect 只上报证据，不进控制平面签核。
 8. **大改动**：`bash scripts/change.sh start --id <id> --paths "src/main/**" --owner <你>` 声明范围；
    越界文件会被 pre-commit/pre-push 拦截；没有 manifest 时不限制。
-9. **结束前**：写 `sdlc/session-log/<YYYYMMDD-HHMM>.md`（人的指令/实际改动/纠正/规则缺口/未决问题）并随改动提交；
+9. **修 bug**：`export SDL_FIX_TASK=<id>`；先 `bash scripts/red-check.sh run --task "$SDL_FIX_TASK" -- <test>`，
+   断言失败才算红；pre-push 会要求该证据（编译错误不算）。
+10. **结束前**：写 `sdlc/session-log/<YYYYMMDD-HHMM>.md`（人的指令/实际改动/纠正/规则缺口/未决问题）并随改动提交；
    Stop hook 会在有实质提交却没写日志时阻止结束。

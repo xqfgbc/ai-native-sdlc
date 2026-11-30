@@ -527,6 +527,27 @@ printf 'x\n' > "$SVC/docs/probe.md"
   && ok "change scope auto-allows docs" || bad "change scope docs"
 ( cd "$SVC" && git reset -q && rm -f src/main/probe.txt config/probe.txt docs/probe.md \
   && bash scripts/change.sh close selftest-scope >/dev/null )
+# Red-first evidence (assertion failure only; compile errors do not count).
+( cd "$SVC" && bash scripts/red-check.sh run --task selftest-red -- \
+  bash -c 'echo "AssertionError: expected 1"; exit 1' >/dev/null )
+[ -f "$SVC/.sdlc/red/selftest-red.json" ] && ok "red-check records assertion evidence" || bad "red evidence file"
+if ( cd "$SVC" && bash scripts/red-check.sh run --task selftest-compile -- \
+  bash -c 'echo "cannot find symbol"; exit 1' ) >/dev/null 2>&1; then
+  bad "red-check rejects compile errors"
+else
+  ok "red-check rejects compile errors"
+fi
+( cd "$SVC" && bash scripts/red-check.sh check --task selftest-red --quiet ) \
+  && ok "red-check finds the evidence" || bad "red-check check"
+( cd "$SVC" && SDL_FIX_TASK=selftest-red SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest \
+  bash .githooks/pre-push ) >/dev/null 2>&1 \
+  && ok "pre-push accepts red evidence" || bad "pre-push red evidence"
+if ( cd "$SVC" && SDL_FIX_TASK=selftest-missing SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest \
+  bash .githooks/pre-push ) >/dev/null 2>&1; then
+  bad "pre-push blocks a fix task without red evidence"
+else
+  ok "pre-push blocks a fix task without red evidence"
+fi
 # A service-scoped proposal can never be promoted into the project pack.
 jq -n --arg id "P-order-service-scope-guard" \
   '{apiVersion:"sdlc/v1",kind:"KnowledgeProposal",id:$id,type:"constraint",scope:"service",

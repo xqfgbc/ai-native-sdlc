@@ -34,6 +34,21 @@ sha="$(git rev-parse HEAD)"
 if [ -f "$root/scripts/change.sh" ]; then
   bash "$root/scripts/change.sh" check --range --quiet || exit 1
 fi
+
+# Red-first evidence for an active fix task.
+FIX_TASK="${SDL_FIX_TASK:-${CLAUDE_FIX_TASK:-}}"
+if [ -n "$FIX_TASK" ] && [ -f "$root/scripts/red-check.sh" ]; then
+  tid="$FIX_TASK"
+  if [ "$tid" = "1" ]; then tid="$(git rev-parse --abbrev-ref HEAD | tr -cs 'A-Za-z0-9._-' '-')"; fi
+  if ! bash "$root/scripts/red-check.sh" check --task "$tid" --quiet; then
+    if [ "${SDL_SKIP_RED:-0}" = "1" ] && [ -n "${SDL_SKIP_RED_REASON:-}" ]; then
+      echo "pre-push: red evidence skipped ($SDL_SKIP_RED_REASON)" >&2
+    else
+      echo "pre-push: fix task '$tid' has no red-test evidence; run scripts/red-check.sh run --task $tid -- <test command> (or SDL_SKIP_RED=1 + SDL_SKIP_RED_REASON)" >&2
+      exit 1
+    fi
+  fi
+fi
 verify_dir="$root/.sdlc/verify"
 
 hash_file() { [ -f "$1" ] && (command -v sha256sum >/dev/null && sha256sum "$1" || shasum -a 256 "$1") | awk '{print $1}' || true; }
