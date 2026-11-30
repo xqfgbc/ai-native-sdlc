@@ -87,7 +87,7 @@
 | **D20** | **交叉评审** | 模板允许 **writer 与 reviewer 使用不同模型族**（Codex ↔ DSH ↔ Claude）；"共模盲区"列为已知限制 |
 | **D21** | **analyzer 自审** | analyzer 输出本身也进审计链，需**定期人工抽检**，防蒸馏自我循环 |
 | **D22** | **防篡改** | `execution/` 报告增加 **hash 链（prevHash）** |
-| **D23** | **迁移版本** | Flyway 迁移用时间戳版本 `VyyyyMMddHHmmss__desc.sql`，开启 `out-of-order`；已应用文件不可变 |
+| **D23** | **迁移版本** | Flyway 迁移用 `Vyyyy_MM_dd_HH_mm__Description.sql`（如 `Create_Table_*`/`Alter_Table_*`），开启 `out-of-order`；已应用文件不可变 |
 
 ---
 

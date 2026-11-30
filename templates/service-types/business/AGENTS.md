@@ -88,7 +88,7 @@ com.example.app
 `infrastructure` 实现 `domain` 端口。由 `ArchitectureTest` 强制。
 
 ## 4. 硬规则
-- Flyway 迁移用时间戳版本（`VyyyyMMddHHmmss__desc.sql`），已应用文件不可修改；允许 `out-of-order`。
+- Flyway 迁移用下划线时间戳版本（`Vyyyy_MM_dd_HH_mm__Description.sql`），描述用 `Create_Table_*` / `Alter_Table_*` 风格；已应用文件不可修改；允许 `out-of-order`。
 - 不写 secrets；不绕过 hooks/CI；不隐式升级依赖版本。
 - 测试失败先修代码，不弱化测试。
 - 认知配置用 `.sdlc/config.json` 锁定的 **cognition pack** 版本，不私自改。
