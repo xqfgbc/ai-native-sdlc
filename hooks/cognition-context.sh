@@ -37,7 +37,11 @@ if [ -f "$GQ" ]; then
   OPEN="$(jq '[.items[]|select(.status=="open" or .status=="in-progress")]|length' "$GQ" 2>/dev/null || echo 0)"
   if [ "$OPEN" -gt 0 ] 2>/dev/null; then
     IDS="$(jq -r '[.items[]|select(.status=="open" or .status=="in-progress")|.id][0:3]|join(", ")' "$GQ" 2>/dev/null || true)"
-    echo "门禁待办（后台，不要打断当前任务）：${OPEN} 条 — ${IDS}"
+    TODAY="$(date -u +%Y-%m-%d)"
+    OVERDUE="$(jq --arg today "$TODAY" '[.items[]
+      |select((.status=="open" or .status=="in-progress")
+              and (.due // "") != "" and .due < $today)]|length' "$GQ" 2>/dev/null || echo 0)"
+    echo "门禁待办（后台，不要打断当前任务）：${OPEN} 条$([ "$OVERDUE" -gt 0 ] 2>/dev/null && echo "，逾期 ${OVERDUE}") — ${IDS}"
     echo "需要时：bash scripts/gate-queue.sh list --status open --json"
   fi
 fi

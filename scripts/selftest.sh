@@ -275,6 +275,15 @@ if [ -n "$prop" ]; then
   ( cd "$WORK/demo-control-plane" && bash scripts/gate-queue.sh done "G-$prop" --evidence "selftest gate" >/dev/null )
   ( cd "$WORK/demo-control-plane" && bash scripts/validate-project.sh . --strict ) >/dev/null 2>&1 \
     && ok "strict validate passes with gate evidence" || bad "strict validate evidence"
+  YESTERDAY="$(date -u -v-1d +%Y-%m-%d 2>/dev/null || date -u -d '1 day ago' +%Y-%m-%d)"
+  ( cd "$WORK/demo-control-plane" && bash scripts/gate-queue.sh add --proposal P-demo-due \
+      --title "due probe" --due "$YESTERDAY" >/dev/null )
+  [ "$(cd "$WORK/demo-control-plane" && bash scripts/gate-queue.sh due --json | jq 'length')" -ge 1 ] \
+    && ok "gate queue lists due tasks" || bad "gate queue due"
+  printf '%s' "$( cd "$WORK/demo-control-plane" && bash scripts/gate-queue.sh report )" | grep -q 'P-demo-due' \
+    && ok "gate queue report includes overdue tasks" || bad "gate queue report"
+  printf '%s' "$( cd "$WORK/demo-control-plane" && bash hooks/cognition-context.sh )" | grep -q '逾期' \
+    && ok "session hook surfaces overdue gate tasks" || bad "gate queue overdue hook"
   ( cd "$WORK/demo-control-plane" && bash scripts/sync-cognition.sh . "$WORK/demo-order-service-management" >/dev/null )
   [ -f "$WORK/demo-order-service-management/.sdlc/cognition-pack.json" ] && ok "sync-cognition distributes pack" || bad "sync-cognition"
   grep -q "$prop" "$WORK/demo-order-service-management/CLAUDE.md" && ok "sync renders active cognition into CLAUDE.md" || bad "cognition block"

@@ -44,6 +44,7 @@ bash scripts/review-proposals.sh reject <proposal-id> --owner <你> --reason "du
 
 ```bash
 bash scripts/gate-queue.sh list --status open --json
+bash scripts/gate-queue.sh due --json                 # 到期/逾期（默认 add 时 +14 天）
 bash scripts/gate-queue.sh claim G-<proposal-id> --owner <agent>
 # 在 control-plane/guardrails/<gate-id>/ 写唯一实现 + manifest.json
 bash scripts/gate-queue.sh done G-<proposal-id> --evidence "ArchUnit ... + app-verify test"
