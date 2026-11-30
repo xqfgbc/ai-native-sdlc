@@ -155,8 +155,11 @@ def emit(data: dict, as_json: bool, message: str) -> None:
 
 
 def normalize_lint(text: str) -> list[str]:
-    # Line-number shifts are noise; compare the rule/file shape only.
-    return sorted(re.sub(r":\d+:", ":", line.strip()) for line in text.splitlines() if line.strip())
+    # Line-number shifts are noise; Gradle progress lines differ run to run.
+    skip = re.compile(r"^(BUILD (SUCCESSFUL|FAILED)|> Task |[0-9]+ actionable tasks|"
+                      r"Starting a Gradle Daemon|Daemon will be stopped)")
+    return sorted(re.sub(r":\d+:", ":", line.strip()) for line in text.splitlines()
+                  if line.strip() and not skip.match(line.strip()))
 
 
 def new_lint_lines(baseline: list[str], current: list[str]) -> list[str]:
