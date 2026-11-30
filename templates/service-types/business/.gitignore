@@ -6,3 +6,6 @@ sync/reports/
 build/
 .gradle/
 .DS_Store
+
+# pre-push verification evidence (local only)
+.sdlc/verify/

@@ -175,6 +175,11 @@ for f in $REPORTS; do
   # Local cognition is reported as evidence/context only; a statement here is a leak.
   jq -e '[.spec.localCognition[]? | select(has("statement"))] | length == 0' "$f" >/dev/null 2>&1 \
     || fail_msg "report leaks a local cognition statement: $f"
+  # A skipped pre-push verification must say why.
+  if ! jq -e '[.spec.verify? | select(.skipped==true and ((.reason // "") == ""))]|length==0' "$f" >/dev/null 2>&1; then
+    echo "VALIDATE: WARN: skipped verification without a reason: $f" >&2
+    if [ "$STRICT" = 1 ]; then fail_msg "strict: skipped verification without a reason"; fi
+  fi
 done
 
 # 3b. report hash chain (tamper/gap detection)

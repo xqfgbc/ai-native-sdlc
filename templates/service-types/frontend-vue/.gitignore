@@ -4,3 +4,6 @@ sync/reports/
 node_modules/
 dist/
 .DS_Store
+
+# pre-push verification evidence (local only)
+.sdlc/verify/

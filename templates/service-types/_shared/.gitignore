@@ -2,3 +2,6 @@ build/
 .gradle/
 *.tmp
 .DS_Store
+
+# pre-push verification evidence (local only)
+.sdlc/verify/

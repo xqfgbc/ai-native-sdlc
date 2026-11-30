@@ -131,6 +131,13 @@ if [ -n "$SESSION_FILES" ]; then
   done <<< "$SESSION_FILES"
 fi
 
+# pre-push verification summary (local file, not committed).
+VERIFY="{}"
+VERIFY_FILE="$SVC_DIR/.sdlc/verify/$TO.json"
+if [ -f "$VERIFY_FILE" ] && [ "$(jq -r '.commitSha // ""' "$VERIFY_FILE" 2>/dev/null)" = "$TO" ]; then
+  VERIFY="$(jq -c '{commitSha,commands,exitCode,skipped,reason,durationMs,outputSha256,jdk,gradle}' "$VERIFY_FILE" 2>/dev/null || echo '{}')"
+fi
+
 # S1 local cognition: evidence/context only. The normative statement stays local.
 LOCAL_FACTS="[]"
 LOCAL_FILE="$SVC_DIR/.sdlc/local-cognition.json"
@@ -149,7 +156,7 @@ REPORT="$(jq -n \
   --arg from "$FROM" --arg to "$TO" --arg review "$REVIEW" --arg prev "$PREV_HASH" \
   --argjson commits "$COMMITS" --argjson files "$CHANGED" --argjson reqs "$REQS" \
   --argjson layers "$LAYERS" --argjson cand "$CANDIDATES" --argjson tests "$TESTS" --argjson arch "$ARCH" --argjson deps "$DEPS" \
-  --argjson local "$LOCAL_FACTS" '
+  --argjson local "$LOCAL_FACTS" --argjson verify "$VERIFY" '
   {
     apiVersion: "sdlc/v1", kind: "ExecutionReport",
     metadata: { service:$svc, repo:"", type:$type, agent:"collector", trigger:"commit",
@@ -158,7 +165,7 @@ REPORT="$(jq -n \
             facts: { commits:$commits, filesChanged:$files, layers:$layers,
                      tests:$tests, architectureSignals:$arch, dependencyFilesChanged:$deps },
             interactions: [], decisions: [], ruleViolations: [],
-            candidateKnowledge: $cand, localCognition: $local,
+            candidateKnowledge: $cand, localCognition: $local, verify: $verify,
             review: { status:$review } }
   }')"
 

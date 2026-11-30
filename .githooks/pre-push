@@ -28,16 +28,51 @@ if [ "$blocked" -eq 1 ]; then
 fi
 
 root="$(git rev-parse --show-toplevel)"
+sha="$(git rev-parse HEAD)"
+verify_dir="$root/.sdlc/verify"
+
+hash_file() { [ -f "$1" ] && (command -v sha256sum >/dev/null && sha256sum "$1" || shasum -a 256 "$1") | awk '{print $1}' || true; }
+record_verify() { # cmd rc skipped reason duration_ms output_file
+  mkdir -p "$verify_dir"
+  local outsha jdk
+  outsha="$(hash_file "${6:-}")"
+  jdk="$(java -version 2>&1 | head -1 || true)"
+  jq -n --arg sha "$sha" --arg cmd "$1" --argjson rc "$2" --argjson skipped "$3" \
+    --arg reason "$4" --argjson dur "$5" --arg outsha "$outsha" --arg jdk "$jdk" \
+    --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    '{commitSha:$sha,commands:[$cmd],exitCode:$rc,skipped:$skipped,reason:$reason,
+      durationMs:$dur,outputSha256:$outsha,jdk:$jdk,gradle:"",createdAt:$at}' \
+    > "$verify_dir/$sha.json"
+}
+
+run_verify() { # command string
+  local out start dur rc
+  out="$(mktemp)"
+  start="$(date +%s)"
+  set +e
+  ( cd "$root" && eval "$1" ) 2>&1 | tee "$out"
+  rc=${PIPESTATUS[0]}
+  set -e
+  dur=$(( ($(date +%s) - start) * 1000 ))
+  record_verify "$1" "$rc" false "" "$dur" "$out"
+  rm -f "$out"
+  return "$rc"
+}
 
 if [ "${SDL_SKIP_VERIFY:-0}" = "1" ]; then
-  echo "pre-push: verification skipped (SDL_SKIP_VERIFY=1)" >&2
+  if [ -z "${SDL_SKIP_REASON:-}" ]; then
+    echo "pre-push: SDL_SKIP_VERIFY=1 requires SDL_SKIP_REASON=<why>" >&2
+    exit 1
+  fi
+  record_verify "skipped" 0 true "$SDL_SKIP_REASON" 0 ""
+  echo "pre-push: verification skipped (SDL_SKIP_VERIFY=1: $SDL_SKIP_REASON)" >&2
   exit 0
 fi
 
 if [ -f "$root/scripts/app-verify.sh" ] && { [ -f "$root/build.gradle.kts" ] || [ -f "$root/package.json" ]; }; then
   echo "pre-push: app-verify build+test+lint ..." >&2
-  ( cd "$root" && bash scripts/app-verify.sh build && bash scripts/app-verify.sh test && bash scripts/app-verify.sh lint ) || {
-    echo "pre-push: verification failed. Fix it; only skip deliberately with SDL_SKIP_VERIFY=1." >&2
+  run_verify "bash scripts/app-verify.sh build && bash scripts/app-verify.sh test && bash scripts/app-verify.sh lint" || {
+    echo "pre-push: verification failed. Fix it; only skip deliberately with SDL_SKIP_VERIFY=1 + SDL_SKIP_REASON." >&2
     exit 1
   }
 elif [ -f "$root/scripts/validate-project.sh" ] && [ -f "$root/loop/04-build/services.json" ]; then
@@ -45,13 +80,13 @@ elif [ -f "$root/scripts/validate-project.sh" ] && [ -f "$root/loop/04-build/ser
   # Opt in after backfilling gate evidence: loop/04-build/gates/strict
   if [ -f "$root/loop/04-build/gates/strict" ]; then strict="--strict"; fi
   echo "pre-push: validate-project ${strict} ..." >&2
-  ( cd "$root" && bash scripts/validate-project.sh . $strict ) || {
+  run_verify "bash scripts/validate-project.sh . $strict" || {
     echo "pre-push: project validation failed." >&2
     exit 1
   }
 elif [ -f "$root/scripts/selftest.sh" ] && [ -d "$root/templates" ]; then
   echo "pre-push: framework selftest ..." >&2
-  ( cd "$root" && bash scripts/selftest.sh ) || {
+  run_verify "bash scripts/selftest.sh" || {
     echo "pre-push: framework selftest failed." >&2
     exit 1
   }

@@ -117,21 +117,31 @@ mkdir -p "$WORK/gate-repo/.githooks"
 cp "$ROOT/.githooks/pre-push" "$WORK/gate-repo/.githooks/pre-push"
 ( cd "$WORK/gate-repo" && git init -q && git checkout -q -b main \
   && git -c user.name=gate -c user.email=gate@example.com commit -q --allow-empty -m "chore: init" )
-( cd "$WORK/gate-repo" && SDL_SKIP_VERIFY=1 bash .githooks/pre-push >/dev/null 2>&1 ) \
+( cd "$WORK/gate-repo" && SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest bash .githooks/pre-push >/dev/null 2>&1 ) \
   && ok "pre-push allows a direct push to main" || bad "pre-push direct push to main"
 ( cd "$WORK/gate-repo" && git checkout -q -b release/1.0 )
-if ( cd "$WORK/gate-repo" && SDL_SKIP_VERIFY=1 bash .githooks/pre-push >/dev/null 2>&1 ); then
+if ( cd "$WORK/gate-repo" && SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest bash .githooks/pre-push >/dev/null 2>&1 ); then
   bad "pre-push requires a PR for release branches"
 else
   ok "pre-push requires a PR for release branches"
 fi
 git -C "$WORK/gate-repo" checkout -q main
 if ( cd "$WORK/gate-repo" && printf 'refs/heads/release/9.9 %s refs/heads/release/9.9 %s\n' \
-    "$(git rev-parse main)" "" | SDL_SKIP_VERIFY=1 bash .githooks/pre-push ) >/dev/null 2>&1; then
+    "$(git rev-parse main)" "" | SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest bash .githooks/pre-push ) >/dev/null 2>&1; then
   bad "pre-push blocks a release ref pushed from another branch"
 else
   ok "pre-push blocks a release ref pushed from another branch"
 fi
+# skip-verify requires a reason and records the evidence file
+if ( cd "$WORK/gate-repo" && SDL_SKIP_VERIFY=1 bash .githooks/pre-push >/dev/null 2>&1 ); then
+  bad "skip-verify requires a reason"
+else
+  ok "skip-verify requires a reason"
+fi
+( cd "$WORK/gate-repo" && SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest bash .githooks/pre-push >/dev/null 2>&1 )
+gate_sha="$(git -C "$WORK/gate-repo" rev-parse HEAD)"
+[ "$(jq -r '.skipped' "$WORK/gate-repo/.sdlc/verify/$gate_sha.json" 2>/dev/null)" = "true" ] \
+  && ok "skip-verify writes the verification record" || bad "verify record"
 # Strict gate evidence is opt-in via loop/04-build/gates/strict.
 DPACK="$WORK/demo-control-plane/knowledge/pack.json"
 jq '.items += [{id:"P-demo-nogate",type:"constraint",scope:"project",title:"no gate probe",
@@ -489,6 +499,16 @@ fi
 bash "$ROOT/scripts/sync-project-gates.sh" "$WORK/demo-control-plane" --write >/dev/null 2>&1
 ( cd "$WORK/demo-control-plane" && bash scripts/validate-project.sh . --strict ) >/dev/null 2>&1 \
   && ok "strict validate passes after gate sync" || bad "strict validate after sync"
+# pre-push verification evidence flows into the execution report.
+( cd "$SVC" && echo verify >> README.md && git add -A \
+  && git commit -q -m "[AI-Agent] #N/A chore: verify probe" )
+vsha="$(git -C "$SVC" rev-parse HEAD)"
+( cd "$SVC" && SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest bash .githooks/pre-push >/dev/null 2>&1 )
+( cd "$SVC" && bash .sdlc/collect.sh >/dev/null )
+vrep="$(find "$WORK/demo-control-plane/execution" -name "$vsha.json" | head -1)"
+[ "$(jq -r '.spec.verify.skipped' "$vrep" 2>/dev/null)" = "true" ] \
+  && [ "$(jq -r '.spec.verify.reason' "$vrep" 2>/dev/null)" = "selftest" ] \
+  && ok "collect records the verify summary" || bad "verify summary in report"
 # A service-scoped proposal can never be promoted into the project pack.
 jq -n --arg id "P-order-service-scope-guard" \
   '{apiVersion:"sdlc/v1",kind:"KnowledgeProposal",id:$id,type:"constraint",scope:"service",

@@ -68,6 +68,12 @@ pack 条目的 `implementation.artifacts` 必须是真实路径：`validate --st
 回填完 deterministic 的门禁证据后，创建 `loop/04-build/gates/strict`（内容随意），本仓 `pre-push`
 会自动改用 `validate-project.sh --strict`；没有这个 marker 时仍只告警，避免历史条目阻塞推送。
 
+### 推送验证记录
+
+`pre-push` 成功后写 `.sdlc/verify/<HEAD>.json`（gitignored）：命令、退出码、耗时、JDK、输出摘要哈希。
+`collect` 把摘要放进报告 `spec.verify`；`SDL_SKIP_VERIFY=1` 必须同时给 `SDL_SKIP_REASON`，
+否则 pre-push 直接拒绝；`validate` 会标记“跳过了但没有理由”的记录。
+
 ### 规则退役与报告链校验
 
 退役是人工决定（CLI 或签核页的 Active 认知列表）：

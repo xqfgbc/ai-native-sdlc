@@ -26,3 +26,6 @@ secrets/
 # Python bytecode
 __pycache__/
 *.pyc
+
+# pre-push verification evidence (local only)
+.sdlc/verify/

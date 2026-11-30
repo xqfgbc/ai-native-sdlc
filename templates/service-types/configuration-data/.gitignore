@@ -5,3 +5,6 @@ node_modules/
 .env.*
 *.log
 *.tmp
+
+# pre-push verification evidence (local only)
+.sdlc/verify/
