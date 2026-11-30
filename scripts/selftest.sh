@@ -438,25 +438,35 @@ jq '.metadata.service="web-portal" | .metadata.toSha="web-portal-local" | .metad
 lcr2="$( cd "$WORK/demo-control-plane" && bash scripts/local-cognition-report.sh . --json 2>/dev/null )"
 [ "$(printf '%s' "$lcr2" | jq '.promotionCandidates|length')" -ge 1 ] \
   && ok "cross-service gate produces a promotion candidate" || bad "promotion candidate"
-# S2 gate distribution: control-plane guardrails -> appliesTo services.
+# S2 gate distribution: control-plane guardrails -> appliesTo services (multi-service fixture).
+"$ROOT/scripts/new-service-repo.sh" business billing-service "$WORK/demo-control-plane" "$WORK/demo-billing-service-management" >/dev/null
+SVC2="$WORK/demo-billing-service-management"
 mkdir -p "$WORK/demo-control-plane/guardrails/gate-demo/files"
 printf 'gate demo\n' > "$WORK/demo-control-plane/guardrails/gate-demo/files/DemoGate.txt"
-jq -n '{id:"gate-demo",proposalId:"P-demo",appliesTo:["order-service"],
+jq -n '{id:"gate-demo",proposalId:"P-demo",appliesTo:["order-service","billing-service"],
   files:[{src:"files/DemoGate.txt",dest:"sdlc/DemoGate.txt"}],evidence:"selftest"}' \
   > "$WORK/demo-control-plane/guardrails/gate-demo/manifest.json"
-pg_out="$(bash "$ROOT/scripts/sync-project-gates.sh" "$WORK/demo-control-plane" --service order-service 2>&1)"
+pg_out="$(bash "$ROOT/scripts/sync-project-gates.sh" "$WORK/demo-control-plane" 2>&1)"
 printf '%s' "$pg_out" | grep -q 'DemoGate.txt' && ok "sync-project-gates detects drift" || bad "project gate dry-run"
-bash "$ROOT/scripts/sync-project-gates.sh" "$WORK/demo-control-plane" --service order-service --write >/dev/null 2>&1
-[ -f "$SVC/sdlc/DemoGate.txt" ] && ok "sync-project-gates writes the gate" || bad "project gate write"
-bash "$ROOT/scripts/sync-project-gates.sh" "$WORK/demo-control-plane" --service order-service --check >/dev/null 2>&1 \
-  && ok "sync-project-gates --check passes after write" || bad "project gate check"
+bash "$ROOT/scripts/sync-project-gates.sh" "$WORK/demo-control-plane" --write >/dev/null 2>&1
+[ -f "$SVC/sdlc/DemoGate.txt" ] && [ -f "$SVC2/sdlc/DemoGate.txt" ] \
+  && ok "sync-project-gates writes the gate to every appliesTo service" || bad "project gate multi write"
+rm -f "$SVC2/sdlc/DemoGate.txt"
+if bash "$ROOT/scripts/sync-project-gates.sh" "$WORK/demo-control-plane" --check >/dev/null 2>&1; then
+  bad "project gate check detects a missing appliesTo service"
+else
+  ok "project gate check detects a missing appliesTo service"
+fi
+bash "$ROOT/scripts/sync-project-gates.sh" "$WORK/demo-control-plane" --write >/dev/null 2>&1
+bash "$ROOT/scripts/sync-project-gates.sh" "$WORK/demo-control-plane" --check >/dev/null 2>&1 \
+  && ok "sync-project-gates --check passes after multi-service write" || bad "project gate multi check"
 printf 'drift\n' >> "$SVC/sdlc/DemoGate.txt"
 if ( cd "$WORK/demo-control-plane" && bash scripts/validate-project.sh . --strict ) >/dev/null 2>&1; then
   bad "strict validate fails on an unsynced project gate"
 else
   ok "strict validate fails on an unsynced project gate"
 fi
-bash "$ROOT/scripts/sync-project-gates.sh" "$WORK/demo-control-plane" --service order-service --write >/dev/null 2>&1
+bash "$ROOT/scripts/sync-project-gates.sh" "$WORK/demo-control-plane" --write >/dev/null 2>&1
 ( cd "$WORK/demo-control-plane" && bash scripts/validate-project.sh . --strict ) >/dev/null 2>&1 \
   && ok "strict validate passes after gate sync" || bad "strict validate after sync"
 # A service-scoped proposal can never be promoted into the project pack.
@@ -490,10 +500,10 @@ scope_prop="$WORK/demo-control-plane/knowledge/proposals/P-order-service-prefer-
 # Retirement: item stops rendering, linked gate is retired and pruned, strict still passes.
 mkdir -p "$WORK/demo-control-plane/guardrails/gate-$prop/files"
 printf 'retire me\n' > "$WORK/demo-control-plane/guardrails/gate-$prop/files/RetireGate.txt"
-jq -n --arg id "$prop" '{id:("gate-"+$id),proposalId:$id,appliesTo:["order-service"],
+jq -n --arg id "$prop" '{id:("gate-"+$id),proposalId:$id,appliesTo:["order-service","billing-service"],
   files:[{src:"files/RetireGate.txt",dest:"sdlc/RetireGate.txt"}],status:"active"}' \
   > "$WORK/demo-control-plane/guardrails/gate-$prop/manifest.json"
-bash "$ROOT/scripts/sync-project-gates.sh" "$WORK/demo-control-plane" --service order-service --write >/dev/null 2>&1
+bash "$ROOT/scripts/sync-project-gates.sh" "$WORK/demo-control-plane" --write >/dev/null 2>&1
 ( cd "$WORK/demo-control-plane" && bash scripts/retire-cognition.sh . "$prop" tester --reason "selftest retirement" >/dev/null )
 [ "$(jq -r --arg id "$prop" '.items[]|select(.id==$id)|.status' "$WORK/demo-control-plane/knowledge/pack.json")" = "retired" ] \
   && ok "retire-cognition marks the item retired" || bad "retire status"
@@ -511,7 +521,7 @@ else
   ok "retired gate is detected before pruning"
 fi
 ( cd "$WORK/demo-control-plane" && bash scripts/sync-project-gates.sh . --write >/dev/null 2>&1 )
-[ ! -f "$SVC/sdlc/RetireGate.txt" ] && ok "retired gate is pruned from the service" || bad "retired gate file"
+[ ! -f "$SVC/sdlc/RetireGate.txt" ] && [ ! -f "$SVC2/sdlc/RetireGate.txt" ] && ok "retired gate is pruned from every service" || bad "retired gate file"
 ( cd "$WORK/demo-control-plane" && bash scripts/sync-project-gates.sh . --check >/dev/null 2>&1 ) \
   && ok "gate sync check passes after pruning" || bad "retired gate check"
 ( cd "$WORK/demo-control-plane" && bash scripts/validate-project.sh . --strict >/dev/null 2>&1 ) \
