@@ -16,6 +16,9 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+    # Timestamped versions (VyyyyMMddHHmmss__desc.sql) may arrive out of order
+    # when parallel branches merge; applied files are immutable.
+    out-of-order: true
   jackson:
     deserialization:
       fail-on-unknown-properties: true

@@ -70,6 +70,14 @@ bash scripts/replay-reports.sh <mgmt>       # 幂等；已存在的报告跳过
 报告链由控制平面的 `verify-report-chain.sh` 校验；不要手工修改 `sync/reports/`，
 也不要绕过 `lastUploadedSha` 直接删除未上传报告。
 
+## 数据库迁移（Flyway）
+
+- 文件名固定为 `V<yyyyMMddHHmmss>__<description>.sql`，例如 `V20261130153000__add_speaker_status.sql`。
+- 已应用的迁移**不可修改**（checksum 会变）；任何变更都新建文件。
+- `spring.flyway.out-of-order=true`：并行分支的较晚时间戳可以先应用、后补，Flyway 允许乱序。
+- 本地历史里若还有旧的 `V1/V2` 版本号，用一次性 SQL 更新 `flyway_schema_history` 的 `version/script`
+  （或重置本地库）；生产环境走正常的迁移评审，不要手工改历史。
+
 ## AI 如何使用本项目
 
 1. **开工前**：读 `AGENTS.md`（本仓规则）。新 clone 的首个 Claude Code 会话会自动执行
