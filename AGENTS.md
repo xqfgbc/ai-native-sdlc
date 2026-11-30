@@ -16,7 +16,7 @@ DeepSeek Harness，或任何遵守 `AGENTS.md` 的 agent。它定义你要跑的
 - `scripts/new-project.sh` / `new-service-repo.sh` — 本地生成项目 / 服务仓（不建远端仓）。
 - `scripts/collect.sh` / `analyze-reports.sh` / `validate-project.sh` — 采集 / 分析 / 校验闭环。
 - `.agents/skills/` + `.claude/`/`.codex/`/`.opencode/` — 公共规范源与 agent 适配。
-- `DESIGN.md` / `HANDOVER.md` / `DELIVERY.md` — 设计、交接、交付手册。
+- `DESIGN.md` / `docs/decisions.md` / `DELIVERY.md` — 设计、决策、交付手册。
 
 对本仓库自身的修改，仍走下面 §1–§9 的循环与门禁。
 

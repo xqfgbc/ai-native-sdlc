@@ -1,6 +1,6 @@
 # AI-Native SDLC 框架 · 设计方案（v4 定稿）
 
-> **定位**：本文件是**设计方案基线**（P1 实施依据）。需求、当前仓库状态、交接清单见 `HANDOVER.md`；本文只讲"设计成什么样、为什么"。
+> **定位**：本文件是**设计方案基线**（P1 实施依据）。需求与决策见 `docs/decisions.md`，当前状态/路线见 `DELIVERY.md`；本文只讲"设计成什么样、为什么"。
 > **修订依据**：两轮专家评审——
 > - 评审 ①（符合性 + 阻塞项）：关闭 3 个阻塞项（schemas、采集分工、D8 规范源、报告管道），吸收版本落位/secrets 脱敏/DORA/policy-as-code/CODEOWNERS/Spec Kit 等补强。
 > - 评审 ②（三子目标）：确认"AI 管 AI / AI 检查 AI"须保留人类门禁 + 确定性校验，补 4 个挂载点（pack 人工签核、跨模型族评审、analyzer 自审、hash 链）。
@@ -435,4 +435,4 @@ spec:
 
 ## 16. 设计决策登记
 
-完整 D1–D22 见 `HANDOVER.md` §3；要点：D1 cognition pack、D2 本地生成、D3 commit 采集、D4 定时/手动分析、D5/D19 生效边界、D9 确定性/AI 分工、D10 幂等、D11 schemas 保留、D12 报告流转、D14 DORA、D15 policy-as-code、D16 CODEOWNERS、D17 Spec Kit、D18 脱敏、D20 跨模型族、D21 analyzer 自审、D22 hash 链。
+完整 D1–D22 见 `docs/decisions.md`；要点：D1 cognition pack、D2 本地生成、D3 commit 采集、D4 定时/手动分析、D5/D19 生效边界、D9 确定性/AI 分工、D10 幂等、D11 schemas 保留、D12 报告流转、D14 DORA、D15 policy-as-code、D16 CODEOWNERS、D17 Spec Kit、D18 脱敏、D20 跨模型族、D21 analyzer 自审、D22 hash 链。

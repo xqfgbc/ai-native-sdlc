@@ -11,7 +11,7 @@ AI-Native SDLC 的**工厂/模板仓**，生成项目仓与服务仓，不承载
 - `scripts/new-project.sh` / `new-service-repo.sh` → 本地生成（不建远端仓）
 - `scripts/collect.sh` / `analyze-reports.sh` / `validate-project.sh` → 采集/分析/校验闭环
 - `scripts/selftest.sh` → 端到端自检
-- `DESIGN.md` / `HANDOVER.md` / `DELIVERY.md` → 设计、交接、交付手册
+- `DESIGN.md` / `docs/decisions.md` / `DELIVERY.md` → 设计、决策、交付手册
 
 框架自身的变更仍走 intent/spec/plan 循环；没有接受的 plan 不写代码。
 

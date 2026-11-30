@@ -82,7 +82,7 @@
 
 > 选型约束（所有 TODO 都必须满足）：
 > - `pre-commit` 不允许依赖网络/Docker，单次耗时 < 2s；重检查放 `pre-push`。
-> - 新增门禁必须有 selftest 用例（生成仓库 → 触发 → 断言拦截/放行），并同步 README/CLAUDE/DELIVERY/DESIGN/HANDOVER 的自检计数。
+> - 新增门禁必须有 selftest 用例（生成仓库 → 触发 → 断言拦截/放行），并同步 README/CLAUDE/DELIVERY/DESIGN/docs 的自检计数。
 > - 无法确定性判断的规则不要写成门禁，写成 skill/AGENTS 指引。
 > - 生成器改动必须同时更新 `templates/` 与存量仓同步方式（见 `scripts/sync-guardrails.sh`，已归档的 TODO-07）。
 

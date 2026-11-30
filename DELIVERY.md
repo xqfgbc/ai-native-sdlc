@@ -1,7 +1,7 @@
 # AI-Native SDLC 框架 · 交付清单与使用手册
 
-> 版本：v1（P1–P4 核心完成） · 日期：2026-11-25
-> 配套：`DESIGN.md`（设计方案）、`HANDOVER.md`（需求/状态/交接）、`README.md`（框架概览）
+> 版本：v1.1（知识闭环增强） · 日期：2026-11-30
+> 配套：`DESIGN.md`（设计方案）、`docs/decisions.md`（需求/决策）、`README.md`（框架概览）
 
 ---
 
@@ -13,7 +13,7 @@
 
 ```
 AGENTS.md / CLAUDE.md / REVIEW.md      agent 指令与评审策略
-DESIGN.md / HANDOVER.md                设计与交接基线
+DESIGN.md / docs/decisions.md          设计与决策基线
 DELIVERY.md                            本文件（交付清单 + 使用手册）
 README.md                              框架概览
 templates/                             ★ 生成模板
@@ -64,7 +64,7 @@ research/                              上游研究（playbook、Spring 坑、Gi
 | **P4** | 测试管理 | `templates/.../loop/05-test/`、`analyze-reports.sh` | selftest |
 | P4 | DORA 四键 | `analyze-reports.sh` → `wiki/dora.md` | selftest |
 | 常备 | 确定性护栏（secret/path/Spring/生产门禁/测试冻结） | `hooks/`、`.githooks/`、CI | 功能测试 |
-| 常备 | 多 agent 技能与子代理 | `.agents/skills`（19）、`.claude/agents`（8） | validate-skills |
+| 常备 | 多 agent 技能与子代理 | `.agents/skills`（25）、`.claude/agents`（8） | validate-skills |
 | **P0/P1/P2** | 验证基础设施（app-verify / feature-map / make verify） | `scripts/app-verify.sh`、`_shared/Makefile`、`feature-map.md` | selftest |
 | P0/P1 | 环境 > 指令（guardrail 提升 + 规则层级） | `promote-proposal.sh deterministic`、`knowledge/guardrails/`、`AGENTS.md` §1 | selftest |
 | P1 | 信任阶梯（L0–L3 + autopilot 门禁） | `DESIGN.md` §10.1、`scripts/autopilot-gate.sh`、注册表 `trustLevel` | selftest |
@@ -72,6 +72,18 @@ research/                              上游研究（playbook、Spring 坑、Gi
 | P1 | intake 情报聚类 + 真实渠道 | `intake/`、`scripts/intake.sh`、`scripts/intake-signal.sh`、`intake.yml` | selftest |
 | P2 | agent 拆分标准 + skill 瘦身 | `docs/agent-support-matrix.md`、`docs/skill-authoring.md`、`scripts/README.md` | — |
 | P2 | DORA lead time 精确化 | `analyze-reports.sh` | selftest |
+
+### 2.1 知识闭环增强（2026-11）
+
+| 能力 | 关键文件 | 验证 |
+|---|---|---|
+| S1 服务本地认知（正文不出仓） | `local-cognition.sh`、`local-cognition-report.sh` | selftest |
+| 门禁队列 + 项目门禁下发 | `gate-queue.sh`、`sync-project-gates.sh`、`guardrails/` | selftest |
+| 远端下发回执 | `adopt-cognition.sh`、`adopt-cognition.yml` | gh 实测 |
+| 报告链账本 + 链尾锚定 | `chain-ledger.sh`、`verify-report-chain.sh` | selftest |
+| 规则退役 | `retire-cognition.sh` | selftest |
+| 变更范围 / 红测 / 验证记录 | `change.sh`、`red-check.sh`、`.sdlc/verify/` | selftest |
+| 完整闭环脚本 | `e2e-knowledge-loop.sh` | E2E PASS |
 
 ## 3. 验证记录
 
@@ -85,6 +97,7 @@ validate-skills: OK (25 skills, 8 agents)
 ```
 
 另有（已执行验证）：
+- `bash scripts/e2e-knowledge-loop.sh` → **E2E PASS**（scaffold → S1 → collect → analyze → 签核 → 门禁 → 下发 → 链 → 退役 → 驳回）。
 - `gateway` / `config-server` / `business` 独立服务仓 `./gradlew assemble` → **BUILD SUCCESSFUL**。
 - 旧单仓 `./gradlew check`（归档前）→ BUILD SUCCESSFUL。
 
@@ -96,6 +109,8 @@ validate-skills: OK (25 skills, 8 agents)
 | frontend-vue 构建验证 | 已校验 `package.json`/`tsconfig` 合法；`npm install && npm run build` 需在网络环境执行 |
 | DORA MTTR | lead time 已精确计算（build→deploy）；MTTR 需 maintain 报告带 incident 时间戳 |
 | 业务包名 | business 模板当前固定基础包 `com.example.app`（每仓独立，后续可按服务名渲染） |
+| 远端服务 CI | TODO-09：`app-verify` / `validate --strict` / 链校验尚未作为远端权威门禁；当前依赖本地 pre-push |
+| 报告冷热归档 | TODO-23：热 30 天 / 冷 40 天 / bundle 30 天策略尚未实现 |
 
 ---
 
@@ -223,7 +238,7 @@ bash scripts/validate-project.sh .
 | 服务仓 `bash scripts/app-verify.sh all`（或 `make verify`） | 统一验证：build+test+lint+itest；`smoke` 起应用探活 |
 | 服务仓 `make build/test/lint` 或 `./gradlew assemble/test/check` | 服务构建/测试/静态检查 |
 
-## 9. 关键设计决策（摘要，完整见 `DESIGN.md` / `HANDOVER.md` §3）
+## 9. 关键设计决策（摘要，完整见 `docs/decisions.md`）
 
 | 决策 | 结论 |
 |---|---|
@@ -248,7 +263,7 @@ bash scripts/validate-project.sh .
 | 想看 | 打开 |
 |---|---|
 | 设计方案 | `DESIGN.md` |
-| 需求与交接 | `HANDOVER.md` |
+| 需求/决策 | `docs/decisions.md` |
 | 框架概览 | `README.md` |
 | 工厂使用 | 本文 §1 + `README.md` §2 |
 | GitHub 自动化 | `docs/github-automation.md` |

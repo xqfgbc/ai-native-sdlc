@@ -142,7 +142,7 @@ commit-msg 校验提交信息，pre-push 要求 `release*` 走 PR、其余分支
 ```
 README.md / DELIVERY.md          入口 + 交付清单与使用手册
 AGENTS.md / CLAUDE.md / REVIEW.md  agent 指令、快速参考、评审策略
-DESIGN.md / HANDOVER.md          设计基线 + 交接
+DESIGN.md / docs/decisions.md    设计基线 + 需求/决策
 templates/project-management/    管理仓模板（loop/execution/knowledge/wiki/sync/intake）
 templates/service-types/         6 类服务模板 + _shared（Gradle 脚手架）
 schemas/                         execution-report / service-registry / cognition-pack
@@ -217,7 +217,7 @@ bash scripts/chain-ledger.sh . --check
 |---|---|
 | 交付清单 + 使用手册 | `DELIVERY.md` |
 | 设计方案 | `DESIGN.md` |
-| 需求与交接 | `HANDOVER.md` |
+| 需求/决策 | `docs/decisions.md` |
 | 工厂使用 | 本文 §2 + `DELIVERY.md` §1 |
 | GitHub 自动化 | `docs/github-automation.md` |
 | 信任阶梯 | `DESIGN.md` §10.1 |
