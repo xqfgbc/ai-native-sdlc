@@ -94,6 +94,7 @@ step "8. report hash chain + tamper detection"
 ( cd "$SVC" && echo "chain" >> README.md && git add -A \
   && git commit -q -m "[AI-Agent] #N/A chore: e2e chain probe" \
   && bash .sdlc/collect.sh >/dev/null )
+( cd "$MGMT" && bash scripts/analyze-reports.sh . >/dev/null )
 ( cd "$MGMT" && bash scripts/verify-report-chain.sh . --json 2>/dev/null | jq -e '.ok==true' >/dev/null ) || die "chain not ok"
 first_report="$(for f in "$MGMT"/execution/*/*/reports/*.json; do printf '%s\t%s\n' "$(jq -r .metadata.createdAt "$f")" "$f"; done | sort | head -1 | cut -f2)"
 cp "$first_report" "$TMP/report.bak"

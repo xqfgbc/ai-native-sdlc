@@ -12,6 +12,16 @@
 | TODO-10 | managementRepo 解析与显式失败 | 2026-11-27 | `collect --resolve-mgmt` 三种路径；selftest 用例 |
 | TODO-11 | 采集位/上传位分离 + 本地补传 | 2026-11-27 | 离线 collect + replay；speaker 报告 `520e68b` 上传 |
 | TODO-12 | upload-report 基线分支可配置 | 2026-11-27 | gh stub 探测 `master` / `--base develop` |
+| TODO-01 | 变更范围白名单（scope guard） | 2026-11-30 | 见条目 |
+| TODO-02 | 验证报告与哈希绑定（verify report） | 2026-11-30 | 见条目 |
+| TODO-03 | 测试先行门禁（red-first） | 2026-11-30 | 见条目 |
+| TODO-13 | 服务仓 README 的“独立开发（无 control-plane）”小节 | 2026-11-30 | 见条目 |
+| TODO-14 | 远端下发回执（adopt） | 2026-11-30 | 见条目 |
+| TODO-15 | 门禁证据存在性校验 | 2026-11-30 | 见条目 |
+| TODO-16 | 门禁队列时效与报告 | 2026-11-30 | 见条目 |
+| TODO-17 | 哈希链最新报告锚定 | 2026-11-30 | 见条目 |
+| TODO-18 | 多服务下发 fixture | 2026-11-30 | 见条目 |
+| TODO-19 | E2E 闭环脚本入库 | 2026-11-30 | 见条目 |
 
 ## 条目
 
@@ -72,3 +82,125 @@
   # upload-report: dry-run repo=org/demo base=master ...
   # selftest: 95 passed, 0 failed
   ```
+
+### [x] TODO-01（P1）变更范围白名单（scope guard）
+
+- 完成：2026-11-30
+- 验证：`scripts/change.sh` + pre-commit/pre-push 越界拦截；selftest 覆盖
+
+- 进展（2026-11-26）：`gate.sh scope` 原型已验证（越界文件被拒），待产品化进 `pre-commit`/`pre-push`。
+
+- 现状：`pre-commit` 只看内容违规，不看"这次允许改哪些文件"。
+- 建议最小实现：每次变更在 `.sdlc/change/<id>.json`（或 commit trailer `Scope: a,b,c`）声明允许改动的路径 + 验证命令；`pre-commit` 校验 staged 文件 ⊆（声明路径 ∪ 测试 ∪ 文档）；`pre-push` 复用同一清单。
+- 验收：
+  - 生成的服务仓里，声明 `src/main/java/**` 后，提交 `src/main/java/...` 通过；
+  - 同一提交夹带 `docs/other.md`（未声明）→ 被拦，错误信息指出文件与清单；
+  - 未提供清单时行为与现在一致（向后兼容，默认不拦）；
+  - selftest 增 3 条用例；文档说明清单格式与示例。
+- 风险：清单与真实意图脱节 → 清单必须由 plan 生成，或在 PR 模板里显式列出。
+
+### [x] TODO-02（P1）验证报告与哈希绑定（verify report）
+
+- 完成：2026-11-30
+- 验证：pre-push 写 `.sdlc/verify/<HEAD>.json`，collect 带进 `spec.verify`，跳过必须有 reason；selftest 覆盖
+
+- 进展（2026-11-26）：`gate.sh final` 已产出 `final.json`（检查结果 + 变更内容 digest），`verify` 能发现 final 后改动；
+  待并进 `pre-push` 与 `collect.sh` 的 report。
+- 进展（2026-11-27）：**报告哈希链已实现**（`verify-report-chain.sh`，validate 断链即失败）；
+  仍未做的是"pre-push 验证结果落盘并与 collect facts 绑定"，本条只保留这部分。
+
+- 现状：`pre-push` 跑完验证只打印结果，不落盘、不可审计。
+- 建议：`pre-push` 成功后在 `.sdlc/verify/<HEAD>.json` 记录：`commitSha`、命令、退出码、耗时、环境（JDK/Gradle 版本）、输出摘要哈希；`collect.sh` 把它带进 execution report 的 facts（新增字段需同步 schema）。
+- 验收：
+  - 推送 feature 分支后存在报告文件，字段符合 schema；
+  - 改动代码后未重跑验证，报告与 HEAD 不匹配时 `collect.sh` 标 `needs_review`；
+  - `validate-project.sh` 能校验报告完整性；selftest 覆盖。
+- 备注：这是 sun-life `report.json` 的最小对等物；先服务仓，再控制平面/框架。
+
+### [x] TODO-03（P2）测试先行门禁（red-first）
+
+- 完成：2026-11-30
+- 验证：`scripts/red-check.sh` + pre-push 证据要求；编译错误不算红；selftest 覆盖
+
+- 进展（2026-11-26）：`gate.sh red` 已验证"断言失败=红、编译错误不算红"；待接进修复流程。
+
+- 现状：修 bug 时 `test-freeze` 只阻止改测试，不能证明测试先红。
+- 建议：为服务仓提供 `scripts/red-check.sh`：指定测试类/方法，先跑必须失败（且失败原因是断言），再用 `git` 校验本轮仅改测试文件；接入 `CLAUDE_FIX_TASK=1` 流程与 skill。
+- 验收：
+  - 未先跑 red 就改实现 → `pre-commit` 或 `app-verify` 报错（开关：`SDL_FIX_TASK=1`）；
+  - 编译失败/找不到测试不算红；
+  - selftest 覆盖红/非红两类用例。
+
+### [x] TODO-13（P3）服务仓 README 的“独立开发（无 control-plane）”小节
+
+- 完成：2026-11-30
+- 验证：business 模板与 speaker README 增加“独立开发（无 control-plane）”
+
+- 现状：模板 README 只描述完整闭环路径，未说明单仓降级行为（见 4.0）。
+- 依赖：已满足（TODO-10/11 已归档；`SDL_MGMT_REPO`、`--resolve-mgmt`、`replay-reports.sh` 可直接写进文档）。
+- 内容：4.0 的降级表 + 单仓可用的验证命令 + 补传步骤 + 何时必须要有 control-plane。
+- 验收：模板 README 与已生成服务仓 README 同步；命令可复制执行；不承诺尚未实现的能力。
+
+### [x] TODO-14（P0）远端下发回执（adopt）
+
+- 完成：2026-11-30
+- 验证：`adopt-cognition.sh` + workflow；gh 实测 speaker 0.1.11，pending 清空
+
+- 现状：`sync-cognition-remote.sh` 只记录 `pendingVersion`/`pendingPr`；PR 合并后注册表不会自动转成 adopted，
+  可能长期显示旧版本（`validate` 只校验"注册表 vs 本地 clone"的漂移，远端合并后无人回写）。
+- 建议：新增 `scripts/adopt-cognition.sh <mgmt> <service>`：读取远端 `service.json` 的 pin，回写注册表并清
+  `pendingVersion/pendingPr`；控制平面用 workflow 或定时任务检查 pendingPr 的合并状态；人工也能一键执行。
+- 验收：PR 合并后注册表变为实际 pin；pending 字段清空；`validate` 通过；无权限/无 gh 时明确失败；
+  selftest 用本地模拟或 gh stub 覆盖。
+
+### [x] TODO-15（P1）门禁证据存在性校验
+
+- 完成：2026-11-30
+- 验证：`implementation.artifacts` 迁移 10 条；validate 校验文件存在；selftest 覆盖
+
+- 现状：`implementation.artifact` 是文本路径，`validate --strict` 只认 `status=synced`；门禁文件被删/改名后
+  strict 仍通过。
+- 建议：`validate`/`have_gate` 校验每条 implementation 的 artifact 在声明的 repo 中真实存在；
+  本地 clone 不可见时给 warning（strict 可配置为失败）。
+- 验收：删除门禁文件后 `--strict` 失败；恢复后通过；selftest 覆盖"文件存在/缺失/仓库不可见"。
+
+### [x] TODO-16（P1）门禁队列时效与报告
+
+- 完成：2026-11-30
+- 验证：`gate-queue --due/due/report`；默认 +14 天；周报与会话提示；selftest 覆盖
+
+- 现状：`gate-queue.sh` 的 open 任务没有 due，也没有积压扫描；deterministic 规则可以永远停在 open。
+- 建议：`add --due`；`gate-queue.sh due [--days]` / `report`；`knowledge-review.yml` 汇总 open/overdue；
+  SessionStart 一行提示优先显示逾期项。
+- 验收：逾期任务可查询并进入周报；不会自动关闭；selftest 覆盖 due/report。
+
+### [x] TODO-17（P1）哈希链最新报告锚定
+
+- 完成：2026-11-30
+- 验证：`chain-ledger.sh` 账本 + `tip.json` 链尾锚定；最新报告篡改可检测
+
+- 现状：链校验保护"每条报告与上一条"的链接；最新一条报告没有后继，单独篡改无法发现。
+- 建议：collect 上传时附带锚定文件（如 `reports/<toSha>.sha256`）或把 `lastHash` 写入注册表/签名文件；
+  `validate` 比对最新报告哈希与锚定值。锚定文件必须与报告分开存放，不能由报告自身推导。
+- 验收：篡改最新报告 → `validate` 失败；正常 collect/replay 通过；历史链行为不变；selftest 覆盖。
+
+### [x] TODO-18（P1）多服务下发 fixture
+
+- 完成：2026-11-30
+- 验证：selftest 两服务 appliesTo/部分缺失/退役清理
+
+- 现状：真实项目只有 speaker 一个服务；`appliesTo` 多服务、同名门禁、跨服务提升候选只用合成报告测过。
+- 建议：selftest/E2E 生成两个 business 服务，同一 project gate `appliesTo` 两者；验证 `--check`/`--write`
+  覆盖两个服务、部分缺失时 strict 失败、退役时两边都清理。
+- 验收：新增 5~6 条 selftest 用例；不依赖 Docker/网络。
+
+### [x] TODO-19（P1）E2E 闭环脚本入库
+
+- 完成：2026-11-30
+- 验证：`scripts/e2e-knowledge-loop.sh`（`--keep/--json`），E2E PASS
+
+- 现状：2026-11-27 的端到端验证使用临时脚本跑通（scaffold → S1 → collect → analyze → sign-off → gate →
+  sync → chain → retire → reject），但脚本未入库。
+- 建议：整理为 `scripts/e2e-knowledge-loop.sh`（阶段化输出、`--keep` 保留临时目录、默认清理），
+  可选接入 CI 的独立 job（不与 selftest 互相调用）。
+- 验收：一键运行输出 `E2E PASS`；失败时保留现场并指出阶段；文档给出命令。

@@ -189,7 +189,8 @@ if [ -n "$REPORTS" ] && [ -f scripts/verify-report-chain.sh ]; then
 fi
 # 3c. ledger + tip anchor: catches edits to the newest report and ledger drift.
 if [ -n "$REPORTS" ] && [ -f scripts/chain-ledger.sh ]; then
-  bash scripts/chain-ledger.sh . --check >/dev/null 2>&1; crc=$?
+  crc=0
+  bash scripts/chain-ledger.sh . --check >/dev/null 2>&1 || crc=$?
   if [ "$crc" -eq 1 ]; then
     fail_msg "chain ledger/tip does not match reports (run scripts/chain-ledger.sh . --write after analyze)"
   elif [ "$crc" -eq 2 ]; then
