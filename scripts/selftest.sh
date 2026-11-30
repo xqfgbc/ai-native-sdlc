@@ -264,6 +264,18 @@ if [ -n "$chain_first" ] && [ "$(printf '%s\n' "$chain_files" | grep -c .)" -ge 
     ok "validate detects a tampered newest report"
   fi
   cp "$WORK/last.bak" "$last_report"
+  # Same-second reports must be ordered by fromSha, not timestamp/filename.
+  TIE="$WORK/chain-tie"; mkdir -p "$TIE/execution/build/svc/reports"
+  TA="$TIE/execution/build/svc/reports/zzzz.json"
+  TB="$TIE/execution/build/svc/reports/aaaa.json"
+  printf '%s\n' '{"apiVersion":"sdlc/v1","kind":"ExecutionReport","metadata":{"service":"svc","toSha":"zzzz","fromSha":"root","createdAt":"2026-01-01T00:00:00Z","prevHash":""},"spec":{"stage":"build"}}' > "$TA"
+  TH="$(printf '%s' "$(cat "$TA")" | shasum -a 256 | awk '{print $1}')"
+  printf '%s\n' '{"apiVersion":"sdlc/v1","kind":"ExecutionReport","metadata":{"service":"svc","toSha":"aaaa","fromSha":"zzzz","createdAt":"2026-01-01T00:00:00Z","prevHash":"'"$TH"'"},"spec":{"stage":"build"}}' > "$TB"
+  ( cd "$TIE" && bash "$ROOT/scripts/verify-report-chain.sh" . >/dev/null 2>&1 ) \
+    && ok "same-second reports are ordered by fromSha" || bad "same-second chain order"
+  ( cd "$TIE" && bash "$ROOT/scripts/chain-ledger.sh" . --write >/dev/null 2>&1 \
+    && bash "$ROOT/scripts/chain-ledger.sh" . --check >/dev/null 2>&1 ) \
+    && ok "same-second ledger is deterministic" || bad "same-second ledger"
 else
   bad "report chain fixture (need >=2 reports)"
 fi

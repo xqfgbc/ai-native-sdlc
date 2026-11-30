@@ -19,13 +19,13 @@
 | git commit | `commit-msg` | `.githooks/commit-msg` | 不符合 `AGENTS.md §6` 的提交信息 | 同上 |
 | git push | `pre-push` | `.githooks/pre-push` | `release*` 直推需走 PR；其余分支（含 main/master）可直推，但必须先通过变更范围、红测证据与本仓验证，并写 `.sdlc/verify/<sha>.json` | `SDL_SKIP_VERIFY=1` + `SDL_SKIP_REASON`（分支规则不可跳过） |
 | 会话结束 | Stop | `hooks/session-log-guard.sh` | 有实质提交但未写 `sdlc/session-log/` | 显式写日志后放行 |
-| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（153 项）、技能/agent 配置评测 | 无（远端权威） |
+| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（155 项）、技能/agent 配置评测 | 无（远端权威） |
 
 `pre-push` 的"本仓验证"按仓类型分派：
 
 - 服务仓：`scripts/app-verify.sh build` + `test` + `lint`（不含需要 Docker 的 itest）
 - 控制平面仓：`scripts/validate-project.sh .`（创建 `loop/04-build/gates/strict` 后使用 `--strict`）
-- 框架仓：`scripts/selftest.sh`（153 项）
+- 框架仓：`scripts/selftest.sh`（155 项）
 
 安装方式：`core.hooksPath` 是**本地配置**；生成器会写入并在 bootstrap 后启用，新 clone 靠 SessionStart 或 `AGENTS.md` 第 0 步恢复。
 
@@ -150,7 +150,7 @@
 **全局前置条件**（每条都适用）：
 
 1. 按 §4 要求先走 `loop/01-intent → 02-spec → 03-plan`，plan 写明改动文件与验证命令；
-2. 新增门禁必须带 selftest 用例（当前基线 153 项，改完同步 §1 计数）；
+2. 新增门禁必须带 selftest 用例（当前基线 155 项，改完同步 §1 计数）；
 3. 完成后按文件头的归档规则移入 `todo-archive.md`。
 
 **建议顺序**：06 → 20 → 21 → 22 → 05 → 04 → 23；
@@ -328,3 +328,5 @@ git checkout main && git push gate-test main                 # 应被拦
 
 - 2026-11-30：完成并归档 TODO-19/13/15/16/18/14/17/02/01/03（E2E 脚本、独立开发文档、门禁 artifact 校验、
   队列时效、多服务 fixture、远端 adopt、链账本/链尾、验证记录、变更范围、红测）；selftest 153 项。
+- 2026-11-30：修复 selftest 偶发失败：`verify-report-chain`/`chain-ledger` 改为按 `fromSha` 拓扑排序
+  （collect 可在同一秒产生多条报告，原 `createdAt` 排序不稳定）；新增 same-second 回归用例；selftest 155 项。
