@@ -17,9 +17,9 @@ AI-Native SDLC 的**工厂/模板仓**，生成项目仓与服务仓，不承载
 
 ## 框架仓验证（根目录没有 Gradle 工程）
 
-- `bash scripts/selftest.sh` —— 应 **171 项全绿**
+- `bash scripts/selftest.sh` —— 应 **182 项全绿**
 - `bash scripts/e2e-knowledge-loop.sh` —— 临时项目里跑完整知识闭环（`--keep` 保留现场）
-- `./scripts/validate-skills.sh` —— 应 **OK（25 skills / 8 agents）**
+- `./scripts/validate-skills.sh` —— 应 **OK（26 skills / 8 agents）**
 - `bash -n scripts/*.sh` —— shell 语法检查
 
 ## 在生成的服务仓里验证
@@ -90,6 +90,7 @@ AI-Native SDLC 的**工厂/模板仓**，生成项目仓与服务仓，不承载
 - 退役：`bash scripts/retire-cognition.sh . <id> <owner> --reason "…"`
 - 服务本地规则：`bash scripts/local-cognition.sh add …`（正文不出服务仓）
 - 变更范围/红测：`bash scripts/change.sh` / `bash scripts/red-check.sh`
+- 任务执行证据：`bash scripts/agent-run.sh start/red/item/final/verify`（`.sdlc/run/<task>/report.json`）
 - 完整闭环：`bash scripts/e2e-knowledge-loop.sh [--keep|--json]`
 
 ## 验证你的工作

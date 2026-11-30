@@ -157,6 +157,7 @@ intent/<YYYY-MM-DD>-<slug>/
 | `requirements-and-design` | 阶段 2 | `intent/<folder>/spec.md` |
 | `implementation-plan` | 阶段 3a（plan 模式） | `intent/<folder>/plan.md` |
 | `implement-change` | 阶段 3b | 按 plan 工作项的 commit |
+| `agent-run` | 多文件/修复变更前后 | `.sdlc/run/<task>/report.json`（范围/红测/新增 lint/digest） |
 | `scaffold-microservice` | 阶段 3c | 新服务仓 + 登记 `services.json` |
 | `debt-registry` | 任何延期/复盘行动 | 债务登记、到期提醒、关闭证据（`scripts/debt.sh`） |
 | `review-proposals` | 签核前 / 积压复盘 | AI 预判 + 理由/置信度；人仍签核 |

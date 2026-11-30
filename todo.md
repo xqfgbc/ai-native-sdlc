@@ -18,14 +18,15 @@
 | git commit | `pre-commit` | `.githooks/pre-commit` → `hooks/` 三个脚本 + `change.sh --staged` | staged 文件里的 secret / 生成物 / Boot4 违规 / 越界路径 | `--no-verify`（需人类明确批准） |
 | git commit | `commit-msg` | `.githooks/commit-msg` | 不符合 `AGENTS.md §6` 的提交信息 | 同上 |
 | git push | `pre-push` | `.githooks/pre-push` | `release*` 直推需走 PR；其余分支（含 main/master）可直推，但必须先通过变更范围、红测证据与本仓验证，并写 `.sdlc/verify/<sha>.json` | `SDL_SKIP_VERIFY=1` + `SDL_SKIP_REASON`（分支规则不可跳过） |
+| git push | `agent-run verify` | `.githooks/pre-push` | 任务级范围/红测/新增 lint/changed digest；报告过期即失败 | 默认 `SDL_AGENT_RUN_MODE=shadow`；`block` 才阻断 |
 | 会话结束 | Stop | `hooks/session-log-guard.sh` | 有实质提交但未写 `sdlc/session-log/` | 显式写日志后放行 |
-| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（171 项）、技能/agent 配置评测 | 无（远端权威） |
+| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（182 项）、技能/agent 配置评测 | 无（远端权威） |
 
 `pre-push` 的"本仓验证"按仓类型分派：
 
 - 服务仓：`scripts/app-verify.sh build` + `test` + `lint`（不含需要 Docker 的 itest）
 - 控制平面仓：`scripts/validate-project.sh .`（创建 `loop/04-build/gates/strict` 后使用 `--strict`）
-- 框架仓：`scripts/selftest.sh`（171 项）
+- 框架仓：`scripts/selftest.sh`（182 项）
 
 安装方式：`core.hooksPath` 是**本地配置**；生成器会写入并在 bootstrap 后启用，新 clone 靠 SessionStart 或 `AGENTS.md` 第 0 步恢复。
 
@@ -67,15 +68,15 @@
 |---|---|---|---|
 | 提交信息规范 | `[id] #BUG-ID` | ✅ `commit-msg`（`[name] #ticket type:`） | 已对齐 |
 | 推送前验证 | final check + 报告 | ✅ `pre-push` + `.sdlc/verify/<sha>.json`（粗粒度） | 缺逐项/增量 |
-| 测试先行（red） | 每工作项 `--red` | ⚠️ 仅 fix task 的 `red-check`，且 `check` 未绑定 HEAD | 粒度/时效不足 |
-| 改动范围白名单 | 按工作项改动清单 | ⚠️ `change.sh` manifest（opt-in） | 未按工作项 |
-| 新增 lint 才算失败 | 有基线 diff | ❌ 整仓“现在是否绿” | TODO-04 |
-| final 报告与 digest | `report.json` + digest | ⚠️ verify 记录输出 SHA，无 changed digest | TODO-04 |
+| 测试先行（red） | 每工作项 `--red` | ⚠️ `red-check` 已绑 HEAD；`agent-run red` 可按工作项记录，但未强制 | 可选→强制见 TODO-27 |
+| 改动范围白名单 | 按工作项改动清单 | ✅ `agent-run` 按工作项 `--paths` 检查；`change.sh` 仍可用 | 已对齐 |
+| 新增 lint 才算失败 | 有基线 diff | ✅ `agent-run item` 只对新增 lint 失败 | 已对齐 |
+| final 报告与 digest | `report.json` + digest | ✅ `.sdlc/run/<task>/report.json` + changed digest | 已对齐 |
 | 审查 PASS 绑定结果 | 绑定最新结果 SHA | ⚠️ 有审查 agent，无 PASS 绑定 | TODO-05 |
 | 提交范围限制 | `bug-commit` | ❌ | TODO-06 |
 | agent 不 push | 流程强制 + 询问人类 | ⚠️ 仅 `AGENTS.md` 文字约定 | TODO-08 |
 | CI 权威镜像 | 仓内无 CI（靠本地协议） | ✅ 框架仓；⚠️ 生成的服务/控制平面仓无 | TODO-09 |
-| 任务执行协议 | start/item/final + report | ❌ 只有片段 | TODO-04 |
+| 任务执行协议 | start/item/final + report | ✅ `agent-run start/red/item/final/verify` | 已对齐 |
 | QA 验收证据 | 四阶段 + 断言证据 | ❌ 只有单测/itest | TODO-26 |
 | API 契约 | OpenAPI + SHA 审批 | ❌ spec 里一节 | TODO-25 |
 | 技术栈知识 | 正例/反例/检查清单 | ⚠️ 技能偏规则 | 后续 P2 |
@@ -143,11 +144,10 @@
 
 | TODO | 状态 | 前置条件 / 依赖 | 备注 |
 |---|---|---|---|
-| 04 任务执行协议 v1 | ✅ 可实施（P0） | 协议已在 §4.2 定义；复用 change/red-check/app-verify | 先 shadow，再高风险路径阻断 |
-| 05 审查 PASS 绑定 | ✅ 可实施（P0） | 依赖 04 的 changed digest；高风险路径清单 | 作者不得自审；5 次 FAIL 上限 |
+| 05 审查 PASS 绑定 | ✅ 可实施（P0） | 04 已提供 changed digest；需高风险路径清单 | 作者不得自审；5 次 FAIL 上限 |
 | 06 bug-commit 范围 | ⚠️ 有条件（P3） | 与 01 的清单机制保持一致 | 实现本身简单 |
 | 08 push 审批技术化 | ⛔ 暂不具备（P3） | 需先调研各 agent 运行时的可识别信号；禁止启发式 | 调研完成前保持文档约定 |
-| 09 CI 权威门禁 | ⚠️ 有条件（P0） | 外部：Actions secrets、分支保护、Testcontainers 运行环境 | 扩为 strict/链校验/agent-run verify |
+| 09 CI 权威门禁 | ⚠️ 有条件（P0） | 外部：Actions secrets、分支保护、Testcontainers 运行环境 | 已可调用 agent-run verify |
 | 25 API 契约与审批 | ⚠️ 有条件（P1） | 需定 OpenAPI 产物位置与审批人 | 与 spec 阶段衔接 |
 | 26 QA-lite 验收证据 | ⚠️ 有条件（P1） | 需定 AC→证据的最小格式 | 不搬 sun-life 四阶段全套 |
 | 27 Bug 生命周期 | ⚠️ 有条件（P1） | 依赖 04 的红测证据 | 与 06 合并考虑 |
@@ -159,10 +159,10 @@
 **全局前置条件**（每条都适用）：
 
 1. 按 §4 要求先走 `loop/01-intent → 02-spec → 03-plan`，plan 写明改动文件与验证命令；
-2. 新增门禁必须带 selftest 用例（当前基线 171 项，改完同步 §1 计数）；
+2. 新增门禁必须带 selftest 用例（当前基线 182 项，改完同步 §1 计数）；
 3. 完成后按文件头的归档规则移入 `todo-archive.md`。
 
-**建议顺序**：04 → 05 → 09 → 25 → 26 → 27 → 06 → 20 → 21 → 22 → 23；
+**建议顺序**：05 → 09 → 25 → 26 → 27 → 06 → 20 → 21 → 22 → 23；
 08 等外部条件满足再启动。04/05 是"执行证据链"的关键，优先于新功能。
 
 
@@ -188,30 +188,6 @@
 **不引入（v1 不做）**：Epic/HTML/QA 四阶段全套、Epic CLI、模型档位路由、Solution/API 完整审批链（API 审批放 P1）。
 **边界**：先在 business 服务仓试点（Java），确认后再模板化；控制平面已有 gate queue，不重复造。
 **推进方式**：shadow（只记录不拦）→ 高风险路径拦截 → 全量服务变更拦截；每步保留 selftest 负例。
-
-### [ ] TODO-04（P0）服务仓任务执行协议 v1（agent-run-lite）
-
-- 现状：`change.sh` / `red-check.sh` / `pre-push` 已有片段，但只证明“仓库绿”，无法证明本次变更的范围、红测、增量 lint 和完成后未再改代码。
-- 目标（sun-life 不变量，轻量落地）：
-  1. `scripts/agent-run.sh start --id <task> --paths <globs> --tests <globs>`：记录 HEAD、脏文件哈希、基线 build/test/lint；`--json` 输出。
-  2. `red --item N -- <cmd>`：命令必须因断言失败（复用 red-check 的编译/无测试排除）；只允许该工作项声明的测试文件变化。
-  3. `item N`：跑该项测试 + 全量自检 + 越界检查 + **只对新增 lint 失败**（与 start 基线比，行号归一）。
-  4. `final`：全量检查 + 全量越界 + 变更内容 digest（文件路径 + 内容 sha256），写 `.sdlc/run/<task>/report.json` 和结果草稿；之后代码再变，digest 失效。
-  5. `verify`：pre-push 调用；没有当前 final 或 digest 不匹配 → 拒绝（先 shadow 警告，再阻断）。
-- 实施步骤：
-  1. 定 JSON 契约（taskId/workItems/baseline/checks/digest/status），写 `schemas/agent-run.schema.json` 并用 schema 校验。
-  2. 实现 CLI，复用 `change.sh` / `red-check.sh` / `app-verify.sh`，不复制逻辑。
-  3. 接 pre-push：环境变量 `SDL_RUN_ID` 或 `.sdlc/run/current`；高风险路径先强制，其他先 shadow。
-  4. 同步 business 模板、AGENTS/CLAUDE、`agent-run` 技能；存量 speaker 用 `sync-guardrails.sh` 同步。
-  5. selftest 负例：基线已有失败不算本轮、越界拦截、编译错误不算红、旧 lint 放行/新增 lint 拦截、final 后改代码 digest 失败、过期报告拒绝。
-- 验收：
-  ```bash
-  bash scripts/agent-run.sh start --id demo --paths "src/main/**" --tests "src/test/**"
-  bash scripts/agent-run.sh red --item 1 -- ./gradlew test --tests '*DemoTest'
-  bash scripts/agent-run.sh item 1 && bash scripts/agent-run.sh final && bash scripts/agent-run.sh verify
-  bash scripts/selftest.sh   # 新增负例全绿
-  ```
-- 前置：无（TODO-24 已完成）；风险：协议过重 → pre-commit 不跑，重检查只在 item/final/pre-push。
 
 ### [ ] TODO-05（P0）代码审查 PASS 绑定与返工预算
 
@@ -382,6 +358,8 @@ git checkout main && git push gate-test main                 # 应被拦
 
 ## 7. 变更记录
 
+- 2026-11-30：完成并归档 TODO-04（agent-run-lite）：`start/red/item/final/verify`，基线/范围/红测/新增 lint/
+  changed digest，pre-push shadow/block，schema + `agent-run` 技能 + 模板下发；selftest 182 项。
 - 2026-11-30：完成并归档 TODO-24（修复失效门禁）：check-endpoints 扫描真实源码并下发到服务仓；
   red-check 校验证据基线是否为本分支祖先；collect 层识别适配新包结构；eval 修正期望并支持 `--verify-only`；
   提交示例与 commit-msg 对齐；新增 stdlib JSON Schema 子集校验并接入 `validate-project`；

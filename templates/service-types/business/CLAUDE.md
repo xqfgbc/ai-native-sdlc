@@ -28,5 +28,7 @@
    越界文件会被 pre-commit/pre-push 拦截；没有 manifest 时不限制。
 9. **修 bug**：`export SDL_FIX_TASK=<id>`；先 `bash scripts/red-check.sh run --task "$SDL_FIX_TASK" -- <test>`，
    断言失败才算红；pre-push 会要求该证据（编译错误不算）。
+9b. **任务证据**：多文件变更用 `bash scripts/agent-run.sh start/red/item/final/verify`；
+   `.sdlc/run/<task>/report.json` 绑定 changed digest，改代码后需重跑 `final`。
 10. **结束前**：写 `sdlc/session-log/<YYYYMMDD-HHMM>.md`（人的指令/实际改动/纠正/规则缺口/未决问题）并随改动提交；
    Stop hook 会在有实质提交却没写日志时阻止结束。

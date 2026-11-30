@@ -12,3 +12,5 @@ build/
 
 # red-first evidence (local only)
 .sdlc/red/
+# task-scoped execution evidence (local only)
+.sdlc/run/

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-native-sdlc/schemas/agent-run.schema.json",
+  "title": "AgentRunReport",
+  "description": "Task-scoped execution evidence written by scripts/agent-run.sh final. The digest binds the report to the working-tree content, so any later edit invalidates it.",
+  "type": "object",
+  "required": ["apiVersion", "kind", "taskId", "status", "digest", "changedFiles", "checks", "createdAt"],
+  "properties": {
+    "apiVersion": { "const": "sdlc/v1" },
+    "kind": { "const": "AgentRunReport" },
+    "taskId": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+    "status": { "enum": ["passed", "failed"] },
+    "head": { "type": "string" },
+    "digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "changedFiles": { "type": "array", "items": { "type": "string" } },
+    "checks": {
+      "type": "object",
+      "required": ["finalExitCode", "lintExitCode", "newLint", "scopeViolations", "items"],
+      "properties": {
+        "finalExitCode": { "type": "integer" },
+        "lintExitCode": { "type": "integer" },
+        "newLint": { "type": "array", "items": { "type": "string" } },
+        "scopeViolations": { "type": "array", "items": { "type": "string" } },
+        "items": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "failures": { "type": "array", "items": { "type": "string" } },
+    "createdAt": { "type": "string", "format": "date-time" }
+  }
+}

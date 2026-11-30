@@ -584,6 +584,57 @@ if ( cd "$SVC" && SDL_FIX_TASK=selftest-missing SDL_SKIP_VERIFY=1 SDL_SKIP_REASO
 else
   ok "pre-push blocks a fix task without red evidence"
 fi
+# Task-scoped execution evidence (agent-run-lite).
+[ -f "$SVC/scripts/agent-run.sh" ] && ok "service repo ships agent-run" || bad "agent-run shipped"
+( cd "$SVC" && bash scripts/agent-run.sh start --id selftest-agent-run --paths "src/main/**" \
+    --tests "src/test/**" --baseline-cmd true --test-cmd true --lint-cmd true --json >/dev/null ) \
+  && ok "agent-run start records a baseline" || bad "agent-run start"
+printf 'red\n' > "$SVC/src/test/agent-run-red.txt"
+( cd "$SVC" && bash scripts/agent-run.sh red --item 1 -- \
+    bash -c 'echo "AssertionError: expected 1"; exit 1' >/dev/null ) \
+  && ok "agent-run red records assertion evidence" || bad "agent-run red"
+printf 'change\n' > "$SVC/src/main/agent-run.txt"
+( cd "$SVC" && bash scripts/agent-run.sh item 1 >/dev/null ) \
+  && ok "agent-run item passes inside the declared scope" || bad "agent-run item scope"
+printf 'violation\n' > "$SVC/config/agent-run.txt"
+if ( cd "$SVC" && bash scripts/agent-run.sh item 1 >/dev/null 2>&1 ); then
+  bad "agent-run item rejects an undeclared path"
+else
+  ok "agent-run item rejects an undeclared path"
+fi
+rm -f "$SVC/config/agent-run.txt"
+( cd "$SVC" && bash scripts/agent-run.sh item 1 >/dev/null )
+( cd "$SVC" && bash scripts/agent-run.sh final >/dev/null && bash scripts/agent-run.sh verify --id selftest-agent-run >/dev/null ) \
+  && ok "agent-run final + verify pass" || bad "agent-run final/verify"
+( cd "$SVC" && SDL_RUN_ID=selftest-agent-run SDL_AGENT_RUN_MODE=block SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest \
+  bash .githooks/pre-push >/dev/null ) \
+  && ok "pre-push accepts current agent-run evidence" || bad "pre-push agent-run current"
+printf 'changed\n' >> "$SVC/src/main/agent-run.txt"
+if ( cd "$SVC" && bash scripts/agent-run.sh verify --id selftest-agent-run >/dev/null 2>&1 ); then
+  bad "agent-run verify rejects a stale digest"
+else
+  ok "agent-run verify rejects a stale digest"
+fi
+if ( cd "$SVC" && SDL_RUN_ID=selftest-agent-run SDL_AGENT_RUN_MODE=block SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest \
+  bash .githooks/pre-push >/dev/null 2>&1 ); then
+  bad "pre-push blocks a stale agent-run report in block mode"
+else
+  ok "pre-push blocks a stale agent-run report in block mode"
+fi
+# New-lint-only: the baseline line is allowed, the added line fails.
+mkdir -p "$SVC/docs"
+printf 'old lint\n' > "$SVC/docs/agent-run-lint.txt"
+( cd "$SVC" && bash scripts/agent-run.sh start --id selftest-agent-run-lint --paths "src/main/**" \
+    --tests "src/test/**" --baseline-cmd true --test-cmd true --lint-cmd "cat docs/agent-run-lint.txt" >/dev/null ) \
+  && ( cd "$SVC" && bash scripts/agent-run.sh item 1 >/dev/null ) \
+  && ok "agent-run allows baseline lint" || bad "agent-run baseline lint"
+printf 'new lint\n' >> "$SVC/docs/agent-run-lint.txt"
+if ( cd "$SVC" && bash scripts/agent-run.sh item 1 >/dev/null 2>&1 ); then
+  bad "agent-run fails on newly introduced lint"
+else
+  ok "agent-run fails on newly introduced lint"
+fi
+rm -f "$SVC/src/main/agent-run.txt" "$SVC/src/test/agent-run-red.txt" "$SVC/docs/agent-run-lint.txt"
 # A service-scoped proposal can never be promoted into the project pack.
 jq -n --arg id "P-order-service-scope-guard" \
   '{apiVersion:"sdlc/v1",kind:"KnowledgeProposal",id:$id,type:"constraint",scope:"service",

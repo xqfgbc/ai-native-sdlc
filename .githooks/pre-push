@@ -30,6 +30,22 @@ fi
 root="$(git rev-parse --show-toplevel)"
 sha="$(git rev-parse HEAD)"
 
+# Task-scoped execution evidence (agent-run-lite). Shadow by default; set
+# SDL_AGENT_RUN_MODE=block to make a stale/missing final report fail the push.
+RUN_ID="${SDL_RUN_ID:-}"
+if [ -z "$RUN_ID" ] && [ -f "$root/.sdlc/run/current" ]; then
+  RUN_ID="$(cat "$root/.sdlc/run/current" 2>/dev/null || true)"
+fi
+if [ -n "$RUN_ID" ] && [ -f "$root/scripts/agent-run.sh" ]; then
+  if ! bash "$root/scripts/agent-run.sh" verify --id "$RUN_ID" >/dev/null 2>&1; then
+    if [ "${SDL_AGENT_RUN_MODE:-shadow}" = "block" ]; then
+      echo "pre-push: agent-run report for '$RUN_ID' is missing or stale; run scripts/agent-run.sh final (or unset SDL_AGENT_RUN_MODE=block only with a reason)" >&2
+      exit 1
+    fi
+    echo "pre-push: WARN agent-run report for '$RUN_ID' is missing or stale (shadow mode)" >&2
+  fi
+fi
+
 # Declared change scope (no manifest = no restriction).
 if [ -f "$root/scripts/change.sh" ]; then
   bash "$root/scripts/change.sh" check --range --quiet || exit 1

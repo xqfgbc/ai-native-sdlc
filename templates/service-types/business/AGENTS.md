@@ -60,6 +60,22 @@ bash scripts/red-check.sh run --task "$SDL_FIX_TASK" -- ./gradlew test --tests '
 pre-push 检测到 `SDL_FIX_TASK`/`CLAUDE_FIX_TASK` 时会要求对应证据；编译错误、找不到 symbol、
 没有测试都不算红。只有显式 `SDL_SKIP_RED=1` + `SDL_SKIP_RED_REASON` 才能跳过。
 
+## 2e. 任务执行证据（agent-run-lite）
+
+多文件变更或修 bug 时，用任务级证据证明“这次变更”而不是“仓库现在绿”：
+
+```bash
+bash scripts/agent-run.sh start --id <task> --paths "src/main/**,src/test/**" --tests "src/test/**"
+bash scripts/agent-run.sh red --item 1 -- ./gradlew test --tests '*YourTest'
+bash scripts/agent-run.sh item 1
+bash scripts/agent-run.sh final
+bash scripts/agent-run.sh verify --id <task> --json
+```
+
+- `item` 会拒绝越界文件，并只对**新增** lint 失败；`final` 写 `.sdlc/run/<task>/report.json`（含 changed digest）。
+- 之后代码再变，`verify` 失败，必须重跑 `final`。
+- pre-push 默认 shadow 警告；`SDL_AGENT_RUN_MODE=block` 才阻断。`SDL_SKIP_VERIFY` 不能绕过它。
+
 ## 3. 采集与上传
 - commit 触发 `.sdlc/collect.sh`：增量采集（上次 sha → HEAD）→ `sync/reports/<toSha>.json` → 上传管理仓。
 - **facts 确定性提取**，AI 只产出候选认知；`review.status` 由确定性规则判定。

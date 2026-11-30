@@ -23,6 +23,7 @@
 | TODO-18 | 多服务下发 fixture | 2026-11-30 | 见条目 |
 | TODO-19 | E2E 闭环脚本入库 | 2026-11-30 | 见条目 |
 | TODO-24 | 修复失效的确定性门禁 | 2026-11-30 | `selftest: 171 passed`；见条目 |
+| TODO-04 | 服务仓任务执行协议 v1（agent-run-lite） | 2026-11-30 | `selftest: 182 passed`；见条目 |
 
 ## 条目
 
@@ -223,3 +224,20 @@
   - `./scripts/validate-skills.sh` → OK（25 skills / 8 agents）。
   - `python3 evals/run.py --verify-only --threshold 1.0` → PASS。
   - 真实 `ses-control-plane` registry/pack/reports 通过 schema 校验。
+
+### [x] TODO-04（P0）服务仓任务执行协议 v1（agent-run-lite）
+
+- 完成：2026-11-30
+- 改动：
+  - `scripts/agent-run.py` + `scripts/agent-run.sh`：`start/red/item/final/verify/status`，`--json`，状态在 `.sdlc/run/<task>/`。
+  - `start` 记录 HEAD、脏文件哈希、build/test/lint 基线；`item` 拒绝越界文件，只对新增 lint 失败；
+    `final` 写 `report.json`（changed digest）与 `result.md`；`verify` 重算 digest 并拒绝过期报告。
+  - `red` 复用断言失败判定（编译错误不算），且只允许该工作项测试文件变化。
+  - `.githooks/pre-push` 接入：默认 shadow 警告，`SDL_AGENT_RUN_MODE=block` 阻断；`SDL_SKIP_VERIFY` 不能绕过。
+  - 新增 `schemas/agent-run.schema.json`、`.agents/skills/agent-run/SKILL.md`；
+    生成器/sync-guardrails 下发 `agent-run`，服务模板 `.gitignore` 忽略 `.sdlc/run/`。
+- 验证：
+  - `bash scripts/selftest.sh` → `selftest: 182 passed, 0 failed`（新增 11 条 agent-run 用例）。
+  - `./scripts/validate-skills.sh` → OK（26 skills / 8 agents）。
+  - `python3 evals/run.py --verify-only --threshold 1.0` → 100%。
+  - 手工验证：final 后改代码 `verify` 失败；block 模式下 pre-push 拒绝过期报告。
