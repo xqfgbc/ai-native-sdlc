@@ -76,6 +76,19 @@ bash scripts/agent-run.sh verify --id <task> --json
 - 之后代码再变，`verify` 失败，必须重跑 `final`。
 - pre-push 默认 shadow 警告；`SDL_AGENT_RUN_MODE=block` 才阻断。`SDL_SKIP_VERIFY` 不能绕过它。
 
+## 2f. 高风险审查证据
+
+鉴权、资金、`db/migration`、跨服务 `client`、生产配置等高风险路径需要**当前有效的审查 PASS**，
+且 PASS 绑定 `agent-run` 的 changed digest：
+
+```bash
+bash scripts/review-record.sh record --task <task> --verdict PASS   --reviewer <reviewer> --author <author> --independent   --checks '{"files-symbols":"verified","method-logic":"verified","design-requirements":"verified","refactoring":"verified"}'
+bash scripts/review-record.sh verify --task <task> --json
+```
+
+作者不能自审；同一 digest 最多 5 次 FAIL；改代码后旧 PASS 失效。pre-push 默认阻断高风险缺失 PASS
+（`SDL_REVIEW_MODE=shadow` 仅用于显式试运行）。高风险路径在 `sdlc/review-policy.json`。
+
 ## 3. 采集与上传
 - commit 触发 `.sdlc/collect.sh`：增量采集（上次 sha → HEAD）→ `sync/reports/<toSha>.json` → 上传管理仓。
 - **facts 确定性提取**，AI 只产出候选认知；`review.status` 由确定性规则判定。

@@ -635,6 +635,60 @@ else
   ok "agent-run fails on newly introduced lint"
 fi
 rm -f "$SVC/src/main/agent-run.txt" "$SVC/src/test/agent-run-red.txt" "$SVC/docs/agent-run-lint.txt"
+# Review PASS binding: low-risk changes do not need review; high-risk ones do.
+[ -f "$SVC/scripts/review-record.sh" ] && ok "service repo ships review-record" || bad "review-record shipped"
+[ -f "$SVC/sdlc/review-policy.json" ] && ok "service repo ships the review policy" || bad "review policy shipped"
+( cd "$SVC" && bash scripts/agent-run.sh start --id selftest-review-low --paths "src/main/**" \
+    --tests "src/test/**" --baseline-cmd true --test-cmd true --lint-cmd true >/dev/null )
+printf 'low\n' > "$SVC/src/main/LowRiskProbe.txt"
+( cd "$SVC" && bash scripts/agent-run.sh item 1 >/dev/null && bash scripts/agent-run.sh final >/dev/null )
+( cd "$SVC" && bash scripts/review-record.sh verify --task selftest-review-low --json | jq -e '.ok==true and .required==false' >/dev/null ) \
+  && ok "review-record leaves low-risk changes alone" || bad "review low-risk"
+( cd "$SVC" && bash scripts/agent-run.sh start --id selftest-review --paths "src/main/**" \
+    --tests "src/test/**" --baseline-cmd true --test-cmd true --lint-cmd true >/dev/null )
+mkdir -p "$SVC/src/main/resources/db/migration"
+printf 'select 1;\n' > "$SVC/src/main/resources/db/migration/V2026_12_01_00_00__Review.sql"
+( cd "$SVC" && bash scripts/agent-run.sh item 1 >/dev/null && bash scripts/agent-run.sh final >/dev/null )
+if ( cd "$SVC" && bash scripts/review-record.sh verify --task selftest-review >/dev/null 2>&1 ); then
+  bad "review-record blocks a high-risk change without review"
+else
+  ok "review-record blocks a high-risk change without review"
+fi
+if ( cd "$SVC" && bash scripts/review-record.sh record --task selftest-review --verdict PASS \
+    --reviewer same --author same --independent \
+    --checks '{"files-symbols":"verified","method-logic":"verified","design-requirements":"verified","refactoring":"verified"}' ) >/dev/null 2>&1; then
+  bad "review-record rejects author self-review"
+else
+  ok "review-record rejects author self-review"
+fi
+if ( cd "$SVC" && bash scripts/review-record.sh record --task selftest-review --verdict PASS \
+    --reviewer reviewer --author author --independent --checks '{}' ) >/dev/null 2>&1; then
+  bad "review-record PASS requires all four groups"
+else
+  ok "review-record PASS requires all four groups"
+fi
+for _ in 1 2 3 4 5; do
+  ( cd "$SVC" && bash scripts/review-record.sh record --task selftest-review --verdict FAIL \
+      --reviewer reviewer --author author --checks '{}' >/dev/null )
+done
+if ( cd "$SVC" && bash scripts/review-record.sh record --task selftest-review --verdict FAIL \
+    --reviewer reviewer --author author --checks '{}' ) >/dev/null 2>&1; then
+  bad "review-record enforces the 5-FAIL budget"
+else
+  ok "review-record enforces the 5-FAIL budget"
+fi
+( cd "$SVC" && bash scripts/review-record.sh record --task selftest-review --verdict PASS \
+    --reviewer reviewer --author author --independent \
+    --checks '{"files-symbols":"verified","method-logic":"verified","design-requirements":"verified","refactoring":"verified"}' >/dev/null )
+( cd "$SVC" && bash scripts/review-record.sh verify --task selftest-review --json | jq -e '.ok==true' >/dev/null ) \
+  && ok "review-record accepts a current high-risk PASS" || bad "review PASS verify"
+printf 'select 2;\n' >> "$SVC/src/main/resources/db/migration/V2026_12_01_00_00__Review.sql"
+if ( cd "$SVC" && bash scripts/review-record.sh verify --task selftest-review >/dev/null 2>&1 ); then
+  bad "review-record rejects a PASS after code changes"
+else
+  ok "review-record rejects a PASS after code changes"
+fi
+rm -f "$SVC/src/main/LowRiskProbe.txt" "$SVC/src/main/resources/db/migration/V2026_12_01_00_00__Review.sql"
 # A service-scoped proposal can never be promoted into the project pack.
 jq -n --arg id "P-order-service-scope-guard" \
   '{apiVersion:"sdlc/v1",kind:"KnowledgeProposal",id:$id,type:"constraint",scope:"service",

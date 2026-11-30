@@ -46,6 +46,18 @@ if [ -n "$RUN_ID" ] && [ -f "$root/scripts/agent-run.sh" ]; then
   fi
 fi
 
+# High-risk changes need a current review PASS bound to the same digest.
+if [ -n "$RUN_ID" ] && [ -f "$root/scripts/review-record.sh" ]; then
+  if ! bash "$root/scripts/review-record.sh" verify --task "$RUN_ID" >/dev/null 2>&1; then
+    if [ "${SDL_REVIEW_MODE:-block}" = "shadow" ]; then
+      echo "pre-push: WARN high-risk review PASS for '$RUN_ID' is missing or stale (shadow mode)" >&2
+    else
+      echo "pre-push: high-risk change needs a current review PASS bound to the agent-run digest; run scripts/review-record.sh record ... (or set SDL_REVIEW_MODE=shadow deliberately)" >&2
+      exit 1
+    fi
+  fi
+fi
+
 # Declared change scope (no manifest = no restriction).
 if [ -f "$root/scripts/change.sh" ]; then
   bash "$root/scripts/change.sh" check --range --quiet || exit 1

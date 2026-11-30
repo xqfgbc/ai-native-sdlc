@@ -1,0 +1,19 @@
+{
+  "apiVersion": "sdlc/v1",
+  "kind": "ReviewPolicy",
+  "description": "Paths that need a current review PASS bound to the agent-run digest. Keep this small: every path here adds a human/strong-model review gate.",
+  "highRiskPaths": [
+    "**/security/**",
+    "**/auth/**",
+    "**/db/migration/**",
+    "**/migration/**",
+    "**/payment/**",
+    "**/billing/**",
+    "**/money/**",
+    "**/client/**",
+    "**/application-prod*.yml",
+    "**/application-prod*.yaml",
+    "**/application-production*.yml",
+    "**/application-production*.yaml"
+  ]
+}

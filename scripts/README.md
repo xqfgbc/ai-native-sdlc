@@ -58,6 +58,7 @@
 | `change.sh start/check/close` | 变更范围清单（pre-commit/pre-push 使用） |
 | `red-check.sh run/check` | 修 bug 的断言失败证据（pre-push 使用） |
 | `agent-run.sh start/red/item/final/verify` | 任务级范围/红测/新增 lint/digest 证据（`.sdlc/run/`） |
+| `review-record.sh record/status/verify` | 高风险变更审查 PASS 绑定 agent-run digest（`.sdlc/review/`） |
 | `local-cognition.sh add/list/show/deprecate` | S1 服务本地规则（正文不出仓） |
 | `sync-agent-adapters.sh` | `.agents/skills` → `.claude/skills` 同步 |
 

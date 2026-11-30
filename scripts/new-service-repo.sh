@@ -179,8 +179,10 @@ cp "$ROOT/scripts/app-verify.sh" "$TARGET/scripts/" 2>/dev/null || true
 [ -f "$TARGET/scripts/app-verify.sh" ] && chmod +x "$TARGET/scripts/app-verify.sh"
 # Trust ladder + scanner queue tooling.
 cp "$ROOT/scripts/autopilot-gate.sh" "$ROOT/scripts/scan-findings.sh" "$ROOT/scripts/check-endpoints.sh" \
-   "$ROOT/scripts/agent-run.sh" "$ROOT/scripts/agent-run.py" "$TARGET/scripts/" 2>/dev/null || true
-chmod +x "$TARGET/scripts/autopilot-gate.sh" "$TARGET/scripts/scan-findings.sh" "$TARGET/scripts/check-endpoints.sh" "$TARGET/scripts/agent-run.sh" 2>/dev/null || true
+   "$ROOT/scripts/agent-run.sh" "$ROOT/scripts/agent-run.py" \
+   "$ROOT/scripts/review-record.sh" "$ROOT/scripts/review-record.py" "$TARGET/scripts/" 2>/dev/null || true
+chmod +x "$TARGET/scripts/autopilot-gate.sh" "$TARGET/scripts/scan-findings.sh" "$TARGET/scripts/check-endpoints.sh" \
+  "$TARGET/scripts/agent-run.sh" "$TARGET/scripts/review-record.sh" 2>/dev/null || true
 
 # Deterministic guardrails: ship the universal hooks with the repo and enable
 # them for every future commit/push (core.hooksPath is local config — a fresh

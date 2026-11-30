@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-native-sdlc/schemas/review-record.schema.json",
+  "title": "ReviewRecord",
+  "description": "A review verdict bound to one agent-run changed digest. PASS requires four verified/not-applicable groups and an independent reviewer.",
+  "type": "object",
+  "required": ["apiVersion", "kind", "taskId", "digest", "verdict", "reviewer", "checks", "createdAt", "sequence"],
+  "properties": {
+    "apiVersion": { "const": "sdlc/v1" },
+    "kind": { "const": "ReviewRecord" },
+    "taskId": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+    "digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "verdict": { "enum": ["PASS", "FAIL", "BLOCKED"] },
+    "reviewer": { "type": "string" },
+    "author": { "type": "string" },
+    "independent": { "type": "boolean" },
+    "host": { "type": "string" },
+    "model": { "type": "string" },
+    "checks": { "type": "object" },
+    "note": { "type": "string" },
+    "highRisk": { "type": "array", "items": { "type": "string" } },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "sequence": { "type": "integer" }
+  }
+}

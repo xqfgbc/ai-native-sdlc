@@ -19,14 +19,15 @@
 | git commit | `commit-msg` | `.githooks/commit-msg` | 不符合 `AGENTS.md §6` 的提交信息 | 同上 |
 | git push | `pre-push` | `.githooks/pre-push` | `release*` 直推需走 PR；其余分支（含 main/master）可直推，但必须先通过变更范围、红测证据与本仓验证，并写 `.sdlc/verify/<sha>.json` | `SDL_SKIP_VERIFY=1` + `SDL_SKIP_REASON`（分支规则不可跳过） |
 | git push | `agent-run verify` | `.githooks/pre-push` | 任务级范围/红测/新增 lint/changed digest；报告过期即失败 | 默认 `SDL_AGENT_RUN_MODE=shadow`；`block` 才阻断 |
+| git push | `review-record verify` | `.githooks/pre-push` | 高风险路径缺当前 review PASS 即阻断；PASS 绑定同一 digest | `SDL_REVIEW_MODE=shadow`（仅试运行） |
 | 会话结束 | Stop | `hooks/session-log-guard.sh` | 有实质提交但未写 `sdlc/session-log/` | 显式写日志后放行 |
-| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（182 项）、技能/agent 配置评测 | 无（远端权威） |
+| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（191 项）、技能/agent 配置评测 | 无（远端权威） |
 
 `pre-push` 的"本仓验证"按仓类型分派：
 
 - 服务仓：`scripts/app-verify.sh build` + `test` + `lint`（不含需要 Docker 的 itest）
 - 控制平面仓：`scripts/validate-project.sh .`（创建 `loop/04-build/gates/strict` 后使用 `--strict`）
-- 框架仓：`scripts/selftest.sh`（182 项）
+- 框架仓：`scripts/selftest.sh`（191 项）
 
 安装方式：`core.hooksPath` 是**本地配置**；生成器会写入并在 bootstrap 后启用，新 clone 靠 SessionStart 或 `AGENTS.md` 第 0 步恢复。
 
@@ -72,7 +73,7 @@
 | 改动范围白名单 | 按工作项改动清单 | ✅ `agent-run` 按工作项 `--paths` 检查；`change.sh` 仍可用 | 已对齐 |
 | 新增 lint 才算失败 | 有基线 diff | ✅ `agent-run item` 只对新增 lint 失败 | 已对齐 |
 | final 报告与 digest | `report.json` + digest | ✅ `.sdlc/run/<task>/report.json` + changed digest | 已对齐 |
-| 审查 PASS 绑定结果 | 绑定最新结果 SHA | ⚠️ 有审查 agent，无 PASS 绑定 | TODO-05 |
+| 审查 PASS 绑定结果 | 绑定最新结果 SHA | ✅ `review-record` 绑定 agent-run digest；四组检查/5 次 FAIL 上限 | 已对齐 |
 | 提交范围限制 | `bug-commit` | ❌ | TODO-06 |
 | agent 不 push | 流程强制 + 询问人类 | ⚠️ 仅 `AGENTS.md` 文字约定 | TODO-08 |
 | CI 权威镜像 | 仓内无 CI（靠本地协议） | ✅ 框架仓；⚠️ 生成的服务/控制平面仓无 | TODO-09 |
@@ -144,7 +145,6 @@
 
 | TODO | 状态 | 前置条件 / 依赖 | 备注 |
 |---|---|---|---|
-| 05 审查 PASS 绑定 | ✅ 可实施（P0） | 04 已提供 changed digest；需高风险路径清单 | 作者不得自审；5 次 FAIL 上限 |
 | 06 bug-commit 范围 | ⚠️ 有条件（P3） | 与 01 的清单机制保持一致 | 实现本身简单 |
 | 08 push 审批技术化 | ⛔ 暂不具备（P3） | 需先调研各 agent 运行时的可识别信号；禁止启发式 | 调研完成前保持文档约定 |
 | 09 CI 权威门禁 | ⚠️ 有条件（P0） | 外部：Actions secrets、分支保护、Testcontainers 运行环境 | 已可调用 agent-run verify |
@@ -159,10 +159,10 @@
 **全局前置条件**（每条都适用）：
 
 1. 按 §4 要求先走 `loop/01-intent → 02-spec → 03-plan`，plan 写明改动文件与验证命令；
-2. 新增门禁必须带 selftest 用例（当前基线 182 项，改完同步 §1 计数）；
+2. 新增门禁必须带 selftest 用例（当前基线 191 项，改完同步 §1 计数）；
 3. 完成后按文件头的归档规则移入 `todo-archive.md`。
 
-**建议顺序**：05 → 09 → 25 → 26 → 27 → 06 → 20 → 21 → 22 → 23；
+**建议顺序**：09 → 25 → 26 → 27 → 06 → 20 → 21 → 22 → 23；
 08 等外部条件满足再启动。04/05 是"执行证据链"的关键，优先于新功能。
 
 
@@ -188,17 +188,6 @@
 **不引入（v1 不做）**：Epic/HTML/QA 四阶段全套、Epic CLI、模型档位路由、Solution/API 完整审批链（API 审批放 P1）。
 **边界**：先在 business 服务仓试点（Java），确认后再模板化；控制平面已有 gate queue，不重复造。
 **推进方式**：shadow（只记录不拦）→ 高风险路径拦截 → 全量服务变更拦截；每步保留 selftest 负例。
-
-### [ ] TODO-05（P0）代码审查 PASS 绑定与返工预算
-
-- 现状：有 pr-review/verifier agents，但审查结论不绑定被审代码；改完代码旧 PASS 仍可用。
-- 目标：高风险路径（鉴权、资金、schema 迁移、跨服务契约、生产配置）必须有当前有效的 PASS，且绑定 TODO-04 的 changed digest。
-- 实施步骤：
-  1. 定 `review.json` / `review.md`：reviewer/host/model、verdict PASS|FAIL|BLOCKED、四组检查（files-symbols / method-logic / design-requirements / refactoring）、绑定 digest、时间。
-  2. `scripts/review-record.sh record|status|verify --json`；PASS 只能由独立 reviewer 记录（作者 agent 不得自审）。
-  3. 同一 digest 最多 5 次 FAIL；第 6 次拒绝，交人处理；新 digest 使旧 PASS 失效。
-  4. pre-push/CI 校验：高风险变更缺 PASS 或 digest 不匹配 → 失败；低风险不强制。
-- 验收：缺审查失败；PASS 后改代码失败；6 次 FAIL 拒绝；低风险放行。
 
 ### [ ] TODO-06（P3）提交范围限制（bug-commit 对等物）
 
@@ -358,6 +347,8 @@ git checkout main && git push gate-test main                 # 应被拦
 
 ## 7. 变更记录
 
+- 2026-11-30：完成并归档 TODO-05（审查 PASS 绑定）：`review-record` 四组检查、作者不可自审、
+  5 次 FAIL 上限、PASS 绑定 agent-run digest；pre-push 高风险路径默认阻断；selftest 191 项。
 - 2026-11-30：完成并归档 TODO-04（agent-run-lite）：`start/red/item/final/verify`，基线/范围/红测/新增 lint/
   changed digest，pre-push shadow/block，schema + `agent-run` 技能 + 模板下发；selftest 182 项。
 - 2026-11-30：完成并归档 TODO-24（修复失效门禁）：check-endpoints 扫描真实源码并下发到服务仓；

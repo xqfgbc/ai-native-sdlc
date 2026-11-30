@@ -14,3 +14,5 @@ build/
 .sdlc/red/
 # task-scoped execution evidence (local only)
 .sdlc/run/
+# review PASS evidence (local only)
+.sdlc/review/

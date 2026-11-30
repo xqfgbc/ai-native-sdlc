@@ -42,6 +42,8 @@ FILES=(
   "scripts/autopilot-gate.sh|scripts/autopilot-gate.sh"
   "scripts/agent-run.sh|scripts/agent-run.sh"
   "scripts/agent-run.py|scripts/agent-run.py"
+  "scripts/review-record.sh|scripts/review-record.sh"
+  "scripts/review-record.py|scripts/review-record.py"
   "scripts/change.sh|scripts/change.sh"
   "scripts/check-endpoints.sh|scripts/check-endpoints.sh"
   "scripts/red-check.sh|scripts/red-check.sh"

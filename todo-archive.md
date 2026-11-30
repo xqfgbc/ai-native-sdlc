@@ -24,6 +24,7 @@
 | TODO-19 | E2E 闭环脚本入库 | 2026-11-30 | 见条目 |
 | TODO-24 | 修复失效的确定性门禁 | 2026-11-30 | `selftest: 171 passed`；见条目 |
 | TODO-04 | 服务仓任务执行协议 v1（agent-run-lite） | 2026-11-30 | `selftest: 182 passed`；见条目 |
+| TODO-05 | 代码审查 PASS 绑定与返工预算 | 2026-11-30 | `selftest: 191 passed`；见条目 |
 
 ## 条目
 
@@ -241,3 +242,19 @@
   - `./scripts/validate-skills.sh` → OK（26 skills / 8 agents）。
   - `python3 evals/run.py --verify-only --threshold 1.0` → 100%。
   - 手工验证：final 后改代码 `verify` 失败；block 模式下 pre-push 拒绝过期报告。
+
+### [x] TODO-05（P0）代码审查 PASS 绑定与返工预算
+
+- 完成：2026-11-30
+- 改动：
+  - `scripts/review-record.py` + `scripts/review-record.sh`：`record/status/verify`，`--json`；
+    记录 reviewer/author/host/model、verdict、四组检查、绑定 agent-run digest。
+  - 高风险路径由 `sdlc/review-policy.json` 定义（默认 security/auth/db migration/payment/billing/money/client/prod config）。
+  - PASS 必须独立 reviewer + author 不同 + 四组 `verified|not-applicable`；同一 digest 最多 5 次 FAIL。
+  - `.githooks/pre-push` 高风险缺 PASS 或 digest 过期即阻断；`SDL_REVIEW_MODE=shadow` 仅试运行。
+  - 生成器/`sync-guardrails` 下发脚本；服务模板新增 `sdlc/review-policy.json`，`.gitignore` 忽略 `.sdlc/review/`。
+- 验证：
+  - `bash scripts/selftest.sh` → `selftest: 191 passed, 0 failed`（新增 9 条 review 用例）。
+  - `./scripts/validate-skills.sh` → OK（27 skills / 8 agents）。
+  - 手工验证：低风险不需审查；高风险缺 PASS 失败；自审/缺组失败；5 次 FAIL 后第 6 次拒绝；
+    PASS 后改代码 verify 失败。

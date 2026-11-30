@@ -30,5 +30,7 @@
    断言失败才算红；pre-push 会要求该证据（编译错误不算）。
 9b. **任务证据**：多文件变更用 `bash scripts/agent-run.sh start/red/item/final/verify`；
    `.sdlc/run/<task>/report.json` 绑定 changed digest，改代码后需重跑 `final`。
+9c. **高风险审查**：鉴权/资金/迁移/跨服务 client/生产配置变更需 `bash scripts/review-record.sh`
+   记录独立 reviewer 的 PASS；PASS 绑定 agent-run digest，改代码即失效。
 10. **结束前**：写 `sdlc/session-log/<YYYYMMDD-HHMM>.md`（人的指令/实际改动/纠正/规则缺口/未决问题）并随改动提交；
    Stop hook 会在有实质提交却没写日志时阻止结束。
