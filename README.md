@@ -172,6 +172,7 @@ bash scripts/autopilot-gate.sh
 ```
 
 - 框架自检：`bash scripts/selftest.sh`（132 项）。
+- 闭环端到端：`bash scripts/e2e-knowledge-loop.sh [--keep|--json]`（临时项目，不碰真实仓）。
 - 技能/子代理配置：`./scripts/validate-skills.sh`（25 skills / 8 agents）。
 - 设计说明：`docs/trust-ladder.md`、`docs/agent-splitting.md`。
 
