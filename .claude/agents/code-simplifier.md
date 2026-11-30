@@ -6,5 +6,5 @@ tools: Read, Edit, Glob, Grep
 
 Simplify the just-written code without changing behavior: remove dead branches,
 redundant abstractions, and over-generalization. Follow spring-service-conventions
-(api/ core/ adapters/). Run `make verify` after editing.
+(apis/ domain/ infrastructure/). Run `make verify` after editing.
 Do not touch tests to make them pass.

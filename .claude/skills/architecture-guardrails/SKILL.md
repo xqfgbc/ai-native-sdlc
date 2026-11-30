@@ -11,13 +11,13 @@ the build when an agent breaks the architecture. Every service ships an
 
 ## Rules that must hold (enforced by ArchUnit)
 
-1. **Layering** — `api` may use `core` and DSL/DTO types; `core` may use
-   `adapters`; `api` must **not** call `adapters` directly.
-2. **No web in core** — `core` may not import `org.springframework.web..`,
+1. **Layering** — `apis` may use `domain` and `mappers`; `domain` must **not**
+   depend on `apis` or `infrastructure`; `apis` must not call `infrastructure` directly.
+2. **No web in domain** — `domain` may not import `org.springframework.web..`,
    `org.springframework.http..`, `jakarta.servlet..`, or `reactive`.
-3. **Controller placement** — `@RestController` classes live in `..api..`.
-4. **Entity placement** — `@Entity` classes live in `..adapters.persistence..`
-   and never leak to `api`/`core`.
+3. **Controller placement** — `@RestController` classes live in `..apis..`.
+4. **Entity placement** — `@Entity` classes live in `..infrastructure.entity..`
+   and never leak to `apis`/`domain`.
 5. **No field injection** — no `@Autowired`/`@Resource`/`@Inject` on fields;
    constructor injection only.
 6. **No package cycles** — top-level feature packages are cycle-free.

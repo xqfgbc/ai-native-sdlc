@@ -14,7 +14,7 @@ after each, and commit so each commit names the plan work item it implements.
 2. For a new module, run `scaffold-microservice` first (it wraps
    `scripts/new-service-repo.sh`).
 3. Implement one work item at a time. Follow `spring-service-conventions`
-   (api/ | core/ | adapters/ layering), `secure-api-review` (endpoints), and
+   (apis/ | domain/ | infrastructure/ layering), `secure-api-review` (endpoints), and
    `resiliency-review` (outbound calls).
 4. After every work item run the `verify-work` loop: `make build && make lint &&
    make test && make itest`, and paste the output into the commit body.

@@ -64,6 +64,29 @@ pre-push 检测到 `SDL_FIX_TASK`/`CLAUDE_FIX_TASK` 时会要求对应证据；�
 - commit 触发 `.sdlc/collect.sh`：增量采集（上次 sha → HEAD）→ `sync/reports/<toSha>.json` → 上传管理仓。
 - **facts 确定性提取**，AI 只产出候选认知；`review.status` 由确定性规则判定。
 
+## 包结构（business）
+
+```
+com.example.app
+├── apis/                 REST controller + request/response DTO
+├── configuration/        配置类（Async、RestClient 组装等）
+├── domain/               领域服务、领域事件、转换 DTO
+├── infrastructure/
+│   ├── client/           访问其它服务的声明式 client
+│   ├── converters/       枚举↔字符串等转换器
+│   ├── entity/           JPA entity
+│   └── repository/       Spring Data repository + 领域端口适配器
+├── consumer/             消息消费
+├── message/              消息类
+├── utils/                工具类
+├── security/             安全相关
+├── enums/                枚举
+└── mappers/              跨层映射（domain↔API DTO↔entity）
+```
+
+依赖方向：`apis → domain / mappers`；`domain` 不依赖 `apis`、`infrastructure`；
+`infrastructure` 实现 `domain` 端口。由 `ArchitectureTest` 强制。
+
 ## 4. 硬规则
 - 不写 secrets；不绕过 hooks/CI；不隐式升级依赖版本。
 - 测试失败先修代码，不弱化测试。

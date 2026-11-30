@@ -37,10 +37,16 @@ where possible, by ArchUnit / `hooks/spring-guard.sh`.
 
 ## Layering
 
-- `api/` — REST controllers + DTOs (records).
-- `core/` — domain logic. Must not import web/http classes.
-- `adapters/` — external systems: `persistence/` (Spring Data + JPA entities),
-  HTTP clients, messaging clients. `api/` never calls an adapter directly.
+- `apis/` — REST controllers + request/response DTOs (records).
+- `configuration/` — project configuration (Async, RestClient assembly, etc.).
+- `domain/` — domain services, events, conversion DTOs; must not import web/http
+  or `infrastructure`.
+- `infrastructure/client/` — declarative clients for other services.
+- `infrastructure/converters/` — converters (e.g. enum ↔ string column).
+- `infrastructure/entity/` — JPA entities.
+- `infrastructure/repository/` — Spring Data repositories + adapters implementing domain ports.
+- `consumer/`, `message/`, `utils/`, `security/`, `enums/`, `mappers/` — as named.
+- `apis/` never calls `infrastructure` directly; cross-layer mapping goes through `mappers/`.
 
 ## Module and platform rules
 

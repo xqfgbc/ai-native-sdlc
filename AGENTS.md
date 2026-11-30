@@ -222,7 +222,7 @@ Codex、opencode、DeepSeek Harness 原生读取；`.claude/skills/<name>/` 是�
 - **数据库：** 生产 AWS RDS PostgreSQL；本地 H2；集成测试 Testcontainers PostgreSQL。secrets 走 ESO/IRSA，绝不提交。
 - **部署：** AWS EKS + **Flux CD GitOps**，双仓（服务仓 / infra 仓 + Spring Cloud Config source）。环境 `dev`/`uat`/`prod`。
   CI：GitHub Actions（build/test/lint → 推 ECR；Flux reconcile）。
-- **模块布局：** `api/`（控制器 + DTO）、`core/`（领域逻辑，不 import web/http）、`adapters/`（持久化、HTTP、消息）。
+- **模块布局（business）：** `apis/`（控制器 + DTO）、`configuration/`（配置）、`domain/`（领域服务/事件/DTO）、`infrastructure/{client,converters,entity,repository}/`、`consumer/`、`message/`、`utils/`、`security/`、`enums/`、`mappers/`。
   共享基础设施：config-server（8888）、gateway（8080）、业务 8081+。
 
 ### 常见 Spring 错误（技能里有完整规则；这些是重复犯的）

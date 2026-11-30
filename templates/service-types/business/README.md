@@ -3,7 +3,7 @@
 **目的**：{{SERVICE}} 是项目的业务服务，负责 **（待填写）本项目拥有的数据、对外 API、依赖的上下游**。
 以本仓 `AGENTS.md` 与控制平面仓 `loop/02-spec/REQ-*/spec.md` 为准，本段随 spec 更新。
 
-当前是生成器脚手架：示例接口 `GET /api/hello`（`api/HelloController` → `core/HelloService`）。
+当前是生成器脚手架：示例接口 `GET /api/hello`（`apis/HelloController` → `domain/HelloService`）；包结构见 `AGENTS.md`。
 实现第一个真实需求时替换它，并在 `feature-map.md` 登记“功能 → 需求 → 验证命令 → 状态”。
 
 ## 本地启动与调试

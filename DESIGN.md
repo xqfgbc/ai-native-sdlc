@@ -213,7 +213,7 @@ infra/
 | 产出 | 来源 | 是否用 AI |
 |---|---|---|
 | facts.commits / filesChanged | `git log` / `git diff --name-status` | 否 |
-| facts.layers | 路径规则（api/core/adapters…） | 否 |
+| facts.layers | 路径规则（apis/domain/infrastructure…） | 否 |
 | facts.tests | Gradle 测试报告 XML | 否 |
 | facts.architectureSignals | ArchUnit 输出 / import 扫描 | 否 |
 | facts.dependencies | version catalog diff | 否 |

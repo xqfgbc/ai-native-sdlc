@@ -1,4 +1,4 @@
-package com.example.app.core;
+package com.example.app.domain;
 
 import org.springframework.stereotype.Service;
 

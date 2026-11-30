@@ -30,12 +30,12 @@ rules for every entity, repository, transaction, or migration change.
 - Enums: `@Enumerated(EnumType.STRING)`, never `ORDINAL`.
 - Time: `Instant` / `OffsetDateTime`, never `java.util.Date`.
 - Money: `BigDecimal` mapped to `NUMERIC/DECIMAL`, never `double`/`float`.
-- No `@Entity` in `api/`; entities live in `adapters/persistence/` and never
-  leave `core/`.
+- No `@Entity` in `apis/`; entities live in `infrastructure/entity/` and never
+  leave `infrastructure/`.
 
 ## Repositories and queries
 
-- Never return entities from controllers. Map to DTO records in `core/`
+- Never return entities from controllers. Map to DTO records in `mappers/` (or `domain/dto/`).
   (projections or explicit mappers). This prevents lazy-loading leaks and
   domain coupling.
 - Avoid N+1: use `join fetch`, `@EntityGraph`, or projection queries. Verify

@@ -12,7 +12,7 @@ Choose the smallest test that proves the behavior.
 
 | Scope | Annotation | Use for |
 |---|---|---|
-| Pure unit | plain JUnit 5 + Mockito | domain logic in `core/`, no Spring context |
+| Pure unit | plain JUnit 5 + Mockito | domain logic in `domain/`, no Spring context |
 | Web slice | `@WebMvcTest` | controller mapping, validation, error responses |
 | JPA slice | `@DataJpaTest` | repository queries; Testcontainers PostgreSQL |
 | Full | `@SpringBootTest` | wiring across layers; lives in `src/itest/java` |

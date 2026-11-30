@@ -1,4 +1,4 @@
-package com.example.app.config;
+package com.example.app.configuration;
 
 import io.micrometer.context.ContextRegistry;
 import io.micrometer.context.integration.Slf4jThreadLocalAccessor;

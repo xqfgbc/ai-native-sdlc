@@ -28,18 +28,19 @@ class ArchitectureTest {
             .importPath(Paths.get("build/classes/java/main"));
 
     @Test
-    void controllersLiveInApi() {
+    void controllersLiveInApis() {
         classes().that().areAnnotatedWith(org.springframework.web.bind.annotation.RestController.class)
-                .should().resideInAPackage("com.example.app.api..")
+                .should().resideInAPackage("com.example.app.apis..")
                 .allowEmptyShould(true)
                 .check(CLASSES);
     }
 
     @Test
-    void coreMustNotDependOnWeb() {
-        noClasses().that().resideInAPackage("com.example.app.core..")
+    void domainMustNotDependOnWebOrInfrastructure() {
+        noClasses().that().resideInAPackage("com.example.app.domain..")
                 .should().dependOnClassesThat().resideInAnyPackage(
-                        "com.example.app.api..",
+                        "com.example.app.apis..",
+                        "com.example.app.infrastructure..",
                         "org.springframework.web..",
                         "org.springframework.http..",
                         "jakarta.servlet..")
@@ -60,17 +61,17 @@ class ArchitectureTest {
     }
 
     @Test
-    void entitiesLiveInThePersistenceAdapter() {
+    void entitiesLiveInInfrastructureEntity() {
         classes().that().areAnnotatedWith(Entity.class)
-                .should().resideInAPackage("com.example.app.adapters.persistence..")
+                .should().resideInAPackage("com.example.app.infrastructure.entity..")
                 .allowEmptyShould(true)
                 .check(CLASSES);
     }
 
     @Test
-    void apiMustNotDependOnAdapters() {
-        noClasses().that().resideInAPackage("com.example.app.api..")
-                .should().dependOnClassesThat().resideInAPackage("com.example.app.adapters..")
+    void apisMustNotDependOnInfrastructure() {
+        noClasses().that().resideInAPackage("com.example.app.apis..")
+                .should().dependOnClassesThat().resideInAPackage("com.example.app.infrastructure..")
                 .allowEmptyShould(true)
                 .check(CLASSES);
     }

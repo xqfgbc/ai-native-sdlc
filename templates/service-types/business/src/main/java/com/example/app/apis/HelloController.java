@@ -1,7 +1,7 @@
-package com.example.app.api;
+package com.example.app.apis;
 
-import com.example.app.api.dto.HelloResponse;
-import com.example.app.core.HelloService;
+import com.example.app.apis.dto.HelloResponse;
+import com.example.app.domain.HelloService;
 import jakarta.validation.constraints.Pattern;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;

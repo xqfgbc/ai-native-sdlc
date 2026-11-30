@@ -8,6 +8,10 @@
 例：`[AI-Agent] #AC-1020 feat: add new processor for BMI3 calculation`
 `commit-guard`（执行 `git commit` 前）和 `commit-msg`（提交时）会拦截不合规消息。
 
+## 包结构
+
+`apis/` controller + DTO；`configuration/` 配置；`domain/` 服务/事件/DTO；`infrastructure/{client,converters,entity,repository}`；`consumer/`、`message/`、`utils/`、`security/`、`enums/`、`mappers/`。详见 `AGENTS.md`。
+
 ## 开工
 
 1. 读 `AGENTS.md`；新 clone 的首个会话会自动执行 `scripts/install-hooks.sh`（其他 agent 见 AGENTS 第 0 步）。

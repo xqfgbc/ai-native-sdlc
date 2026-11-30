@@ -46,7 +46,7 @@ proposed child `intent/<date>-<slug>/intent.md` content.
 
 ```markdown
 ### Work item N: <imperative, specific title>
-- Files: <real paths, or "new"> — api/, core/, adapters/, migration, tests, config
+- Files: <real paths, or "new"> — apis/, domain/, infrastructure/, migration, tests, config
 - Layer: <schema | domain | api | security | tests | deploy>
 - Proof (done): <observable behavior, test class, status codes, Problem Details codes>
 - Depends on: <work item ids or "none">
