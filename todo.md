@@ -15,15 +15,16 @@
 |---|---|---|---|---|
 | Claude Code 会话开始 | SessionStart | `.claude/settings.json` → `scripts/install-hooks.sh` | 未启用 `core.hooksPath` 的 clone | 接受 workspace trust 后自动执行 |
 | agent 编辑文件前 | PreToolUse | `hooks/{no-secrets,protect-paths,spring-guard,test-freeze,production-gate}.sh` | 写入 secret、受保护路径、Boot4/JPA 违规、测试冻结期改测试、无授权部署 | 不能绕过（agent 侧） |
-| git commit | `pre-commit` | `.githooks/pre-commit` → `hooks/` 三个脚本 | staged 文件里的 secret / 生成物 / Boot4 违规 | `--no-verify`（需人类明确批准） |
+| git commit | `pre-commit` | `.githooks/pre-commit` → `hooks/` 三个脚本 + `change.sh --staged` | staged 文件里的 secret / 生成物 / Boot4 违规 / 越界路径 | `--no-verify`（需人类明确批准） |
 | git commit | `commit-msg` | `.githooks/commit-msg` | 不符合 `AGENTS.md §6` 的提交信息 | 同上 |
-| git push | `pre-push` | `.githooks/pre-push` | `release*` 直推需走 PR；其余分支（含 main/master）可直推，但必须先通过本仓验证 | `SDL_SKIP_VERIFY=1`（需在 PR 说明理由；分支规则不可跳过） |
+| git push | `pre-push` | `.githooks/pre-push` | `release*` 直推需走 PR；其余分支（含 main/master）可直推，但必须先通过变更范围、红测证据与本仓验证，并写 `.sdlc/verify/<sha>.json` | `SDL_SKIP_VERIFY=1` + `SDL_SKIP_REASON`（分支规则不可跳过） |
+| 会话结束 | Stop | `hooks/session-log-guard.sh` | 有实质提交但未写 `sdlc/session-log/` | 显式写日志后放行 |
 | CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（153 项）、技能/agent 配置评测 | 无（远端权威） |
 
 `pre-push` 的"本仓验证"按仓类型分派：
 
 - 服务仓：`scripts/app-verify.sh build` + `test` + `lint`（不含需要 Docker 的 itest）
-- 控制平面仓：`scripts/validate-project.sh .`
+- 控制平面仓：`scripts/validate-project.sh .`（创建 `loop/04-build/gates/strict` 后使用 `--strict`）
 - 框架仓：`scripts/selftest.sh`（153 项）
 
 安装方式：`core.hooksPath` 是**本地配置**；生成器会写入并在 bootstrap 后启用，新 clone 靠 SessionStart 或 `AGENTS.md` 第 0 步恢复。
@@ -94,7 +95,7 @@
 | 构建/启动/测试 | ✅ | local profile + H2，不依赖 control-plane | 无 |
 | pre-commit / commit-msg / pre-push | ✅ | `hooks/` + `.githooks/` 随仓复制 | 无 |
 | SessionStart 自动装 hook | ✅ | `.claude/settings.json` + `scripts/install-hooks.sh` | 无 |
-| 技能/子代理 | ✅ | `.agents/skills` 19 个、`.claude/agents` 8 个随仓复制 | 无 |
+| 技能/子代理 | ✅ | `.agents/skills` 25 个、`.claude/agents` 8 个随仓复制 | 无 |
 | `collect.sh` 本地采集 | ⚠️ 降级 | control-plane 目录不存在时走 else 分支：报告留在 `sync/reports/<sha>.json`，**仍推进 `lastCollectedSha`** | 报告滞留后再也不会被采集 |
 | 上传到 control-plane | ⚠️ 静默 no-op | `upload-report.sh` 在缺 `GH_TOKEN`/`MANAGEMENT_REPO` 时打印 skipped 并 exit 0 | CI 不会红，但也没人知道闭环断了 |
 | analyze / promote / sync | ❌ 缺失 | 三个脚本只在 control-plane 仓 | 知识闭环后半段无法执行 |

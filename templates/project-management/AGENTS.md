@@ -63,3 +63,4 @@
 - 退役 active 规则是人工决定：`scripts/retire-cognition.sh`；随后 `sync-cognition.sh` 移除渲染，
   `sync-project-gates.sh --write` 清理退役门禁文件。报告哈希链由 `verify-report-chain.sh` 校验，
   `analyze` 写 `chain.jsonl`/`tip.json`；链、账本或链尾不一致时 `validate-project.sh` 直接失败。
+- 远端下发 PR 合并后用 `scripts/adopt-cognition.sh` 回写注册表（或跑 `adopt-cognition.yml`）。

@@ -16,3 +16,7 @@
 4. **不要自行 push**；`release*` 分支必须走 PR，其余分支推送前会先跑本仓验证。
 5. **延期/受阻**：`bash scripts/debt.sh add --kind <tech|test|ops|security|intent> --title "…" \
    --priority P2 --owner <你> --due YYYY-MM-DD`（登记到控制平面债务表）。
+6. **本地规则（S1）**：`bash scripts/local-cognition.sh add …`（正文不出仓）。
+7. **大改动**：`bash scripts/change.sh start --id <id> --paths "src/main/**" --owner <你>`。
+8. **修 bug**：`SDL_FIX_TASK=<id>` + `bash scripts/red-check.sh run --task "$SDL_FIX_TASK" -- <test>`。
+9. **推送验证**：pre-push 记录 `.sdlc/verify/<sha>.json`；跳过必须带 `SDL_SKIP_REASON`。

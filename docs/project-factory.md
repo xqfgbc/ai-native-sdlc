@@ -17,7 +17,7 @@ execution/            内环事实（append-only，含 hash 链）
 knowledge/            沉淀环（constraints/skills/lessons/context/proposals/pack.json）
 wiki/                 自动生成的实时 wiki
 sync/                 契约 schema + 状态
-scripts/              自包含的 analyzer/validator（analyze-reports.sh / validate-project.sh）
+scripts/              自包含闭环脚本（analyze/validate/promote/sync/gate-queue/adopt/chain/change/red-check …）
 hooks/ + .githooks/   确定性护栏，生成后已设置 core.hooksPath（重新 clone 需重设）
 ```
 

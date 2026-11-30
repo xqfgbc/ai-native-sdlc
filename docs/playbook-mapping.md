@@ -11,7 +11,7 @@
 | 自动模式 | 3 Build | `AGENTS.md` §2 协议；hooks + `verify-work` 让自动接受变安全 |
 | 遗留系统 / source of truth | 3 Build | `docs/repository-topology.md`（仓库即真相源） |
 | CLAUDE.md | 3 Build | `CLAUDE.md` + `AGENTS.md`（命令、约定、常见错、验证） |
-| 技能即组织知识 | 3 Build | `.agents/skills/*`（19 个，规范源）+ 各 agent 适配 |
+| 技能即组织知识 | 3 Build | `.agents/skills/*`（25 个，规范源）+ 各 agent 适配 |
 | Hooks 作为构建护栏 | 3 Build | `hooks/protect-paths.sh`、`hooks/no-secrets.sh` + `.claude/.codex/.opencode` 接线 |
 | 并行会话与子代理 | 3 Build | worktrees；`verifier`、`security-auditor`、`scanner` 等子代理 |
 | 给 agent 反馈循环 | 4 Test | `verify-work` 技能；`scripts/app-verify.sh`；`hooks/test-freeze.sh` |

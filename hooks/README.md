@@ -26,11 +26,13 @@ SessionStart hook 自动执行，其他 agent 见 `AGENTS.md` 会话协议第 0 
 
 `.githooks/` 三个门禁：
 
-- `pre-commit` → `no-secrets` + `protect-paths` + `spring-guard`（全量 staged 检查）。
+- `pre-commit` → `no-secrets` + `protect-paths` + `spring-guard`（全量 staged 检查）+ `change.sh --staged` 范围校验。
 - `commit-msg` → 强制 `[<姓名>] #<卡号> <类型>: <概述>`（无卡号 `#N/A`，AI 用 `[AI-Agent]`），保证提交可追溯。
 - `pre-push` → 只有 `release*` 分支必须走 PR；其他分支（含 `main/master`）可直推，但推送前必须跑本仓验证：
-  服务仓 `app-verify build+test+lint`、控制平面仓 `validate-project`、框架仓 `selftest`；
-  只有 `SDL_SKIP_VERIFY=1` 才能显式跳过（并在 PR 里说明理由）。
+  服务仓 `app-verify build+test+lint`、控制平面仓 `validate-project`（有 `gates/strict` 时加 `--strict`）、
+  框架仓 `selftest`；同时校验变更范围（`change.sh --range`）和修复任务的`红测`证据（`red-check.sh`）。
+  验证结果写入 `.sdlc/verify/<HEAD>.json` 并随 collect 上报；跳过验证必须 `SDL_SKIP_VERIFY=1` +
+  `SDL_SKIP_REASON=<why>`。
 
 stdin 读取都有上界：普通文件整读，其他非 TTY 输入只读一行且最多等 1 秒——所以 stdin 是
 未关闭的管道时，hook 会退回 git 模式而不是挂起。

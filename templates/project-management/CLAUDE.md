@@ -21,6 +21,8 @@
 - 门禁下发：`bash scripts/sync-project-gates.sh . --check|--write`；严格校验 `validate-project.sh . --strict`
 - S1 汇总：`bash scripts/local-cognition-report.sh . --json`
 - 退役规则：`bash scripts/retire-cognition.sh . <id> <owner> --reason "…"`（人工）
-- 报告链：`bash scripts/verify-report-chain.sh . --json`；断链时 validate 失败
+- 报告链：`bash scripts/verify-report-chain.sh . --json` / `bash scripts/chain-ledger.sh . --check`；断链/账本/链尾不一致时 validate 失败
+- 远端 adopt：`bash scripts/adopt-cognition.sh . <service> --json`（或 `--all`）
+- 推送验证：`.sdlc/verify/<sha>.json`；跳过必须带 `SDL_SKIP_REASON`
 - 签核/驳回：`python3 scripts/signoff.py`；AI 预判 `bash scripts/review-proposals.sh .`；
   驳回 CLI `bash scripts/review-proposals.sh reject <id> --owner <你>`；不得自行 promote 或驳回

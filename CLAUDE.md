@@ -81,6 +81,17 @@ AI-Native SDLC 的**工厂/模板仓**，生成项目仓与服务仓，不承载
 - 知识分层：服务本地规则（S1）用 `scripts/local-cognition.sh`，statement 不出服务仓，collect 只上报
   `origin/problem/summary/gate` 证据；只有项目级（S2）规则才进 control-plane 签核与下发
 
+## 知识闭环与新门禁（快速命令）
+
+- 门禁队列：`bash scripts/gate-queue.sh list --status open --json` / `done --evidence`
+- 门禁下发：`bash scripts/sync-project-gates.sh . --check|--write`；strict：`validate-project.sh --strict`
+- 远端 adopt：`bash scripts/adopt-cognition.sh . <service> --json`
+- 报告链：`bash scripts/chain-ledger.sh . --check`；`bash scripts/verify-report-chain.sh . --json`
+- 退役：`bash scripts/retire-cognition.sh . <id> <owner> --reason "…"`
+- 服务本地规则：`bash scripts/local-cognition.sh add …`（正文不出服务仓）
+- 变更范围/红测：`bash scripts/change.sh` / `bash scripts/red-check.sh`
+- 完整闭环：`bash scripts/e2e-knowledge-loop.sh [--keep|--json]`
+
 ## 验证你的工作
 
 - 框架仓：`bash scripts/selftest.sh` + `./scripts/validate-skills.sh`

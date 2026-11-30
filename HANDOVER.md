@@ -230,26 +230,28 @@ frontend-vue 仓             → Vue 3 + Vite
 | 类别 | 现状 |
 |---|---|
 | 指令 | `AGENTS.md`、`CLAUDE.md`、`REVIEW.md`（已中文化） |
-| 技能 | `.agents/skills/` **19 个** |
+| 技能 | `.agents/skills/` **25 个**（含 `implement-gate`、`local-cognition`） |
 | 子代理 | `.claude/.codex/.opencode` 各 **8 个**（含 `scanner`） |
 | 模板 | `templates/project-management/` + 6 类服务模板 + `_shared` |
 | 生成器 | `scripts/new-project.sh` / `new-service-repo.sh`（本地，不建远端仓） |
-| 闭环 | `collect.sh` / `analyze-reports.sh` / `promote-proposal.sh` / `sync-cognition.sh` / `upload-report.sh` |
+| 闭环 | `collect.sh` / `analyze-reports.sh` / `promote-proposal.sh` / `sync-cognition.sh` / `upload-report.sh` / `replay-reports.sh` / `gate-queue.sh` / `sync-project-gates.sh` / `adopt-cognition.sh` |
 | 验证 | `scripts/selftest.sh`（**153 项**）、`scripts/validate-skills.sh` |
-| 护栏 | `hooks/`、`.githooks/`、CI、`autopilot-gate.sh`、`scan-findings.sh` |
-| 认知 | proposal → 人工签核 → pack 版本化 → 下发；`repeat` 蒸馏（D4） |
+| 护栏 | `hooks/`、`.githooks/`、CI、`change.sh`、`red-check.sh`、`.sdlc/verify/`、`autopilot-gate.sh`、`scan-findings.sh` |
+| 认知 | S1 本地规则 + S2 proposal → 人工签核 → pack 版本化 → 下发；门禁队列/退役/adopt；`chain-ledger.sh`/`tip.json` 链锚定；`repeat` 蒸馏（D4） |
 | 情报 | `intake/` + `intake-signal.sh`（Slack/Linear/邮件） |
 | 度量 | `wiki/dora.md`（部署频率/变更失败率/lead time/MTTR） |
 
-**已验证**：`bash scripts/selftest.sh` → **153/153**；`validate-skills.sh` OK（25 skills / 8 agents）；
+**已验证**：`bash scripts/selftest.sh` → **153/153**；`e2e-knowledge-loop.sh` → E2E PASS；`validate-skills.sh` OK（25 skills / 8 agents）；
 gateway/config-server/business 独立仓 `./gradlew assemble` 通过。
 
 ### 5.2 尚未实现 / 用户侧待办
 
-- 远端 GitHub 仓创建与 `MANAGEMENT_REPO`/`SYNC_TOKEN` 配置（用户侧）。
+- 远端 GitHub 仓创建与 `MANAGEMENT_REPO`/`SYNC_TOKEN`/`COGNITION_TOKEN` 配置（用户侧）。
+- 远端服务 CI 与分支保护（TODO-09）；当前权威门禁是本地 pre-push + 控制平面 strict。
 - `frontend-vue` 的 `npm install/build` 本地执行验证。
 - DORA MTTR 需 maintain 报告携带 `incident.openedAt/resolvedAt`。
 - `business` 模板基础包固定 `com.example.app`（后续可按服务名渲染）。
+- 报告冷热归档（TODO-23）尚未实现。
 
 ---
 

@@ -3,7 +3,7 @@
 > **默认仍是本地生成（D2）**：`new-project.sh` / `new-service-repo.sh` 只产出目录，不建远端仓。
 > 本文档描述在用户自行建好 GitHub 仓并配置权限后，如何启用自动回灌。
 
-## 三条链路
+## 四条链路
 
 ### 1. 服务仓 → 采集（commit/push 触发）
 每个服务仓模板自带 `.github/workflows/collect.yml`：
@@ -19,14 +19,23 @@
 ### 3. 管理仓 → analyze（定时/手动）
 `templates/project-management/.github/workflows/analyze-reports.yml`：
 - `on: schedule`（cron）+ `workflow_dispatch`
-- 运行 `scripts/analyze-reports.sh` → 生成 `wiki/`、`knowledge/proposals/`、刷新 `services.json` → 提交。
+- 运行 `scripts/analyze-reports.sh` → 生成 `wiki/`、`knowledge/proposals/`、刷新 `services.json`、
+  写 `execution/<service>/chain.jsonl` 与 `tip.json` → 提交。
+- `knowledge-review.yml` 每日刷新 AI 预判、债务到期、`gate-queue.sh report`。
 - **proposal → active 永远由人执行** `promote-proposal.sh`（D19），CI 不自动提升。
+
+### 4. 管理仓 → 服务仓（下发回执）
+`adopt-cognition.yml` 定时/手动运行 `scripts/adopt-cognition.sh . --all`：
+- 读取远端 `service.json` 的 cognition pin；
+- 回写 `services.json` 的 `cognitionPack.version`，清 `pendingVersion/pendingPr`；
+- 提交变更。需要 `COGNITION_TOKEN`（可读私有服务仓的 PAT/GitHub App）。
 
 ## 需要的配置
 
 在**服务仓**设置：
 - Variable `MANAGEMENT_REPO` = `org/<project>-control-plane`
-- Secret `SYNC_TOKEN` = GitHub App 安装令牌或 fine-grained PAT
+- Secret `SYNC_TOKEN` = GitHub App 安装令牌或 fine-grained PAT（报告上传）
+- Secret `COGNITION_TOKEN` = 可读私有服务仓的令牌（adopt 回执）
 
 在**管理仓**：
 - 允许 `analyze-reports.yml` 提交（`permissions: contents: write`，已配置）
@@ -42,7 +51,8 @@
 
 ## 报告 PR 的合并策略
 
-- `execution/**/reports/**`：机器产出、可自动合并（或 `gh pr merge --auto`）。
+- `execution/**/reports/**`：机器产出、可自动合并（或 `gh pr merge --auto`）；
+  合并后由 analyze 更新 `chain.jsonl`/`tip.json`，`validate --strict` 校验账本/链尾。
 - `knowledge/pack.json`：**必须人工签核**，不由 CI 修改。
 - 蒸馏：analyzer 只写 `knowledge/proposals/`，人执行 `scripts/promote-proposal.sh . <id> <owner>` 才升 active。
 
@@ -50,5 +60,6 @@
 
 未接远端时，全部链路用本地文件模拟：
 ```bash
-bash scripts/selftest.sh   # 生成 → 采集（本地 cp）→ analyze → promote → sync
+bash scripts/selftest.sh              # 单点/边界
+bash scripts/e2e-knowledge-loop.sh    # 生成 → S1 → 采集 → analyze → 签核 → 门禁 → 下发 → 链 → 退役 → 驳回
 ```

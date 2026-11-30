@@ -184,11 +184,21 @@ bash scripts/autopilot-gate.sh
 # 管理仓：proposals → 人工签核 → pack 版本化 → 下发
 bash scripts/promote-proposal.sh . P-<service>-<slug> <owner> deterministic
 bash scripts/sync-cognition.sh . ../myproj-speaker-management
+bash scripts/gate-queue.sh list --status open --json
+bash scripts/adopt-cognition.sh . <service>
+bash scripts/chain-ledger.sh . --check
 ```
 
 - AI/CI 只写 `knowledge/proposals/`；`knowledge/pack.json` 的 active 条目**必须人工签核**（D19）。
 - 同一候选 ≥2 次 → `repeat: true`（蒸馏信号）；`deterministic` 会生成 `knowledge/guardrails/<id>.md` 存根，
   要求落成 hook/ArchUnit/lint/CI，而不是再加 prompt。
+- deterministic 签核会进入 `loop/04-build/gates/queue.json`；实现只写一份（`guardrails/`），
+  用 `sync-project-gates.sh` 下发，`validate-project.sh --strict` 检查证据与同步。
+- 服务本地规则（S1）用服务仓的 `local-cognition.sh`，正文不出仓，collect 只上报证据。
+- 远端下发 PR 合并后用 `adopt-cognition.sh` 回写注册表；报告链用 `chain-ledger.sh` +
+  `verify-report-chain.sh` 校验；退役用 `retire-cognition.sh`。
+- 重复提案用 `review-proposals.sh cluster` 聚类，人工确认后 `review-proposals.sh reject` 留墓碑；
+  deterministic 条目进入 `gate-queue.sh`，实现写一份 `guardrails/` 并由 `sync-project-gates.sh` 下发。
 
 ---
 
@@ -228,6 +238,7 @@ bash scripts/sync-cognition.sh . ../myproj-speaker-management
 - `frontend-vue` 的 `npm install/build` 未在本地执行验证（JSON/结构已校验）。
 - DORA 的 MTTR 需要 maintain 报告携带 `incident.openedAt/resolvedAt`；lead time 已按 build→deploy 计算。
 - 不追求"100% 自主"：结构保险是 **agent 不能自批 + 确定性门禁最终裁决 + 人类变更门**。
+- 远端服务仓 CI 与分支保护仍需仓库管理员配置（TODO-09）；当前权威门禁是本地 pre-push + 控制平面 strict。
 
 ---
 

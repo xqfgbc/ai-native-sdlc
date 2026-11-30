@@ -53,7 +53,8 @@ infra/
 ## 它们如何连接
 
 1. 服务仓 commit → `.sdlc/collect.sh` → 报告到管理仓 `execution/<stage>/<service>/reports/<sha>.json`。
-2. 管理仓 `analyze-reports.sh` → `wiki/`、`knowledge/proposals/`、`loop/05-test/results.md`、`wiki/dora.md`。
+2. 管理仓 `analyze-reports.sh` → `wiki/`、`knowledge/proposals/`、`loop/05-test/results.md`、`wiki/dora.md`、
+   `execution/<service>/chain.jsonl` + `tip.json`（报告链账本/锚点）。
 3. 服务仓镜像 → ECR → Flux ImagePolicy 自动跟 `sha-*`（dev）；uat/prod 走 infra 仓 tag-bump PR，
    prod 额外需要发布经理授权（`production-gate` hook）。
 4. `config-server` 用 `git` backend 读对应环境的配置数据仓（生产 → `<project>-prod-configuration-data`，

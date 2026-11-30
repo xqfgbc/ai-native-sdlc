@@ -28,10 +28,15 @@ scripts/                               ★ 生成器 + 闭环脚本
   promote-proposal.sh                  人工签核（proposal → pack active）
   sync-cognition.sh                    cognition pack 下发
   upload-report.sh                     跨仓 PR 上传（P2）
+  replay-reports.sh                    离线报告补传
+  gate-queue.sh / sync-project-gates.sh / retire-cognition.sh   门禁任务、下发、退役
+  adopt-cognition.sh                   远端下发回执
+  chain-ledger.sh / verify-report-chain.sh  报告链账本与校验
+  change.sh / red-check.sh             变更范围、红测证据
   validate-project.sh / validate-skills.sh  校验
   selftest.sh                          端到端自测
 .github/workflows/                     framework-selftest.yml / agent-evals.yml
-.agents/skills/                        19 个 agent 技能（Agent Skills 标准，规范源）
+.agents/skills/                        25 个 agent 技能（Agent Skills 标准，规范源）
 .claude/ .codex/ .opencode/            per-agent 适配（skills/agents/settings/hooks）
 hooks/ .githooks/                      确定性护栏（secret/path/spring/生产门禁/测试冻结）
 config/                                bands.yaml（控制带）
@@ -174,7 +179,22 @@ bash scripts/validate-project.sh .
    ```bash
    bash scripts/sync-cognition.sh . ../myproj-speaker-management
    ```
-   → `.sdlc/cognition-pack.json` + `service.json` 锁定版本。
+   → `.sdlc/cognition-pack.json` + `service.json` 锁定版本；远端 PR 合并后 `adopt-cognition.sh` 回写注册表。
+5. `deterministic` 条目进入门禁队列（一条规则一条任务）：
+   ```bash
+   bash scripts/gate-queue.sh list --status open --json
+   bash scripts/sync-project-gates.sh . --check|--write
+   bash scripts/gate-queue.sh done G-<proposal-id> --evidence "…"
+   ```
+   实现只写一份 `guardrails/<gate-id>/`，服务只接收；`validate-project.sh --strict` 校验证据与同步。
+6. 规则退役（人工）：`retire-cognition.sh` → `sync-cognition.sh` 移除渲染 → `sync-project-gates.sh --write` 清理门禁。
+7. 报告链：`analyze-reports.sh` 写 `chain.jsonl`/`tip.json`；`chain-ledger.sh --check` 与
+   `verify-report-chain.sh` 校验；篡改/断链时 `validate` 失败。
+8. 变更范围与红测：`change.sh` 声明路径，`red-check.sh` 记录断言失败；pre-push 自动检查。
+9. 服务本地规则（S1）：服务仓 `local-cognition.sh add …`；正文不出仓，collect 只上报
+   `origin/problem/summary/gate` 证据，不进入项目 pack。
+10. 驳回：AI 预判 `reject-duplicate` 或人工决定驳回时用 `review-proposals.sh reject <id> --owner <你>`；
+    墓碑保留，analyzer 不重建，promote 拒绝。
 
 ## 6. 测试管理与 DORA
 
@@ -185,10 +205,13 @@ bash scripts/validate-project.sh .
 
 ## 7. GitHub 自动化（可选，P2）
 
-1. 在服务仓设置 Variable `MANAGEMENT_REPO=org/<project>-control-plane`、Secret `SYNC_TOKEN`。
+1. 在服务仓设置 Variable `MANAGEMENT_REPO=org/<project>-control-plane`、Secret `SYNC_TOKEN`；
+   管理仓设置 `COGNITION_TOKEN`（读私有服务仓）。
 2. `.github/workflows/collect.yml` 在 push 时采集并调用 `scripts/upload-report.sh` **开 PR** 到管理仓。
-3. 管理仓 `analyze-reports.yml` 定时/手动分析；`execution/**` 报告可自动合并，`knowledge/pack.json` 必须人工。
-4. 最小权限与权限配置见 `docs/github-automation.md`。
+3. 管理仓 `analyze-reports.yml` 定时/手动分析；`knowledge-review.yml` 刷新预判/债务/门禁报告；
+   `adopt-cognition.yml` 按远端 pin 回写注册表。
+4. `execution/**` 报告可自动合并，`knowledge/pack.json` 必须人工；`validate --strict` 校验账本/链尾/门禁证据。
+5. 最小权限与权限配置见 `docs/github-automation.md`。
 
 ## 8. 验证命令
 

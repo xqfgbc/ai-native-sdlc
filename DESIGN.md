@@ -216,8 +216,21 @@ spec:
 ### 8.3 cognition pack 生命周期
 - **版本**：语义化（`x.y.z`），每次人工签核生成新版本。
 - **消费**：服务仓 `service.json` 锁版本；`AGENTS.md`/skills/hooks 由该版本生成。
-- **升级**：管理仓发新版 → 服务仓开 PR 升级（policy owner 批准）→ 进入该服务 AI 上下文。
+- **升级**：管理仓发新版 → 服务仓开 PR 升级（policy owner 批准）→ 进入该服务 AI 上下文；
+  远端 PR 合并后由 `adopt-cognition.sh` 回写实际 pin。
+- **退役**：`retire-cognition.sh` 标记 `status=retired` 并 bump 版本；关联 guardrail/队列联动，
+  下发后服务 block 与退役门禁文件被清理。
 - **与模板版本区分**：template version = 脚手架形状；cognition pack version = 项目认知内容。
+
+### 8.4 知识分层、门禁与证据
+- **S1 服务本地**：`local-cognition.sh`；正文不出服务仓，collect 只上报 `origin/problem/summary/gate`。
+- **S2 项目级**：pack active；deterministic 必须进入 `gate-queue.json`，实现只写一份
+  `guardrails/<gate-id>/`，由 `sync-project-gates.sh` 下发到 `appliesTo` 服务。
+- **证据**：`implementation.artifacts` 必须是真实路径；`validate --strict` 检查文件存在与同步。
+- **报告链**：`chain.jsonl` 账本 + `tip.json` 链尾锚定；`verify-report-chain.sh` 校验链接，
+  `chain-ledger.sh --check` 校验账本/链尾。
+- **推送验证**：`.sdlc/verify/<HEAD>.json` 记录命令/退出码/耗时；跳过必须给出原因。
+- **变更范围/红测**：`change.sh` 与 `red-check.sh` 在 pre-commit/pre-push 强制。
 
 ---
 
