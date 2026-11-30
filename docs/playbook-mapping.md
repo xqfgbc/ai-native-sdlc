@@ -9,7 +9,7 @@
 | 需求与设计 | 2 Design | `requirements-and-design` 技能；`docs/spec-template.md`；`spec-reviewer` 子代理 |
 | 默认 plan 模式 | 3 Build | `implementation-plan` 技能；`docs/plan-template.md` |
 | 自动模式 | 3 Build | `AGENTS.md` §2 协议；hooks + `verify-work` 让自动接受变安全 |
-| 遗留系统 / source of truth | 3 Build | `docs/repository-topology.md`（仓库即真相源） |
+| 遗留系统 / source of truth | 3 Build | `DESIGN.md` §3（仓库即真相源） |
 | CLAUDE.md | 3 Build | `CLAUDE.md` + `AGENTS.md`（命令、约定、常见错、验证） |
 | 技能即组织知识 | 3 Build | `.agents/skills/*`（25 个，规范源）+ 各 agent 适配 |
 | Hooks 作为构建护栏 | 3 Build | `hooks/protect-paths.sh`、`hooks/no-secrets.sh` + `.claude/.codex/.opencode` 接线 |
@@ -36,7 +36,7 @@
 | Spring Boot 4 迁移 | `spring-boot-4-migration` 技能；`hooks/spring-guard.sh` |
 | ArchUnit 架构护栏 | `architecture-guardrails` 技能；生成的 `ArchitectureTest` |
 | AWS RDS PostgreSQL | `aws-postgres` 技能（ESO/IRSA、迁移、Testcontainers） |
-| Flux CD GitOps 多仓 | `gitops-deploy` 技能；`templates/service-types/infra`；`docs/repository-topology.md` |
+| Flux CD GitOps 多仓 | `gitops-deploy` 技能；`templates/service-types/infra`；`DESIGN.md` §3 |
 | 多 agent 支持 | `docs/agent-support-matrix.md`；`scripts/sync-agent-adapters.sh` |
 | 开源对标 | `research/agent-sdlc-patterns-report.md` |
 

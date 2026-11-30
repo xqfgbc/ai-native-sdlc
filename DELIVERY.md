@@ -41,7 +41,7 @@ scripts/                               ★ 生成器 + 闭环脚本
 hooks/ .githooks/                      确定性护栏（secret/path/spring/生产门禁/测试冻结）
 config/                                bands.yaml（控制带）
 evals/                                 agent 评测套件
-docs/                                  project-factory / github-automation / 模板 / runbook 等
+docs/                                  github-automation / intake-channels / agents / 模板 / runbook 等
 research/                              上游研究（playbook、Spring 坑、GitHub 护栏、上游技能）
 ```
 
@@ -67,10 +67,10 @@ research/                              上游研究（playbook、Spring 坑、Gi
 | 常备 | 多 agent 技能与子代理 | `.agents/skills`（19）、`.claude/agents`（8） | validate-skills |
 | **P0/P1/P2** | 验证基础设施（app-verify / feature-map / make verify） | `scripts/app-verify.sh`、`_shared/Makefile`、`feature-map.md` | selftest |
 | P0/P1 | 环境 > 指令（guardrail 提升 + 规则层级） | `promote-proposal.sh deterministic`、`knowledge/guardrails/`、`AGENTS.md` §1 | selftest |
-| P1 | 信任阶梯（L0–L3 + autopilot 门禁） | `docs/trust-ladder.md`、`scripts/autopilot-gate.sh`、注册表 `trustLevel` | selftest |
+| P1 | 信任阶梯（L0–L3 + autopilot 门禁） | `DESIGN.md` §10.1、`scripts/autopilot-gate.sh`、注册表 `trustLevel` | selftest |
 | P1 | scanner 只扫不改 + findings 队列 | `scanner`（Claude/Codex/opencode）、`scripts/scan-findings.sh` | selftest |
 | P1 | intake 情报聚类 + 真实渠道 | `intake/`、`scripts/intake.sh`、`scripts/intake-signal.sh`、`intake.yml` | selftest |
-| P2 | agent 拆分标准 + skill 瘦身 | `docs/agent-splitting.md`、`docs/skill-authoring.md`、`scripts/README.md` | — |
+| P2 | agent 拆分标准 + skill 瘦身 | `docs/agent-support-matrix.md`、`docs/skill-authoring.md`、`scripts/README.md` | — |
 | P2 | DORA lead time 精确化 | `analyze-reports.sh` | selftest |
 
 ## 3. 验证记录
@@ -250,13 +250,12 @@ bash scripts/validate-project.sh .
 | 设计方案 | `DESIGN.md` |
 | 需求与交接 | `HANDOVER.md` |
 | 框架概览 | `README.md` |
-| 工厂使用 | `docs/project-factory.md` |
+| 工厂使用 | 本文 §1 + `README.md` §2 |
 | GitHub 自动化 | `docs/github-automation.md` |
-| 多 agent 适配 | `docs/agent-support-matrix.md` |
-| 云端拓扑 | `docs/repository-topology.md` |
+| 云端拓扑 | `DESIGN.md` §3 |
 | Playbook 映射 | `docs/playbook-mapping.md` |
-| 信任阶梯 | `docs/trust-ladder.md` |
-| agent 拆分 | `docs/agent-splitting.md` |
+| 信任阶梯 | `DESIGN.md` §10.1 |
+| agent 适配/拆分 | `docs/agent-support-matrix.md` |
 | skill 写作/瘦身 | `docs/skill-authoring.md` |
 | intake 渠道 | `docs/intake-channels.md` |
 | 命令台 | `scripts/README.md` |
@@ -272,10 +271,10 @@ bash scripts/validate-project.sh .
   `AGENTS.md` §1 新增规则层级（架构 > lint/CI > 测试 > 文档 > 人读 diff）。
 - **信任阶梯**：`AGENTS.md` §1 新增原则 9/10/11 —— 验证优先、环境优先、信任是阶梯；
   单向门变更（数据迁移/鉴权/资金）停在 merge-ready，合并键留给人。
-- **P1（本轮）**：`trustLevel`（L0–L3）+ `scripts/autopilot-gate.sh` 确定性门禁（`docs/trust-ladder.md`）；
+- **P1（本轮）**：`trustLevel`（L0–L3）+ `scripts/autopilot-gate.sh` 确定性门禁（`DESIGN.md` §10.1）；
   `scanner` 只扫不改 + `findings/` 队列（`scripts/scan-findings.sh`）；`intake/` 信号聚类 +
   `scripts/intake.sh` + `.github/workflows/intake.yml`。
-- **P2（本轮）**：`docs/agent-splitting.md`（何时拆/合并 agent，当前 8 个的理由）；
+- **P2（本轮）**：`docs/agent-support-matrix.md`（何时拆/合并 agent，当前 8 个的理由）；
   `docs/skill-authoring.md` + `scripts/README.md`（命令台，skill 只留流程/判断）；
   `scripts/intake-signal.sh` + `repository_dispatch`（Slack/Linear/邮件接入，见 `docs/intake-channels.md`）；
   DORA lead time 精确计算（build→deploy）+ MTTR（有 incident 时间戳时）。

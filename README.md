@@ -152,7 +152,7 @@ scripts/                         生成器 + 闭环 + 验证（见 scripts/READM
 hooks/ + .githooks/               确定性护栏（secret/path/spring/生产门禁/测试冻结）
 evals/                            agent 评测套件
 config/bands.yaml                 控制带（1σ/2σ/3σ）
-docs/                             project-factory / trust-ladder / agent-splitting / ...
+docs/                             github-automation / intake-channels / agents / 模板 ...
 research/                         上游研究
 ```
 
@@ -174,7 +174,7 @@ bash scripts/autopilot-gate.sh
 - 框架自检：`bash scripts/selftest.sh`（153 项）。
 - 闭环端到端：`bash scripts/e2e-knowledge-loop.sh [--keep|--json]`（临时项目，不碰真实仓）。
 - 技能/子代理配置：`./scripts/validate-skills.sh`（25 skills / 8 agents）。
-- 设计说明：`docs/trust-ladder.md`、`docs/agent-splitting.md`。
+- 设计说明：`DESIGN.md` §10（信任阶梯）、`docs/agent-support-matrix.md`（agent 适配/拆分）。
 
 ---
 
@@ -218,15 +218,14 @@ bash scripts/chain-ledger.sh . --check
 | 交付清单 + 使用手册 | `DELIVERY.md` |
 | 设计方案 | `DESIGN.md` |
 | 需求与交接 | `HANDOVER.md` |
-| 工厂使用 | `docs/project-factory.md` |
+| 工厂使用 | 本文 §2 + `DELIVERY.md` §1 |
 | GitHub 自动化 | `docs/github-automation.md` |
-| 信任阶梯 | `docs/trust-ladder.md` |
-| agent 拆分 | `docs/agent-splitting.md` |
+| 信任阶梯 | `DESIGN.md` §10.1 |
+| agent 适配/拆分 | `docs/agent-support-matrix.md` |
 | skill 写作/瘦身 | `docs/skill-authoring.md` |
 | intake 渠道 | `docs/intake-channels.md` |
 | 命令台 | `scripts/README.md` |
-| 多 agent 适配 | `docs/agent-support-matrix.md` |
-| 云端拓扑 | `docs/repository-topology.md` |
+| 云端拓扑 | `DESIGN.md` §3 |
 | Playbook 映射 | `docs/playbook-mapping.md` |
 
 ---
