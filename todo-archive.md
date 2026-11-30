@@ -28,6 +28,7 @@
 | TODO-09 | CI 权威门禁（控制平面 + 服务） | 2026-11-30 | `selftest: 195 passed`；见条目 |
 | TODO-25 | API 契约产物与 SHA 审批 | 2026-11-30 | `selftest: 203 passed`；见条目 |
 | TODO-26 | QA-lite 验收证据合同 | 2026-11-30 | `selftest: 208 passed`；见条目 |
+| TODO-27 | Bug 生命周期与复测证据 | 2026-11-30 | `selftest: 215 passed`；见条目 |
 
 ## 条目
 
@@ -307,3 +308,19 @@
   - `bash scripts/selftest.sh` → `selftest: 208 passed, 0 failed`（新增 5 条 QA-lite 用例）。
   - `./scripts/validate-skills.sh` → OK（29 skills / 8 agents）。
   - 用例：低风险放行；高风险缺证据拦截；有证据通过；改代码后证据失效；CI 证据校验通过。
+
+### [x] TODO-27（P1）Bug 生命周期与复测证据
+
+- 完成：2026-11-30
+- 改动：
+  - `scripts/bug.py` + `.sh`：`create/start/red/fix/retest/close/list/show/validate`，`--json`；
+    状态 `backlog → in_progress → ready_for_test → fixed/closed`。
+  - `fix` 必须有红测（断言失败，非编译错误）；`close` 必须有通过的复测；
+    复测失败自动关闭原 bug 并创建 `<ID>-R2` 后续 bug，保留历史。
+  - 证据写入 `sdlc/bugs/<id>/bug.json`（tracked）；pre-push/CI 运行 `bug.sh validate`。
+  - 新增 `bug-workflow` 技能；服务 AGENTS/CLAUDE 写明流程；提交信息使用 `#BUG-ID`。
+  - 提交路径级限制仍由 TODO-06（bug-commit）负责。
+- 验证：
+  - `bash scripts/selftest.sh` → `selftest: 215 passed, 0 failed`（新增 7 条 bug 用例）。
+  - `./scripts/validate-skills.sh` → OK（30 skills / 8 agents）。
+  - 用例：无红测不能 fix；无复测不能 close；复测失败生成后续 bug；通过路径到 fixed/closed。

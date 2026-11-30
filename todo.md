@@ -23,14 +23,15 @@
 | PR/push | GitHub Actions | 服务 `verify.yml` / 控制平面 `validate.yml` | `ci-verify.sh`（build/test/lint + 证据 + 高风险审查）/ `validate --strict` + 链校验 | 需在 GitHub 开启 required checks |
 | git push | `api-contract verify` | `.githooks/pre-push` | API 变更缺有效 OpenAPI 3.1 契约/当前审批即阻断 | `SDL_API_CONTRACT_MODE=shadow`（仅试运行） |
 | git push | `acceptance check` | `.githooks/pre-push` | 高风险变更缺 AC/结果/证据即阻断 | `SDL_ACCEPTANCE_MODE=shadow`（仅试运行） |
+| git push | `bug validate` | `.githooks/pre-push` | `ready_for_test` 无红测 / `closed` 无复测或后续 bug 即阻断 | 无（证据文件可审计） |
 | 会话结束 | Stop | `hooks/session-log-guard.sh` | 有实质提交但未写 `sdlc/session-log/` | 显式写日志后放行 |
-| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（208 项）、技能/agent 配置评测 | 无（远端权威） |
+| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（215 项）、技能/agent 配置评测 | 无（远端权威） |
 
 `pre-push` 的"本仓验证"按仓类型分派：
 
 - 服务仓：`scripts/app-verify.sh build` + `test` + `lint`（不含需要 Docker 的 itest）
 - 控制平面仓：`scripts/validate-project.sh .`（创建 `loop/04-build/gates/strict` 后使用 `--strict`）
-- 框架仓：`scripts/selftest.sh`（208 项）
+- 框架仓：`scripts/selftest.sh`（215 项）
 
 安装方式：`core.hooksPath` 是**本地配置**；生成器会写入并在 bootstrap 后启用，新 clone 靠 SessionStart 或 `AGENTS.md` 第 0 步恢复。
 
@@ -82,6 +83,7 @@
 | CI 权威镜像 | 仓内无 CI（靠本地协议） | ✅ 框架仓 + 生成服务 `verify.yml` + 控制平面 `validate.yml` | 已对齐 |
 | 任务执行协议 | start/item/final + report | ✅ `agent-run start/red/item/final/verify` | 已对齐 |
 | QA 验收证据 | 四阶段 + 断言证据 | ✅ `acceptance` 最小合同（AC/结果/证据绑定 digest） | 已对齐最小集 |
+| Bug 生命周期 | `bug.json` + 红测/复测 | ✅ `bug.sh` 状态机 + 红测/复测/后续 bug | 已对齐 |
 | API 契约 | OpenAPI + SHA 审批 | ✅ `api-contract` 校验 + 人工审批 SHA；pre-push/CI 校验 | 已对齐 |
 | 技术栈知识 | 正例/反例/检查清单 | ⚠️ 技能偏规则 | 后续 P2 |
 
@@ -150,7 +152,6 @@
 |---|---|---|---|
 | 06 bug-commit 范围 | ⚠️ 有条件（P3） | 与 01 的清单机制保持一致 | 实现本身简单 |
 | 08 push 审批技术化 | ⛔ 暂不具备（P3） | 需先调研各 agent 运行时的可识别信号；禁止启发式 | 调研完成前保持文档约定 |
-| 27 Bug 生命周期 | ⚠️ 有条件（P1） | 依赖 04 的红测证据 | 与 06 合并考虑 |
 | 20 S1→S2 提升脚手架 | ⚠️ 有条件（P2） | 需定草稿文本策略（正文仍人写） | 不自动签核 |
 | 21 skill/lesson/context 物化 | ⚠️ 有条件（P2） | 需定物化格式与下发位置 | 目前只有 constraint 可执行 |
 | 22 新服务初始认知 | ✅ 可实施（P2） | 无 | 生成时 pin 当前 pack（或显式开关） |
@@ -159,10 +160,10 @@
 **全局前置条件**（每条都适用）：
 
 1. 按 §4 要求先走 `loop/01-intent → 02-spec → 03-plan`，plan 写明改动文件与验证命令；
-2. 新增门禁必须带 selftest 用例（当前基线 208 项，改完同步 §1 计数）；
+2. 新增门禁必须带 selftest 用例（当前基线 215 项，改完同步 §1 计数）；
 3. 完成后按文件头的归档规则移入 `todo-archive.md`。
 
-**建议顺序**：27 → 06 → 20 → 21 → 22 → 23；
+**建议顺序**：06 → 20 → 21 → 22 → 23；
 08 等外部条件满足再启动。04/05 是"执行证据链"的关键，优先于新功能。
 
 
@@ -257,17 +258,6 @@
 - 备注：session log 不在本条范围（文本小、且是知识证据），另行决定是否按年打包。
 
 
-### [ ] TODO-27（P1）Bug 生命周期与复测证据
-
-- 现状：只有 `red-check.sh`，没有 bug 状态机、复现/复测证据、后续 bug。
-- 目标：`sdlc/bugs/<BUG-ID>/bug.json` 状态机 `backlog → in_progress → ready_for_test → fixed/closed`；修复必须有红测，关闭必须有复测证据。
-- 步骤：
-  1. `scripts/bug.sh create|start|red|fix|retest|close|list --json`；复用 red-check 与 agent-run。
-  2. 提交信息带 `#<BUG-ID>`；`bug-commit` 只允许该 bug 路径（可与 TODO-06 合并）。
-  3. 复测失败自动建后续 bug，原 bug 关闭并记录原因；不得删除历史证据。
-  4. selftest：无红测不能 ready、无复测不能 close、失败复测生成后续 bug。
-- 验收：上述用例全绿；bug 状态可从 JSON 重建。
-
 ---
 
 ## 5. AI 接手方式（照做即可）
@@ -305,6 +295,8 @@ git checkout main && git push gate-test main                 # 应被拦
 
 ## 7. 变更记录
 
+- 2026-11-30：完成并归档 TODO-27（Bug 生命周期）：`bug.sh` 状态机 + 红测/复测/后续 bug，
+  `bug.json` 审计证据；pre-push/CI 校验；selftest 215 项。
 - 2026-11-30：完成并归档 TODO-26（QA-lite）：`acceptance add/check` 记录 AC/用例/实际结果/证据，
   绑定 agent-run digest；pre-push/CI 阻断高风险缺证据；selftest 208 项。
 - 2026-11-30：完成并归档 TODO-25（API 契约）：OpenAPI 3.1 模板 + `api-contract validate/approve/verify`，

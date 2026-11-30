@@ -54,6 +54,11 @@ fi
 
 BASE="${CI_BASE_REF:-origin/main}"
 
+# Bug evidence must be internally consistent.
+if [ -f scripts/bug.sh ] && [ -d sdlc/bugs ]; then
+  python3 scripts/bug.py validate --json
+fi
+
 # API changes need a valid contract + current approval.
 if [ -f scripts/api-contract.sh ]; then
   python3 scripts/api-contract.py verify --base "$BASE" --json

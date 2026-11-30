@@ -58,6 +58,14 @@ if [ -n "$RUN_ID" ] && [ -f "$root/scripts/review-record.sh" ]; then
   fi
 fi
 
+# Bug evidence, when present, must be consistent (ready/closed states).
+if [ -f "$root/scripts/bug.sh" ] && [ -d "$root/sdlc/bugs" ]; then
+  bash "$root/scripts/bug.sh" validate >/dev/null 2>&1 || {
+    echo "pre-push: bug evidence is inconsistent; run scripts/bug.sh validate" >&2
+    exit 1
+  }
+fi
+
 # API changes need a valid OpenAPI 3.1 contract + current human approval.
 if [ -f "$root/scripts/api-contract.sh" ]; then
   api_args=(--base "${SDL_API_BASE:-origin/main}")

@@ -37,5 +37,7 @@
    后提交；改契约需重新批准，pre-push/CI 校验 SHA。
 9e. **QA-lite**：高风险变更用 `bash scripts/acceptance.sh add --task <task> ...` 记录 AC/实际结果/证据；
    `check` 通过才推送；证据绑定 agent-run digest。
+9f. **Bug**：`bash scripts/bug.sh create/start/red/fix/retest/close`；修复先红测，关闭先复测；
+   状态与证据在 `sdlc/bugs/<id>/bug.json`。
 10. **结束前**：写 `sdlc/session-log/<YYYYMMDD-HHMM>.md`（人的指令/实际改动/纠正/规则缺口/未决问题）并随改动提交；
    Stop hook 会在有实质提交却没写日志时阻止结束。

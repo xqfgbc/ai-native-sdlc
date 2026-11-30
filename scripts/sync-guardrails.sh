@@ -48,6 +48,8 @@ FILES=(
   "scripts/api-contract.py|scripts/api-contract.py"
   "scripts/acceptance.sh|scripts/acceptance.sh"
   "scripts/acceptance.py|scripts/acceptance.py"
+  "scripts/bug.sh|scripts/bug.sh"
+  "scripts/bug.py|scripts/bug.py"
   "scripts/ci-verify.sh|scripts/ci-verify.sh"
   "scripts/change.sh|scripts/change.sh"
   "scripts/check-endpoints.sh|scripts/check-endpoints.sh"

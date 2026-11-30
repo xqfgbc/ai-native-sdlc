@@ -931,6 +931,42 @@ else
 fi
 rm -f "$SVC/src/main/AcceptLow.txt" "$SVC/src/main/resources/db/migration/V2026_12_03_00_00__Accept.sql"
 
+# 6f-quater. Bug lifecycle: red before fix, retest before close, follow-up on failure.
+[ -f "$SVC/scripts/bug.sh" ] && ok "service repo ships bug.sh" || bad "bug.sh shipped"
+( cd "$SVC" && bash scripts/bug.sh create --id BUG-SELFTEST-1 --title "selftest bug" >/dev/null )
+( cd "$SVC" && bash scripts/bug.sh start --id BUG-SELFTEST-1 >/dev/null )
+if ( cd "$SVC" && bash scripts/bug.sh fix --id BUG-SELFTEST-1 >/dev/null 2>&1 ); then
+  bad "bug fix requires red evidence"
+else
+  ok "bug fix requires red evidence"
+fi
+( cd "$SVC" && bash scripts/bug.sh red --id BUG-SELFTEST-1 \
+    --command 'bash -c "echo AssertionError: expected 1; exit 1"' >/dev/null )
+( cd "$SVC" && bash scripts/bug.sh fix --id BUG-SELFTEST-1 --commit deadbeef >/dev/null )
+if ( cd "$SVC" && bash scripts/bug.sh close --id BUG-SELFTEST-1 --reason "no retest" >/dev/null 2>&1 ); then
+  bad "bug close requires a passed retest"
+else
+  ok "bug close requires a passed retest"
+fi
+if ( cd "$SVC" && bash scripts/bug.sh retest --id BUG-SELFTEST-1 \
+    --command 'bash -c "echo still broken; exit 1"' >/dev/null 2>&1 ); then
+  bad "bug failed retest returns non-zero"
+else
+  ok "bug failed retest returns non-zero"
+fi
+( cd "$SVC" && bash scripts/bug.sh list --json | jq -e '.bugs[]|select(.id=="BUG-SELFTEST-1-R2" and .status=="backlog")' >/dev/null ) \
+  && ok "bug failed retest creates a follow-up" || bad "bug follow-up"
+( cd "$SVC" && bash scripts/bug.sh validate --json | jq -e '.ok==true' >/dev/null ) \
+  && ok "bug evidence validates" || bad "bug validate"
+( cd "$SVC" && bash scripts/bug.sh create --id BUG-SELFTEST-2 --title "pass path" >/dev/null \
+  && bash scripts/bug.sh start --id BUG-SELFTEST-2 >/dev/null \
+  && bash scripts/bug.sh red --id BUG-SELFTEST-2 --command 'bash -c "echo AssertionError: x; exit 1"' >/dev/null \
+  && bash scripts/bug.sh fix --id BUG-SELFTEST-2 >/dev/null \
+  && bash scripts/bug.sh retest --id BUG-SELFTEST-2 --command true >/dev/null \
+  && bash scripts/bug.sh close --id BUG-SELFTEST-2 --reason "verified" >/dev/null ) \
+  && ok "bug pass path reaches fixed/closed" || bad "bug pass path"
+rm -rf "$SVC/sdlc/bugs"
+
 # 6g. CI authoritative gate + published evidence.
 [ -f "$SVC/scripts/ci-verify.sh" ] && ok "service repo ships ci-verify" || bad "ci-verify shipped"
 # Checkpoint prior test artifacts so the CI run starts from a clean baseline.

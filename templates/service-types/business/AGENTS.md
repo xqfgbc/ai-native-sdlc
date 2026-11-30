@@ -115,6 +115,22 @@ bash scripts/acceptance.sh check --task <task> --json
 
 证据必须真实；改代码后旧证据失效。pre-push/CI 阻断高风险缺失证据；低风险不需要。
 
+## 2i. Bug 生命周期
+
+缺陷用文件化状态机，不靠聊天记录：
+
+```bash
+bash scripts/bug.sh create --id BUG-123 --title "..." --severity P2
+bash scripts/bug.sh start --id BUG-123
+bash scripts/bug.sh red --id BUG-123 --command "./gradlew test --tests '*YourTest'"
+bash scripts/bug.sh fix --id BUG-123 --commit <sha>
+bash scripts/bug.sh retest --id BUG-123 --command "..."   # 通过→fixed；失败→closed+后续 bug
+bash scripts/bug.sh close --id BUG-123 --reason "..."
+```
+
+`fix` 前必须有红测；`close` 前必须有通过的复测。提交信息用 `#BUG-123`；
+`bug.json` 是审计证据；pre-push/CI 会运行 `bug.sh validate`。
+
 ## 3. 采集与上传
 - commit 触发 `.sdlc/collect.sh`：增量采集（上次 sha → HEAD）→ `sync/reports/<toSha>.json` → 上传管理仓。
 - **facts 确定性提取**，AI 只产出候选认知；`review.status` 由确定性规则判定。
