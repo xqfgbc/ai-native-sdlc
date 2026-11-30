@@ -31,4 +31,4 @@ bash scripts/app-verify.sh smoke
    pre-commit / commit-msg / pre-push 自动执行；`release*` 分支走 PR，其他分支直推前必须过验证。
 6. **采集与会话**：commit 后 `bash .sdlc/collect.sh`；会话结束写 `sdlc/session-log/`。
 7. **部署**：镜像 → ECR → Flux（`{{PROJECT}}-aws-infra`）跟 dev；uat/prod 走 infra 仓 tag-bump PR，
-   生产需发布经理授权。当前仓库尚未接入 CI/ECR，接入后以 CI 为准。
+   生产需发布经理授权。CI 已接入：`.github/workflows/verify.yml` 运行 `scripts/ci-verify.sh`；ECR 尚未接入，以 CI 结果为准。

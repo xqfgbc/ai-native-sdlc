@@ -37,7 +37,7 @@ from pathlib import Path
 
 API = "sdlc/v1"
 AUTO_ALLOW = ("docs/**", "*.md", "README.md", "AGENTS.md", "CLAUDE.md", "sdlc/**")
-EXCLUDED_PREFIXES = (".sdlc/", "build/", ".gradle/", "sync/")
+EXCLUDED_PREFIXES = (".sdlc/", "build/", ".gradle/", "sync/", "sdlc/evidence/")
 COMPILE_ERROR = re.compile(
     r"cannot find symbol|compilation failure|compilation failed|package .* does not exist|"
     r"error: cannot find|BUILD FAILED.*compil",
@@ -83,20 +83,16 @@ def run_cmd(command: str, cwd: Path) -> tuple[int, str]:
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 
 
-def changed_files(repo: Path) -> list[str]:
+def changed_files(repo: Path, baseline_head: str = "") -> list[str]:
+    """Files changed since the baseline, whether committed or still in the tree."""
+    base = baseline_head or "HEAD"
     files: set[str] = set()
-    p = git("status", "--porcelain=v1", "-z", "--untracked-files=all")
-    if p.returncode != 0:
-        return []
-    for entry in p.stdout.split("\0"):
-        if len(entry) < 4:
-            continue
-        path = entry[3:]
-        if " -> " in path:
-            path = path.split(" -> ", 1)[1]
-        if path and not path.startswith(EXCLUDED_PREFIXES):
-            files.add(path)
-    return sorted(files)
+    p = git("diff", "--name-only", base)
+    if p.returncode == 0:
+        files.update(line for line in p.stdout.splitlines() if line)
+    untracked = git("ls-files", "--others", "--exclude-standard")
+    files.update(line for line in untracked.stdout.splitlines() if line)
+    return sorted(f for f in files if f and not f.startswith(EXCLUDED_PREFIXES))
 
 
 def matches_any(path: str, globs: list[str]) -> bool:
@@ -175,31 +171,32 @@ def dirty_snapshot(repo: Path) -> dict[str, str]:
     return out
 
 
-def digest(repo: Path) -> str:
+def digest(repo: Path, baseline_head: str = "") -> str:
+    """Content hash of the change set since the start baseline.
+
+    Hashing path + file content (not a diff) keeps the digest stable across the
+    final -> commit -> push transition: the same files and bytes are present
+    before and after the commit.
+    """
     h = hashlib.sha256()
-    diff = git("diff", "--binary", "HEAD")
-    h.update(diff.stdout.encode("utf-8", "replace"))
-    untracked = git("ls-files", "--others", "--exclude-standard")
-    for path in sorted(untracked.stdout.splitlines()):
-        if not path or path.startswith(EXCLUDED_PREFIXES):
-            continue
+    for path in changed_files(repo, baseline_head):
         full = repo / path
         h.update(path.encode("utf-8"))
         h.update(b"\0")
-        if full.is_file():
-            h.update(full.read_bytes())
+        h.update((sha256_file(full) if full.is_file() else "deleted").encode("utf-8"))
         h.update(b"\0")
     return h.hexdigest()
 
 
-def scope_violations(repo: Path, items: list[dict], upto: int | None = None) -> list[str]:
+def scope_violations(repo: Path, items: list[dict], upto: int | None = None,
+                     baseline_head: str = "") -> list[str]:
     allowed: list[str] = list(AUTO_ALLOW)
     for it in items:
         if upto is not None and int(it["id"]) > upto:
             continue
         allowed.extend(it.get("paths") or [])
         allowed.extend(it.get("tests") or [])
-    return [f for f in changed_files(repo) if not matches_any(f, allowed)]
+    return [f for f in changed_files(repo, baseline_head) if not matches_any(f, allowed)]
 
 
 def require_task(repo: Path, task_id: str) -> tuple[Path, dict]:
@@ -272,7 +269,7 @@ def cmd_red(repo: Path, args) -> int:
     tests = item.get("tests") or []
     violations = []
     if tests:
-        violations = [f for f in changed_files(repo) if not matches_any(f, tests)]
+        violations = [f for f in changed_files(repo, run["baseline"]["head"]) if not matches_any(f, tests)]
         if violations:
             print("agent-run: red phase changed non-test files: " + ", ".join(violations), file=sys.stderr)
             return 1
@@ -291,7 +288,7 @@ def cmd_red(repo: Path, args) -> int:
 def run_item_checks(repo: Path, d: Path, run: dict, item: dict) -> tuple[bool, dict]:
     cmd = item.get("testCmd") or "bash scripts/app-verify.sh test"
     test_rc, test_out = run_cmd(cmd, repo)
-    violations = scope_violations(repo, run["workItems"], int(item["id"]))
+    violations = scope_violations(repo, run["workItems"], int(item["id"]), run["baseline"]["head"])
     lint_rc, lint_out = run_cmd(run["lintCmd"], repo)
     baseline = (d / "baseline-lint.txt").read_text(encoding="utf-8").splitlines()
     new = new_lint_lines(baseline, normalize_lint(lint_out))
@@ -343,7 +340,7 @@ def cmd_final(repo: Path, args) -> int:
     lint_rc, lint_out = run_cmd(run["lintCmd"], repo)
     baseline = (d / "baseline-lint.txt").read_text(encoding="utf-8").splitlines()
     new = new_lint_lines(baseline, normalize_lint(lint_out))
-    violations = scope_violations(repo, run["workItems"])
+    violations = scope_violations(repo, run["workItems"], None, run["baseline"]["head"])
     if checks_rc != 0:
         failures.append(f"final checks exit {checks_rc}")
     if new:
@@ -354,7 +351,8 @@ def cmd_final(repo: Path, args) -> int:
     report = {
         "apiVersion": API, "kind": "AgentRunReport", "taskId": run["taskId"],
         "status": status, "head": git("rev-parse", "HEAD").stdout.strip(),
-        "digest": digest(repo), "changedFiles": changed_files(repo),
+        "baselineHead": run["baseline"]["head"],
+        "digest": digest(repo, run["baseline"]["head"]), "changedFiles": changed_files(repo, run["baseline"]["head"]),
         "checks": {"finalExitCode": checks_rc, "lintExitCode": lint_rc,
                    "newLint": new, "scopeViolations": violations, "items": items_report},
         "failures": failures, "createdAt": now(),
@@ -372,26 +370,24 @@ def cmd_final(repo: Path, args) -> int:
                f"- item results: {', '.join(str(i.get('ok')) for i in items_report)}", "",
                "## 未完成项", "", "无。" if status == "passed" else "；".join(failures), ""]
     (d / "result.md").write_text("\n".join(result), encoding="utf-8")
+    if args.publish:
+        ev = repo / "sdlc" / "evidence" / run["taskId"]
+        ev.mkdir(parents=True, exist_ok=True)
+        (ev / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        (ev / "result.md").write_text("\n".join(result), encoding="utf-8")
     emit({"ok": status == "passed", "status": status, "report": str(d / "report.json"),
-          "failures": failures}, args.json,
+          "published": bool(args.publish), "failures": failures}, args.json,
          f"agent-run: {status} ({d / 'report.json'})")
     return 0 if status == "passed" else 1
 
 
-def cmd_verify(repo: Path, args) -> int:
-    task_id = args.id or current_id(repo)
-    d = run_dir(repo, task_id)
-    report_file = d / "report.json"
-    if not report_file.is_file():
-        print(f"agent-run: no final report for {task_id}; run 'agent-run final' first", file=sys.stderr)
-        return 1
-    report = load_json(report_file)
+def verify_report(repo: Path, report: dict, task_id: str) -> list[str]:
     reasons = []
     if report.get("status") != "passed":
         reasons.append("final report is not passed")
     if report.get("taskId") != task_id:
         reasons.append("report belongs to another task")
-    if report.get("digest") != digest(repo):
+    if report.get("digest") != digest(repo, report.get("baselineHead") or ""):
         reasons.append("working tree changed after the final report; rerun final")
     head = report.get("head") or ""
     if head:
@@ -399,6 +395,29 @@ def cmd_verify(repo: Path, args) -> int:
             reasons.append("report head is not a commit in this repo")
         elif git("merge-base", "--is-ancestor", head, "HEAD").returncode != 0:
             reasons.append("report head is not an ancestor of HEAD")
+    return reasons
+
+
+def cmd_verify(repo: Path, args) -> int:
+    task_id = args.id or current_id(repo)
+    if args.report:
+        report_file = Path(args.report)
+        if not report_file.is_file():
+            print(f"agent-run: report not found: {report_file}", file=sys.stderr)
+            return 1
+        report = load_json(report_file)
+        reasons = verify_report(repo, report, report.get("taskId") or task_id)
+        ok = not reasons
+        emit({"ok": ok, "taskId": report.get("taskId") or task_id, "reasons": reasons}, args.json,
+             "agent-run: report ok" if ok else "agent-run: " + "; ".join(reasons))
+        return 0 if ok else 1
+    d = run_dir(repo, task_id)
+    report_file = d / "report.json"
+    if not report_file.is_file():
+        print(f"agent-run: no final report for {task_id}; run 'agent-run final' first", file=sys.stderr)
+        return 1
+    report = load_json(report_file)
+    reasons = verify_report(repo, report, task_id)
     ok = not reasons
     emit({"ok": ok, "taskId": task_id, "reasons": reasons}, args.json,
          f"agent-run: {task_id} ok" if ok else "agent-run: " + "; ".join(reasons))
@@ -450,8 +469,14 @@ def main() -> int:
     common(p)
     p.add_argument("item", type=int)
 
-    for name in ("final", "verify", "status"):
-        common(sub.add_parser(name))
+    p = sub.add_parser("final")
+    common(p)
+    p.add_argument("--publish", action="store_true",
+                   help="copy report/result to sdlc/evidence/<task>/ for CI")
+    p = sub.add_parser("verify")
+    common(p)
+    p.add_argument("--report", help="verify a report file (e.g. sdlc/evidence/<task>/report.json)")
+    common(sub.add_parser("status"))
 
     args = parser.parse_args()
     if args.cmd == "start" and not args.id:

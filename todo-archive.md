@@ -25,6 +25,7 @@
 | TODO-24 | 修复失效的确定性门禁 | 2026-11-30 | `selftest: 171 passed`；见条目 |
 | TODO-04 | 服务仓任务执行协议 v1（agent-run-lite） | 2026-11-30 | `selftest: 182 passed`；见条目 |
 | TODO-05 | 代码审查 PASS 绑定与返工预算 | 2026-11-30 | `selftest: 191 passed`；见条目 |
+| TODO-09 | CI 权威门禁（控制平面 + 服务） | 2026-11-30 | `selftest: 195 passed`；见条目 |
 
 ## 条目
 
@@ -258,3 +259,20 @@
   - `./scripts/validate-skills.sh` → OK（27 skills / 8 agents）。
   - 手工验证：低风险不需审查；高风险缺 PASS 失败；自审/缺组失败；5 次 FAIL 后第 6 次拒绝；
     PASS 后改代码 verify 失败。
+
+### [x] TODO-09（P0）CI 权威门禁（控制平面 + 服务）
+
+- 完成：2026-11-30
+- 改动：
+  - 服务仓模板（business/gateway/config-server）新增 `.github/workflows/verify.yml`，运行 `scripts/ci-verify.sh`：
+    build/test/lint + `validate-skills` + `sdlc/evidence` 的任务报告/高风险 review PASS 校验。
+  - 控制平面模板新增 `.github/workflows/validate.yml`：`validate-project --strict` +
+    `verify-report-chain` + `local-cognition-report`。
+  - `agent-run final --publish` / `review-record record --publish` 把证据写入 `sdlc/evidence/<task>/`（tracked）。
+  - `agent-run` digest 改为基于 `baselineHead` 的文件内容哈希，final → commit → push/CI 稳定。
+  - `review-record paths --base` 用于 CI 判断高风险变更；缺证据/缺 PASS 阻断。
+- 验证：
+  - `bash scripts/selftest.sh` → `selftest: 195 passed, 0 failed`（新增 4 条 CI 用例）。
+  - `./scripts/validate-skills.sh` → OK（27 skills / 8 agents）。
+  - CI 用例：已发布高风险证据通过；移除证据后高风险失败；低风险无证据通过。
+  - 仍需用户在 GitHub 开启 required checks / 分支保护，CI 才会阻断合并。

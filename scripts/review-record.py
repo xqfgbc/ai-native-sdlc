@@ -87,11 +87,30 @@ def records(repo: Path, task: str) -> list[dict]:
     return out
 
 
-def current_record(repo: Path, task: str, digest: str) -> dict | None:
-    for rec in reversed(records(repo, task)):
+def records_in(d: Path) -> list[dict]:
+    f = d / "reviews.jsonl"
+    if not f.is_file():
+        return []
+    out = []
+    for line in f.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line:
+            try:
+                out.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+    return out
+
+
+def latest_for(recs: list[dict], digest: str) -> dict | None:
+    for rec in reversed(recs):
         if rec.get("digest") == digest:
             return rec
     return None
+
+
+def current_record(repo: Path, task: str, digest: str) -> dict | None:
+    return latest_for(records(repo, task), digest)
 
 
 def count_fail(repo: Path, task: str, digest: str) -> int:
@@ -148,7 +167,13 @@ def cmd_record(repo: Path, args) -> int:
         "createdAt": now(), "sequence": len(records(repo, args.task)) + 1,
     }
     write_record(repo, args.task, rec)
-    emit({"ok": True, "record": rec}, args.json,
+    if args.publish:
+        ev = repo / "sdlc" / "evidence" / args.task
+        ev.mkdir(parents=True, exist_ok=True)
+        src = task_dir(repo, args.task)
+        (ev / "reviews.jsonl").write_text((src / "reviews.jsonl").read_text(encoding="utf-8"), encoding="utf-8")
+        (ev / "latest.json").write_text((src / "latest.json").read_text(encoding="utf-8"), encoding="utf-8")
+    emit({"ok": True, "record": rec, "published": bool(args.publish)}, args.json,
          f"review-record: {args.verdict} for {args.task} @ {digest[:12]}")
     return 0
 
@@ -173,7 +198,18 @@ def cmd_status(repo: Path, args) -> int:
 
 
 def cmd_verify(repo: Path, args) -> int:
-    report = report_of(repo, args.task)
+    if not args.report and not args.task:
+        raise SystemExit("review-record: verify needs --task or --report")
+    if args.report:
+        rf = Path(args.report)
+        if not rf.is_file():
+            emit({"ok": False, "reasons": [f"report not found: {rf}"]}, args.json, "review-record: report not found")
+            return 1
+        report = load_json(rf)
+        recs = records_in(Path(args.review_dir)) if args.review_dir else []
+    else:
+        report = report_of(repo, args.task)
+        recs = records(repo, args.task)
     if report is None:
         emit({"ok": True, "required": False, "reasons": ["no agent-run report"]},
              args.json, "review-record: no agent-run report (agent-run gate applies)")
@@ -182,13 +218,13 @@ def cmd_verify(repo: Path, args) -> int:
     risk = high_risk_paths(repo, report.get("changedFiles") or [])
     reasons: list[str] = []
     agent = repo / "scripts" / "agent-run.py"
-    if agent.is_file():
+    if agent.is_file() and not args.report:
         p = subprocess.run([sys.executable, str(agent), "verify", "--id", args.task],
                            cwd=repo, capture_output=True, text=True)
         if p.returncode != 0:
             reasons.append("agent-run report is missing or stale")
     if risk:
-        latest = current_record(repo, args.task, digest)
+        latest = latest_for(recs, digest)
         if not latest:
             reasons.append("high-risk change has no review record for the current digest")
         elif latest.get("verdict") != "PASS":
@@ -201,16 +237,37 @@ def cmd_verify(repo: Path, args) -> int:
     return 0 if ok else 1
 
 
+def cmd_paths(repo: Path, args) -> int:
+    base = args.base
+    if not base or git_ok(repo, "rev-parse", "--verify", base) != 0:
+        base = "HEAD~1" if git_ok(repo, "rev-parse", "--verify", "HEAD~1") == 0 else ""
+    files: list[str] = []
+    if base:
+        p = subprocess.run(["git", "diff", "--name-only", f"{base}...HEAD"], cwd=repo,
+                           capture_output=True, text=True)
+        files = [f for f in p.stdout.splitlines() if f]
+    risk = high_risk_paths(repo, files)
+    emit({"ok": True, "required": bool(risk), "highRisk": risk, "base": base}, args.json,
+         f"review-record: required={bool(risk)} ({len(risk)} high-risk file(s))")
+    return 0
+
+
+def git_ok(repo: Path, *args: str) -> int:
+    return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True).returncode
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    def common(p):
-        p.add_argument("--task", required=True)
+    def common(p, task_required: bool = True):
+        p.add_argument("--task", required=task_required)
         p.add_argument("--json", action="store_true")
 
     p = sub.add_parser("record")
     common(p)
+    p.add_argument("--publish", action="store_true",
+                   help="copy review evidence to sdlc/evidence/<task>/ for CI")
     p.add_argument("--verdict", required=True, choices=["PASS", "FAIL", "BLOCKED"])
     p.add_argument("--reviewer", required=True)
     p.add_argument("--author")
@@ -221,7 +278,13 @@ def main() -> int:
     p.add_argument("--note")
 
     common(sub.add_parser("status"))
-    common(sub.add_parser("verify"))
+    p = sub.add_parser("verify")
+    common(p, task_required=False)
+    p.add_argument("--report", help="verify against a report file (CI evidence)")
+    p.add_argument("--review-dir", help="directory containing reviews.jsonl (with --report)")
+    p = sub.add_parser("paths")
+    p.add_argument("--base", default=os.environ.get("CI_BASE_REF", "origin/main"))
+    p.add_argument("--json", action="store_true")
 
     args = parser.parse_args()
     if getattr(args, "checks", None):
@@ -231,7 +294,8 @@ def main() -> int:
             raise SystemExit(f"review-record: --checks is not valid JSON: {exc}")
     repo = repo_root()
     os.chdir(repo)
-    return {"record": cmd_record, "status": cmd_status, "verify": cmd_verify}[args.cmd](repo, args)
+    return {"record": cmd_record, "status": cmd_status, "verify": cmd_verify,
+            "paths": cmd_paths}[args.cmd](repo, args)
 
 
 if __name__ == "__main__":

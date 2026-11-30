@@ -75,6 +75,7 @@ bash scripts/agent-run.sh verify --id <task> --json
 - `item` 会拒绝越界文件，并只对**新增** lint 失败；`final` 写 `.sdlc/run/<task>/report.json`（含 changed digest）。
 - 之后代码再变，`verify` 失败，必须重跑 `final`。
 - pre-push 默认 shadow 警告；`SDL_AGENT_RUN_MODE=block` 才阻断。`SDL_SKIP_VERIFY` 不能绕过它。
+- 需要 CI 校验时用 `final --publish` 把报告写到 `sdlc/evidence/<task>/`；CI 以 `scripts/ci-verify.sh` 为准。
 
 ## 2f. 高风险审查证据
 
@@ -88,6 +89,7 @@ bash scripts/review-record.sh verify --task <task> --json
 
 作者不能自审；同一 digest 最多 5 次 FAIL；改代码后旧 PASS 失效。pre-push 默认阻断高风险缺失 PASS
 （`SDL_REVIEW_MODE=shadow` 仅用于显式试运行）。高风险路径在 `sdlc/review-policy.json`。
+需要 CI 校验时加 `--publish`，把审查记录写到 `sdlc/evidence/<task>/`；CI 会核对报告与 PASS 是否同一 digest。
 
 ## 3. 采集与上传
 - commit 触发 `.sdlc/collect.sh`：增量采集（上次 sha → HEAD）→ `sync/reports/<toSha>.json` → 上传管理仓。

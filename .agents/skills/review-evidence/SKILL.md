@@ -34,7 +34,8 @@ bound to the `agent-run` report digest; any code change invalidates it.
                 "design-requirements":"verified","refactoring":"verified"}'
    ```
 
-   For FAIL/BLOCKED, include the concrete issue and the failed group.
+   For FAIL/BLOCKED, include the concrete issue and the failed group. Add
+   `--publish` to copy the record to `sdlc/evidence/<task>/` for CI.
 
 3. Check the gate locally:
 
@@ -44,6 +45,7 @@ bound to the `agent-run` report digest; any code change invalidates it.
 
 4. `pre-push` blocks a high-risk change without a current PASS. Deliberate
    shadow mode is `SDL_REVIEW_MODE=shadow`; do not use it to bypass a real review.
+   CI (`scripts/ci-verify.sh`) verifies published evidence under `sdlc/evidence/`.
 
 ## Rules
 

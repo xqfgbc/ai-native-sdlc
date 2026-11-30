@@ -868,6 +868,30 @@ else
   ok "skill commit examples avoid the legacy intent()/spec()/plan() form"
 fi
 
+# 6g. CI authoritative gate + published evidence.
+[ -f "$SVC/scripts/ci-verify.sh" ] && ok "service repo ships ci-verify" || bad "ci-verify shipped"
+# Checkpoint prior test artifacts so the CI run starts from a clean baseline.
+( cd "$SVC" && git add -A && git commit -q -m "[AI-Agent] #N/A test: checkpoint before ci" 2>/dev/null || true )
+mkdir -p "$SVC/src/main/resources/db/migration"
+printf 'select 1;\n' > "$SVC/src/main/resources/db/migration/V2026_12_02_00_00__Ci.sql"
+( cd "$SVC" && bash scripts/agent-run.sh start --id selftest-ci --paths "src/main/**" \
+    --tests "src/test/**" --baseline-cmd true --test-cmd true --lint-cmd true >/dev/null )
+( cd "$SVC" && bash scripts/agent-run.sh item 1 >/dev/null && bash scripts/agent-run.sh final --publish >/dev/null )
+( cd "$SVC" && bash scripts/review-record.sh record --task selftest-ci --verdict PASS \
+    --reviewer reviewer --author author --independent \
+    --checks '{"files-symbols":"verified","method-logic":"verified","design-requirements":"verified","refactoring":"verified"}' --publish >/dev/null )
+( cd "$SVC" && git add -A && git commit -q -m "[AI-Agent] #N/A test: ci evidence" )
+ci_base="$(git -C "$SVC" rev-parse HEAD~1)"
+( cd "$SVC" && CI_SKIP_BUILD=1 CI_BASE_REF="$ci_base" bash scripts/ci-verify.sh >/dev/null ) \
+  && ok "ci-verify accepts published high-risk evidence" || bad "ci-verify high-risk evidence"
+rm -rf "$SVC/sdlc/evidence/selftest-ci"
+if ( cd "$SVC" && CI_SKIP_BUILD=1 CI_BASE_REF="$ci_base" bash scripts/ci-verify.sh >/dev/null 2>&1 ); then
+  bad "ci-verify blocks a high-risk change without evidence"
+else
+  ok "ci-verify blocks a high-risk change without evidence"
+fi
+( cd "$SVC" && CI_SKIP_BUILD=1 CI_BASE_REF=HEAD bash scripts/ci-verify.sh >/dev/null ) \
+  && ok "ci-verify passes a low-risk change without evidence" || bad "ci-verify low-risk"
 # 7. framework skills config
 "$ROOT/scripts/validate-skills.sh" >/dev/null && ok "validate-skills passes" || bad "validate-skills"
 

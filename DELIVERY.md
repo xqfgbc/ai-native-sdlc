@@ -89,8 +89,8 @@ research/                              上游研究（playbook、Spring 坑、Gi
 
 ```bash
 $ bash scripts/selftest.sh
-... 191 项 PASS ...
-selftest: 191 passed, 0 failed
+... 195 项 PASS ...
+selftest: 195 passed, 0 failed
 
 $ ./scripts/validate-skills.sh
 validate-skills: OK (27 skills, 8 agents)
@@ -109,7 +109,7 @@ validate-skills: OK (27 skills, 8 agents)
 | frontend-vue 构建验证 | 已校验 `package.json`/`tsconfig` 合法；`npm install && npm run build` 需在网络环境执行 |
 | DORA MTTR | lead time 已精确计算（build→deploy）；MTTR 需 maintain 报告带 incident 时间戳 |
 | 业务包名 | business 模板当前固定基础包 `com.example.app`（每仓独立，后续可按服务名渲染） |
-| 远端服务 CI | TODO-09：`app-verify` / `validate --strict` / 链校验尚未作为远端权威门禁；当前依赖本地 pre-push |
+| 分支保护 | 服务仓 `verify.yml` / 控制平面 `validate.yml` 已生成；需在 GitHub 开启 required checks 才能阻断合并 |
 | 报告冷热归档 | TODO-23：热 30 天 / 冷 40 天 / bundle 30 天策略尚未实现 |
 
 ---
@@ -297,7 +297,7 @@ bash scripts/validate-project.sh .
 ## 13. 现在怎么用（端到端一次跑通）
 
 ```bash
-# 0) 框架自检（应 191 项全绿）
+# 0) 框架自检（应 195 项全绿）
 bash scripts/selftest.sh
 
 # 1) 生成项目 + 服务

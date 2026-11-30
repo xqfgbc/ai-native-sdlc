@@ -1,0 +1,30 @@
+name: validate
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate control plane (strict)
+        run: bash scripts/validate-project.sh . --strict
+      - name: Verify report hash chain
+        run: bash scripts/verify-report-chain.sh . --json
+      - name: Local cognition coverage
+        run: bash scripts/local-cognition-report.sh . --json

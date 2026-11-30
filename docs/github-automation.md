@@ -5,6 +5,14 @@
 
 ## 四条链路
 
+### 0. 验证 CI（权威门禁）
+- 服务仓 `.github/workflows/verify.yml` → `scripts/ci-verify.sh`：
+  build/test/lint + `validate-skills` + `sdlc/evidence/` 的任务报告/高风险 review PASS。
+  高风险变更必须 `agent-run final --publish` 且 `review-record record ... --publish`。
+- 控制平面 `.github/workflows/validate.yml` → `validate-project --strict` +
+  `verify-report-chain` + `local-cognition-report`。
+- 本地 pre-push 只做快速失败；**CI 是权威门禁**。仍需在 GitHub 开启 required checks/分支保护。
+
 ### 1. 服务仓 → 采集（commit/push 触发）
 每个服务仓模板自带 `.github/workflows/collect.yml`：
 - `on: push` / `workflow_dispatch`
@@ -31,6 +39,8 @@
 - 提交变更。需要 `COGNITION_TOKEN`（可读私有服务仓的 PAT/GitHub App）。
 
 ## 需要的配置
+
+验证 CI 不需要额外 secret；采集/下发再配置：
 
 在**服务仓**设置：
 - Variable `MANAGEMENT_REPO` = `org/<project>-control-plane`

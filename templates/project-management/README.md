@@ -158,6 +158,7 @@ bash scripts/review-proposals.sh stats
 5. **服务创建**：用框架仓 `new-service-repo.sh` 生成，不要手写模块；仓库命名规则由生成器强制。
 6. **验证与提交**：改完跑 `analyze-reports.sh` + `validate-project.sh`；消息遵循 `AGENTS.md §6`；
    `pre-commit`、`commit-msg`、`pre-push`（推送前 `validate-project`）自动执行；`release*` 分支走 PR，
-   其他分支可直推但必须先过验证。
+   其他分支可直推但必须先过验证。CI 权威门禁：`.github/workflows/validate.yml` 跑
+   `validate-project --strict` + `verify-report-chain` + `local-cognition-report`。
 7. **发布与下发**：本仓随 git 版本化，`.github/workflows/analyze-reports.yml` 在有新报告时刷新 wiki。
    认知下发：人工签核 → 发布新 pack → `scripts/sync-cognition.sh . ../<service-repo>`。

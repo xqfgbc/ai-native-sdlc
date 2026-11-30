@@ -29,4 +29,4 @@ bash scripts/app-verify.sh smoke                    # 未提供 local profile，
    pre-commit / commit-msg / pre-push 自动执行；`release*` 分支走 PR。
 5. **采集与会话**：commit 后 `bash .sdlc/collect.sh`；会话结束写 `sdlc/session-log/`。
 6. **部署**：镜像 → ECR → Flux；git 后端指向 prod/devops 配置数据仓；生产发布需授权。
-   当前仓库尚未接入 CI/ECR，接入后以 CI 为准。
+   CI 已接入：`.github/workflows/verify.yml` 运行 `scripts/ci-verify.sh`；ECR 尚未接入，以 CI 结果为准。

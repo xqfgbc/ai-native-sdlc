@@ -54,13 +54,15 @@ still matches the working tree. State stays in `.sdlc/run/<task>/`.
    ```
 
    `final` writes `report.json` with a changed-content digest; any later edit
-   makes `verify` fail until you rerun `final`.
+   makes `verify` fail until you rerun `final`. Add `--publish` to copy the
+   report to `sdlc/evidence/<task>/` for CI.
 
 ## Push gate
 
 `pre-push` reads `SDL_RUN_ID` or `.sdlc/run/current`. Default is **shadow**
 (warn only). Set `SDL_AGENT_RUN_MODE=block` to make a missing/stale report fail
-the push. `SDL_SKIP_VERIFY` does not bypass this check.
+the push. `SDL_SKIP_VERIFY` does not bypass this check. CI (`scripts/ci-verify.sh`)
+verifies published evidence under `sdlc/evidence/`; local hooks are only fast feedback.
 
 ## Guardrails
 

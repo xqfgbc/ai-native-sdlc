@@ -26,7 +26,7 @@
 ```bash
 # 0) clone 后先启用确定性护栏（幂等）；Claude Code 会在会话开始时自动执行
 bash scripts/install-hooks.sh
-#    框架自检：应 191 项全绿
+#    框架自检：应 195 项全绿
 bash scripts/selftest.sh
 
 # 1) 生成控制平面仓（项目管理仓：控制平面 + 实时 wiki）
@@ -133,7 +133,7 @@ commit-msg 校验提交信息，pre-push 要求 `release*` 走 PR、其余分支
 | Config | **Spring Cloud Config**（config-server + client） |
 | Database | **AWS RDS PostgreSQL**（prod）· H2（local）· Testcontainers（itest） |
 | Deploy | **AWS EKS + Flux CD GitOps**（双仓）· dev/uat/prod |
-| CI | **GitHub Actions**（build/test/lint → ECR；Flux reconcile） |
+| CI | **GitHub Actions**（build/test/lint + 证据/审查；ECR 待接入；Flux reconcile） |
 
 ---
 
@@ -171,7 +171,7 @@ jq .trustLevel service.json
 bash scripts/autopilot-gate.sh
 ```
 
-- 框架自检：`bash scripts/selftest.sh`（191 项）。
+- 框架自检：`bash scripts/selftest.sh`（195 项）。
 - 闭环端到端：`bash scripts/e2e-knowledge-loop.sh [--keep|--json]`（临时项目，不碰真实仓）。
 - 技能/子代理配置：`./scripts/validate-skills.sh`（27 skills / 8 agents）。
 - 设计说明：`DESIGN.md` §10（信任阶梯）、`docs/agent-support-matrix.md`（agent 适配/拆分）。
@@ -237,8 +237,8 @@ bash scripts/chain-ledger.sh . --check
 - `frontend-vue` 的 `npm install/build` 未在本地执行验证（JSON/结构已校验）。
 - DORA 的 MTTR 需要 maintain 报告携带 `incident.openedAt/resolvedAt`；lead time 已按 build→deploy 计算。
 - 不追求"100% 自主"：结构保险是 **agent 不能自批 + 确定性门禁最终裁决 + 人类变更门**。
-- 远端服务仓 CI 与分支保护仍需仓库管理员配置（TODO-09）；当前权威门禁是本地 pre-push + 控制平面 strict。
+- 服务仓 `verify.yml` / 控制平面 `validate.yml` 已生成；仍需仓库管理员开启 required checks/分支保护，CI 才会阻断合并。
 
 ---
 
-> 一行证明：`bash scripts/selftest.sh` → `selftest: 191 passed, 0 failed`。
+> 一行证明：`bash scripts/selftest.sh` → `selftest: 195 passed, 0 failed`。

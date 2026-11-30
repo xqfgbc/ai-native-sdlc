@@ -20,14 +20,15 @@
 | git push | `pre-push` | `.githooks/pre-push` | `release*` 直推需走 PR；其余分支（含 main/master）可直推，但必须先通过变更范围、红测证据与本仓验证，并写 `.sdlc/verify/<sha>.json` | `SDL_SKIP_VERIFY=1` + `SDL_SKIP_REASON`（分支规则不可跳过） |
 | git push | `agent-run verify` | `.githooks/pre-push` | 任务级范围/红测/新增 lint/changed digest；报告过期即失败 | 默认 `SDL_AGENT_RUN_MODE=shadow`；`block` 才阻断 |
 | git push | `review-record verify` | `.githooks/pre-push` | 高风险路径缺当前 review PASS 即阻断；PASS 绑定同一 digest | `SDL_REVIEW_MODE=shadow`（仅试运行） |
+| PR/push | GitHub Actions | 服务 `verify.yml` / 控制平面 `validate.yml` | `ci-verify.sh`（build/test/lint + 证据 + 高风险审查）/ `validate --strict` + 链校验 | 需在 GitHub 开启 required checks |
 | 会话结束 | Stop | `hooks/session-log-guard.sh` | 有实质提交但未写 `sdlc/session-log/` | 显式写日志后放行 |
-| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（191 项）、技能/agent 配置评测 | 无（远端权威） |
+| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（195 项）、技能/agent 配置评测 | 无（远端权威） |
 
 `pre-push` 的"本仓验证"按仓类型分派：
 
 - 服务仓：`scripts/app-verify.sh build` + `test` + `lint`（不含需要 Docker 的 itest）
 - 控制平面仓：`scripts/validate-project.sh .`（创建 `loop/04-build/gates/strict` 后使用 `--strict`）
-- 框架仓：`scripts/selftest.sh`（191 项）
+- 框架仓：`scripts/selftest.sh`（195 项）
 
 安装方式：`core.hooksPath` 是**本地配置**；生成器会写入并在 bootstrap 后启用，新 clone 靠 SessionStart 或 `AGENTS.md` 第 0 步恢复。
 
@@ -76,7 +77,7 @@
 | 审查 PASS 绑定结果 | 绑定最新结果 SHA | ✅ `review-record` 绑定 agent-run digest；四组检查/5 次 FAIL 上限 | 已对齐 |
 | 提交范围限制 | `bug-commit` | ❌ | TODO-06 |
 | agent 不 push | 流程强制 + 询问人类 | ⚠️ 仅 `AGENTS.md` 文字约定 | TODO-08 |
-| CI 权威镜像 | 仓内无 CI（靠本地协议） | ✅ 框架仓；⚠️ 生成的服务/控制平面仓无 | TODO-09 |
+| CI 权威镜像 | 仓内无 CI（靠本地协议） | ✅ 框架仓 + 生成服务 `verify.yml` + 控制平面 `validate.yml` | 已对齐 |
 | 任务执行协议 | start/item/final + report | ✅ `agent-run start/red/item/final/verify` | 已对齐 |
 | QA 验收证据 | 四阶段 + 断言证据 | ❌ 只有单测/itest | TODO-26 |
 | API 契约 | OpenAPI + SHA 审批 | ❌ spec 里一节 | TODO-25 |
@@ -147,7 +148,6 @@
 |---|---|---|---|
 | 06 bug-commit 范围 | ⚠️ 有条件（P3） | 与 01 的清单机制保持一致 | 实现本身简单 |
 | 08 push 审批技术化 | ⛔ 暂不具备（P3） | 需先调研各 agent 运行时的可识别信号；禁止启发式 | 调研完成前保持文档约定 |
-| 09 CI 权威门禁 | ⚠️ 有条件（P0） | 外部：Actions secrets、分支保护、Testcontainers 运行环境 | 已可调用 agent-run verify |
 | 25 API 契约与审批 | ⚠️ 有条件（P1） | 需定 OpenAPI 产物位置与审批人 | 与 spec 阶段衔接 |
 | 26 QA-lite 验收证据 | ⚠️ 有条件（P1） | 需定 AC→证据的最小格式 | 不搬 sun-life 四阶段全套 |
 | 27 Bug 生命周期 | ⚠️ 有条件（P1） | 依赖 04 的红测证据 | 与 06 合并考虑 |
@@ -159,10 +159,10 @@
 **全局前置条件**（每条都适用）：
 
 1. 按 §4 要求先走 `loop/01-intent → 02-spec → 03-plan`，plan 写明改动文件与验证命令；
-2. 新增门禁必须带 selftest 用例（当前基线 191 项，改完同步 §1 计数）；
+2. 新增门禁必须带 selftest 用例（当前基线 195 项，改完同步 §1 计数）；
 3. 完成后按文件头的归档规则移入 `todo-archive.md`。
 
-**建议顺序**：09 → 25 → 26 → 27 → 06 → 20 → 21 → 22 → 23；
+**建议顺序**：25 → 26 → 27 → 06 → 20 → 21 → 22 → 23；
 08 等外部条件满足再启动。04/05 是"执行证据链"的关键，优先于新功能。
 
 
@@ -201,26 +201,6 @@
 - 现状："agent 不得自行 push" 只有文字约定。
 - 建议：研究 agent 运行时可识别的环境变量（Claude Code/Codex/opencode），在 agent 上下文中要求 `SDL_PUSH_APPROVED=1` 才放行；人类终端保持原行为。不可识别时保持文档约定，不要用不可靠的启发式。
 - 验收：agent 环境无审批 → 被拦且提示"询问人类"；人类终端正常推送；两种环境的 selftest（用 env 模拟）。
-
-### [ ] TODO-09（P0）CI 权威门禁（控制平面 + 服务）
-
-- 现状：`ses-control-plane` / `ses-speaker-management` 已有 GitHub 私有远端，但**没有验证 CI**；
-  只带了 `collect.yml`（缺 `MANAGEMENT_REPO`/`SYNC_TOKEN` 时上传 no-op），本地 hook 仍是唯一验证门禁。
-- 建议：加 GitHub Actions 作为权威门禁：服务仓 `app-verify build+test+lint`（itest 视环境）+
-  `validate-skills` + `agent-run verify`（高风险变更再加 review PASS 校验）；
-  控制平面 `validate-project --strict` + `verify-report-chain` + `local-cognition-report`；
-  本地 hook 只做快速失败；`collect.yml` 的上传步骤保持“未配置即跳过”。
-- 验收：PR 上 CI 必跑且失败阻断合并（分支保护）；本地与 CI 使用同一脚本入口；strict/链校验在远端也执行。
-
-
-
-
-
-
-
-
-
-
 
 ### [ ] TODO-20（P2）S1 → S2 提升脚手架
 
@@ -347,6 +327,9 @@ git checkout main && git push gate-test main                 # 应被拦
 
 ## 7. 变更记录
 
+- 2026-11-30：完成并归档 TODO-09（CI 权威门禁）：服务仓 `verify.yml` + `ci-verify.sh`，
+  控制平面 `validate.yml`；证据发布到 `sdlc/evidence/`，agent-run digest 改为 baseline 内容哈希
+  （final → commit → push/CI 稳定）；selftest 195 项。
 - 2026-11-30：完成并归档 TODO-05（审查 PASS 绑定）：`review-record` 四组检查、作者不可自审、
   5 次 FAIL 上限、PASS 绑定 agent-run digest；pre-push 高风险路径默认阻断；selftest 191 项。
 - 2026-11-30：完成并归档 TODO-04（agent-run-lite）：`start/red/item/final/verify`，基线/范围/红测/新增 lint/

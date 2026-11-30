@@ -104,4 +104,5 @@ bash scripts/replay-reports.sh <mgmt>       # 幂等；已存在的报告跳过
    会话结束写 `sdlc/session-log/<YYYYMMDD-HHMM>.md`。
 8. **部署**：`docker build` 镜像 → ECR → `{{PROJECT}}-aws-infra` 仓的 Flux ImagePolicy 跟进 dev；
    uat/prod 走 infra 仓 tag-bump PR，生产需要发布经理授权（`production-gate` hook）。
-   当前仓库尚未接入 CI/ECR，接入后以 CI 结果为准。
+   CI 已接入：`.github/workflows/verify.yml` 运行 `scripts/ci-verify.sh`（build/test/lint + 证据 + 高风险审查）；
+   ECR 尚未接入。本地 hook 只做快速失败，**以 CI 结果为准**。
