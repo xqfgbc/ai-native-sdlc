@@ -289,6 +289,14 @@ if [ -n "$prop" ]; then
   grep -q "$prop" "$WORK/demo-order-service-management/CLAUDE.md" && ok "sync renders active cognition into CLAUDE.md" || bad "cognition block"
   [ "$(jq -r '.services[]|select(.name=="order-service")|.cognitionPack.version' "$WORK/demo-control-plane/loop/04-build/services.json")" = "$ver" ] \
     && ok "sync updates the registry cognition version" || bad "registry cognition version"
+  REGJSON="$WORK/demo-control-plane/loop/04-build/services.json"
+  jq '(.services[]|select(.name=="order-service")|.cognitionPack) |= (.version="0.0.0" | .pendingVersion="0.1.0" | .pendingPr="test")' \
+    "$REGJSON" > "$WORK/reg-adopt.tmp" && mv "$WORK/reg-adopt.tmp" "$REGJSON"
+  ( cd "$WORK/demo-control-plane" && bash scripts/adopt-cognition.sh . order-service --local >/dev/null )
+  [ "$(jq -r '.services[]|select(.name=="order-service")|.cognitionPack.version' "$REGJSON")" = "$ver" ] \
+    && ok "adopt-cognition records the actual pinned version" || bad "adopt version"
+  [ "$(jq -r '.services[]|select(.name=="order-service")|.cognitionPack.pendingVersion // ""' "$REGJSON")" = "" ] \
+    && ok "adopt-cognition clears pending fields" || bad "adopt pending"
   hook_out="$( cd "$WORK/demo-order-service-management" && bash hooks/cognition-context.sh 2>&1 )"
   printf '%s' "$hook_out" | grep -q "$prop" \
     && ok "session hook surfaces active cognition" || { echo "  hook: $hook_out"; bad "cognition hook"; }

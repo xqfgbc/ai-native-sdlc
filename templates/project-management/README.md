@@ -105,6 +105,9 @@ deterministic 条目由 hook/ArchUnit/lint/CI 强制，advisory 条目靠注入�
 执行报告只上报 `origin/problem/summary/gate` 证据，不上报规则正文。只有需要多服务统一时才由人写成
 `scope=project` 的 proposal 并签核。
 
+远端下发 PR 合并后，用 `bash scripts/adopt-cognition.sh . <service>`（或 `--all`）读取远端
+`service.json` 的 pin 并回写注册表；定时 workflow `adopt-cognition.yml` 会自动处理 pending 项。
+
 `loop/04-build/services.json` 的 `cognitionPack.version` 记录服务**实际采用**的版本（`0.0.0` = 尚未下发）；
 `sync-cognition.sh` 下发时同步更新，远端 PR 流程先记为 `pendingVersion`/`pendingPr`；
 `validate-project.sh` 在本地能定位到服务仓时校验注册表与 pin 版本是否漂移。

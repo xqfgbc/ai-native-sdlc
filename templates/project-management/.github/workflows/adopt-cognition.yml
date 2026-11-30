@@ -1,0 +1,31 @@
+name: Adopt cognition
+
+# After a distribution PR merges, record the version the service actually pins.
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  adopt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Adopt pending cognition versions
+        env:
+          GH_TOKEN: ${{ secrets.COGNITION_TOKEN }}
+        run: bash scripts/adopt-cognition.sh . --all
+      - name: Commit registry update
+        run: |
+          git config user.name "sdlc-adopter"
+          git config user.email "sdlc-adopter@users.noreply.github.com"
+          git add loop/04-build/services.json
+          if git diff --cached --quiet; then
+            echo "no changes"
+          else
+            git commit -m "[AI-Agent] #N/A chore: adopt pending cognition versions"
+            git push
+          fi
