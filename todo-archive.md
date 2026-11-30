@@ -27,6 +27,7 @@
 | TODO-05 | 代码审查 PASS 绑定与返工预算 | 2026-11-30 | `selftest: 191 passed`；见条目 |
 | TODO-09 | CI 权威门禁（控制平面 + 服务） | 2026-11-30 | `selftest: 195 passed`；见条目 |
 | TODO-25 | API 契约产物与 SHA 审批 | 2026-11-30 | `selftest: 203 passed`；见条目 |
+| TODO-26 | QA-lite 验收证据合同 | 2026-11-30 | `selftest: 208 passed`；见条目 |
 
 ## 条目
 
@@ -292,3 +293,17 @@
   - `bash scripts/selftest.sh` → `selftest: 203 passed, 0 failed`（新增 7 条 API 契约用例）。
   - `./scripts/validate-skills.sh` → OK（28 skills / 8 agents）。
   - 用例：无 API 变更放行；未批准 API 变更拦截；重复 operationId 拒绝；批准后通过；改契约后失效。
+
+### [x] TODO-26（P1）QA-lite 验收证据合同
+
+- 完成：2026-11-30
+- 改动：
+  - `scripts/acceptance.py` + `.sh`：`add/check/verify`，`--json`；
+    每条记录 AC、用例、期望、实际、证据与证据哈希，整体绑定 agent-run digest。
+  - `add --publish` 写 `sdlc/evidence/<task>/acceptance.json`，供 CI 校验。
+  - pre-push / `ci-verify.sh`：高风险路径缺当前验收证据即阻断；低风险不需要。
+  - 新增 `qa-evidence` 技能；服务 AGENTS/CLAUDE 写明最小合同，不搬四阶段 QA 全套。
+- 验证：
+  - `bash scripts/selftest.sh` → `selftest: 208 passed, 0 failed`（新增 5 条 QA-lite 用例）。
+  - `./scripts/validate-skills.sh` → OK（29 skills / 8 agents）。
+  - 用例：低风险放行；高风险缺证据拦截；有证据通过；改代码后证据失效；CI 证据校验通过。

@@ -899,6 +899,38 @@ else
 fi
 ( cd "$SVC" && git checkout -- docs/api/openapi.json && rm -f src/main/java/com/example/app/apis/ApiProbeController.java sdlc/api-contract/approval.json )
 
+# 6f-ter. QA-lite acceptance evidence: high-risk required, low-risk optional.
+[ -f "$SVC/scripts/acceptance.sh" ] && ok "service repo ships acceptance" || bad "acceptance shipped"
+# Checkpoint prior test artifacts so acceptance starts from a clean baseline.
+( cd "$SVC" && git add -A && git commit -q -m "[AI-Agent] #N/A test: checkpoint before acceptance" 2>/dev/null || true )
+( cd "$SVC" && bash scripts/agent-run.sh start --id selftest-accept-low --paths "src/main/**" \
+    --tests "src/test/**" --baseline-cmd true --test-cmd true --lint-cmd true >/dev/null )
+printf 'low\n' > "$SVC/src/main/AcceptLow.txt"
+( cd "$SVC" && bash scripts/agent-run.sh item 1 >/dev/null && bash scripts/agent-run.sh final >/dev/null )
+( cd "$SVC" && bash scripts/acceptance.sh check --task selftest-accept-low --json | jq -e '.ok==true and .required==false' >/dev/null ) \
+  && ok "acceptance leaves low-risk changes alone" || bad "acceptance low-risk"
+mkdir -p "$SVC/src/main/resources/db/migration"
+printf 'select 3;\n' > "$SVC/src/main/resources/db/migration/V2026_12_03_00_00__Accept.sql"
+( cd "$SVC" && bash scripts/agent-run.sh start --id selftest-accept --paths "src/main/**" \
+    --tests "src/test/**" --baseline-cmd true --test-cmd true --lint-cmd true >/dev/null )
+( cd "$SVC" && bash scripts/agent-run.sh item 1 >/dev/null && bash scripts/agent-run.sh final >/dev/null )
+if ( cd "$SVC" && bash scripts/acceptance.sh check --task selftest-accept >/dev/null 2>&1 ); then
+  bad "acceptance blocks a high-risk change without evidence"
+else
+  ok "acceptance blocks a high-risk change without evidence"
+fi
+( cd "$SVC" && bash scripts/acceptance.sh add --task selftest-accept --ac AC-1 --case "migration applies" \
+    --expected "schema updated" --actual "schema updated" --evidence "migrate output" --json >/dev/null )
+( cd "$SVC" && bash scripts/acceptance.sh check --task selftest-accept --json | jq -e '.ok==true' >/dev/null ) \
+  && ok "acceptance accepts a current high-risk case" || bad "acceptance high-risk pass"
+printf 'select 4;\n' >> "$SVC/src/main/resources/db/migration/V2026_12_03_00_00__Accept.sql"
+if ( cd "$SVC" && bash scripts/acceptance.sh check --task selftest-accept >/dev/null 2>&1 ); then
+  bad "acceptance rejects evidence after code changes"
+else
+  ok "acceptance rejects evidence after code changes"
+fi
+rm -f "$SVC/src/main/AcceptLow.txt" "$SVC/src/main/resources/db/migration/V2026_12_03_00_00__Accept.sql"
+
 # 6g. CI authoritative gate + published evidence.
 [ -f "$SVC/scripts/ci-verify.sh" ] && ok "service repo ships ci-verify" || bad "ci-verify shipped"
 # Checkpoint prior test artifacts so the CI run starts from a clean baseline.
@@ -911,6 +943,8 @@ printf 'select 1;\n' > "$SVC/src/main/resources/db/migration/V2026_12_02_00_00__
 ( cd "$SVC" && bash scripts/review-record.sh record --task selftest-ci --verdict PASS \
     --reviewer reviewer --author author --independent \
     --checks '{"files-symbols":"verified","method-logic":"verified","design-requirements":"verified","refactoring":"verified"}' --publish >/dev/null )
+( cd "$SVC" && bash scripts/acceptance.sh add --task selftest-ci --ac AC-1 --case "ci migration" \
+    --expected "schema updated" --actual "schema updated" --evidence "ci migrate output" --publish >/dev/null )
 ( cd "$SVC" && git add -A && git commit -q -m "[AI-Agent] #N/A test: ci evidence" )
 ci_base="$(git -C "$SVC" rev-parse HEAD~1)"
 ( cd "$SVC" && CI_SKIP_BUILD=1 CI_BASE_REF="$ci_base" bash scripts/ci-verify.sh >/dev/null ) \

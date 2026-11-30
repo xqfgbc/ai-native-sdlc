@@ -104,6 +104,17 @@ bash scripts/api-contract.sh verify --json
 审批写入 `sdlc/api-contract/approval.json`，绑定契约文件 SHA；改契约后必须重新批准。
 pre-push/CI 会拦截缺少有效契约或审批的 API 变更；低风险变更不需要。
 
+## 2h. QA-lite 验收证据（高风险）
+
+鉴权/资金/迁移/跨服务 client/生产配置变更还需要 AC→用例→实际结果→证据，绑定 agent-run digest：
+
+```bash
+bash scripts/acceptance.sh add --task <task> --ac AC-1 --case "..."   --expected "..." --actual "..." --evidence "真实输出或文件路径" --publish
+bash scripts/acceptance.sh check --task <task> --json
+```
+
+证据必须真实；改代码后旧证据失效。pre-push/CI 阻断高风险缺失证据；低风险不需要。
+
 ## 3. 采集与上传
 - commit 触发 `.sdlc/collect.sh`：增量采集（上次 sha → HEAD）→ `sync/reports/<toSha>.json` → 上传管理仓。
 - **facts 确定性提取**，AI 只产出候选认知；`review.status` 由确定性规则判定。

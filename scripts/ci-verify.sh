@@ -47,6 +47,9 @@ if [ -n "$latest" ]; then
   echo "ci-verify: task evidence $latest"
   python3 scripts/agent-run.py verify --report "$latest" --json
   python3 scripts/review-record.py verify --report "$latest" --review-dir "$(dirname "$latest")" --json
+  if [ -f scripts/acceptance.sh ]; then
+    python3 scripts/acceptance.py check --report "$latest" --file "$(dirname "$latest")/acceptance.json" --json
+  fi
 fi
 
 BASE="${CI_BASE_REF:-origin/main}"

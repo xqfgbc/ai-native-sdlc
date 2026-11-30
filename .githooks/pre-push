@@ -72,6 +72,18 @@ if [ -f "$root/scripts/api-contract.sh" ]; then
   fi
 fi
 
+# High-risk changes need acceptance evidence bound to the agent-run digest.
+if [ -n "$RUN_ID" ] && [ -f "$root/scripts/acceptance.sh" ]; then
+  if ! bash "$root/scripts/acceptance.sh" check --task "$RUN_ID" >/dev/null 2>&1; then
+    if [ "${SDL_ACCEPTANCE_MODE:-block}" = "shadow" ]; then
+      echo "pre-push: WARN high-risk acceptance evidence is missing/stale (shadow mode)" >&2
+    else
+      echo "pre-push: high-risk change needs acceptance evidence (scripts/acceptance.sh add --task $RUN_ID ...)" >&2
+      exit 1
+    fi
+  fi
+fi
+
 # Declared change scope (no manifest = no restriction).
 if [ -f "$root/scripts/change.sh" ]; then
   bash "$root/scripts/change.sh" check --range --quiet || exit 1

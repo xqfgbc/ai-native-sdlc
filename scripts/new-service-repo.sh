@@ -182,10 +182,11 @@ cp "$ROOT/scripts/autopilot-gate.sh" "$ROOT/scripts/scan-findings.sh" "$ROOT/scr
    "$ROOT/scripts/agent-run.sh" "$ROOT/scripts/agent-run.py" \
    "$ROOT/scripts/review-record.sh" "$ROOT/scripts/review-record.py" \
    "$ROOT/scripts/api-contract.sh" "$ROOT/scripts/api-contract.py" \
+   "$ROOT/scripts/acceptance.sh" "$ROOT/scripts/acceptance.py" \
    "$ROOT/scripts/ci-verify.sh" "$TARGET/scripts/" 2>/dev/null || true
 chmod +x "$TARGET/scripts/autopilot-gate.sh" "$TARGET/scripts/scan-findings.sh" "$TARGET/scripts/check-endpoints.sh" \
   "$TARGET/scripts/agent-run.sh" "$TARGET/scripts/review-record.sh" "$TARGET/scripts/api-contract.sh" \
-  "$TARGET/scripts/ci-verify.sh" 2>/dev/null || true
+  "$TARGET/scripts/acceptance.sh" "$TARGET/scripts/ci-verify.sh" 2>/dev/null || true
 
 # Deterministic guardrails: ship the universal hooks with the repo and enable
 # them for every future commit/push (core.hooksPath is local config — a fresh
