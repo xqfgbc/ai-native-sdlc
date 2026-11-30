@@ -91,6 +91,19 @@ bash scripts/review-record.sh verify --task <task> --json
 （`SDL_REVIEW_MODE=shadow` 仅用于显式试运行）。高风险路径在 `sdlc/review-policy.json`。
 需要 CI 校验时加 `--publish`，把审查记录写到 `sdlc/evidence/<task>/`；CI 会核对报告与 PASS 是否同一 digest。
 
+## 2g. API 契约（端点变更）
+
+新增/修改端点或 DTO 时，先在 `docs/api/openapi.json` 写 OpenAPI 3.1 契约，再由人批准：
+
+```bash
+bash scripts/api-contract.sh validate --json
+bash scripts/api-contract.sh approve --owner <name>
+bash scripts/api-contract.sh verify --json
+```
+
+审批写入 `sdlc/api-contract/approval.json`，绑定契约文件 SHA；改契约后必须重新批准。
+pre-push/CI 会拦截缺少有效契约或审批的 API 变更；低风险变更不需要。
+
 ## 3. 采集与上传
 - commit 触发 `.sdlc/collect.sh`：增量采集（上次 sha → HEAD）→ `sync/reports/<toSha>.json` → 上传管理仓。
 - **facts 确定性提取**，AI 只产出候选认知；`review.status` 由确定性规则判定。

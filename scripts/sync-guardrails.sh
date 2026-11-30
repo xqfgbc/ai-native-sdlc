@@ -44,6 +44,8 @@ FILES=(
   "scripts/agent-run.py|scripts/agent-run.py"
   "scripts/review-record.sh|scripts/review-record.sh"
   "scripts/review-record.py|scripts/review-record.py"
+  "scripts/api-contract.sh|scripts/api-contract.sh"
+  "scripts/api-contract.py|scripts/api-contract.py"
   "scripts/ci-verify.sh|scripts/ci-verify.sh"
   "scripts/change.sh|scripts/change.sh"
   "scripts/check-endpoints.sh|scripts/check-endpoints.sh"

@@ -49,8 +49,14 @@ if [ -n "$latest" ]; then
   python3 scripts/review-record.py verify --report "$latest" --review-dir "$(dirname "$latest")" --json
 fi
 
-# High-risk changes since the base require a current evidence report + review PASS.
 BASE="${CI_BASE_REF:-origin/main}"
+
+# API changes need a valid contract + current approval.
+if [ -f scripts/api-contract.sh ]; then
+  python3 scripts/api-contract.py verify --base "$BASE" --json
+fi
+
+# High-risk changes since the base require a current evidence report + review PASS.
 risk="$(python3 scripts/review-record.py paths --base "$BASE" --json 2>/dev/null || echo '{"required":false}')"
 required="$(printf '%s' "$risk" | jq -r '.required // false')"
 if [ "$required" = "true" ]; then

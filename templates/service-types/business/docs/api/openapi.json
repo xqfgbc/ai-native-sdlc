@@ -1,0 +1,18 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "{{SERVICE}} API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/hello": {
+      "get": {
+        "operationId": "getHello",
+        "summary": "Hello endpoint",
+        "responses": {
+          "200": { "description": "OK" }
+        }
+      }
+    }
+  }
+}

@@ -868,6 +868,37 @@ else
   ok "skill commit examples avoid the legacy intent()/spec()/plan() form"
 fi
 
+# 6f-bis. API contract: validate, approve, and invalidate on change.
+[ -f "$SVC/scripts/api-contract.sh" ] && ok "service repo ships api-contract" || bad "api-contract shipped"
+[ -f "$SVC/docs/api/openapi.json" ] && ok "service repo ships an OpenAPI contract" || bad "openapi shipped"
+( cd "$SVC" && bash scripts/api-contract.sh validate --json | jq -e '.ok==true' >/dev/null ) \
+  && ok "api-contract validates the template contract" || bad "api-contract validate"
+( cd "$SVC" && bash scripts/api-contract.sh verify --base HEAD --json | jq -e '.ok==true and .required==false' >/dev/null ) \
+  && ok "api-contract ignores a change with no API impact" || bad "api-contract no change"
+mkdir -p "$SVC/src/main/java/com/example/app/apis"
+printf 'package com.example.app.apis;\nclass ApiProbeController {}\n' > "$SVC/src/main/java/com/example/app/apis/ApiProbeController.java"
+if ( cd "$SVC" && bash scripts/api-contract.sh verify --base HEAD >/dev/null 2>&1 ); then
+  bad "api-contract blocks an unapproved API change"
+else
+  ok "api-contract blocks an unapproved API change"
+fi
+printf '{"openapi":"3.1.0","info":{"title":"x","version":"1"},"paths":{"/x":{"get":{"operationId":"a","responses":{"200":{}}},"post":{"operationId":"a","responses":{"200":{}}}}}}' > "$WORK/bad-openapi.json"
+if ( cd "$SVC" && bash scripts/api-contract.sh validate --file "$WORK/bad-openapi.json" >/dev/null 2>&1 ); then
+  bad "api-contract rejects duplicate operationId"
+else
+  ok "api-contract rejects duplicate operationId"
+fi
+( cd "$SVC" && bash scripts/api-contract.sh approve --owner tester >/dev/null )
+( cd "$SVC" && bash scripts/api-contract.sh verify --base HEAD --json | jq -e '.ok==true' >/dev/null ) \
+  && ok "api-contract accepts a current approval" || bad "api-contract approval"
+printf '\n' >> "$SVC/docs/api/openapi.json"
+if ( cd "$SVC" && bash scripts/api-contract.sh verify --base HEAD >/dev/null 2>&1 ); then
+  bad "api-contract invalidates approval after a contract edit"
+else
+  ok "api-contract invalidates approval after a contract edit"
+fi
+( cd "$SVC" && git checkout -- docs/api/openapi.json && rm -f src/main/java/com/example/app/apis/ApiProbeController.java sdlc/api-contract/approval.json )
+
 # 6g. CI authoritative gate + published evidence.
 [ -f "$SVC/scripts/ci-verify.sh" ] && ok "service repo ships ci-verify" || bad "ci-verify shipped"
 # Checkpoint prior test artifacts so the CI run starts from a clean baseline.

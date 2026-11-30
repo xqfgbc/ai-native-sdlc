@@ -1,0 +1,9 @@
+{
+  "apiVersion": "sdlc/v1",
+  "kind": "ApiContractPolicy",
+  "apiChangePaths": [
+    "**/apis/**",
+    "**/*Controller.java",
+    "docs/api/openapi.*"
+  ]
+}

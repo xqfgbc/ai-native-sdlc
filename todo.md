@@ -21,14 +21,15 @@
 | git push | `agent-run verify` | `.githooks/pre-push` | 任务级范围/红测/新增 lint/changed digest；报告过期即失败 | 默认 `SDL_AGENT_RUN_MODE=shadow`；`block` 才阻断 |
 | git push | `review-record verify` | `.githooks/pre-push` | 高风险路径缺当前 review PASS 即阻断；PASS 绑定同一 digest | `SDL_REVIEW_MODE=shadow`（仅试运行） |
 | PR/push | GitHub Actions | 服务 `verify.yml` / 控制平面 `validate.yml` | `ci-verify.sh`（build/test/lint + 证据 + 高风险审查）/ `validate --strict` + 链校验 | 需在 GitHub 开启 required checks |
+| git push | `api-contract verify` | `.githooks/pre-push` | API 变更缺有效 OpenAPI 3.1 契约/当前审批即阻断 | `SDL_API_CONTRACT_MODE=shadow`（仅试运行） |
 | 会话结束 | Stop | `hooks/session-log-guard.sh` | 有实质提交但未写 `sdlc/session-log/` | 显式写日志后放行 |
-| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（195 项）、技能/agent 配置评测 | 无（远端权威） |
+| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（203 项）、技能/agent 配置评测 | 无（远端权威） |
 
 `pre-push` 的"本仓验证"按仓类型分派：
 
 - 服务仓：`scripts/app-verify.sh build` + `test` + `lint`（不含需要 Docker 的 itest）
 - 控制平面仓：`scripts/validate-project.sh .`（创建 `loop/04-build/gates/strict` 后使用 `--strict`）
-- 框架仓：`scripts/selftest.sh`（195 项）
+- 框架仓：`scripts/selftest.sh`（203 项）
 
 安装方式：`core.hooksPath` 是**本地配置**；生成器会写入并在 bootstrap 后启用，新 clone 靠 SessionStart 或 `AGENTS.md` 第 0 步恢复。
 
@@ -80,7 +81,7 @@
 | CI 权威镜像 | 仓内无 CI（靠本地协议） | ✅ 框架仓 + 生成服务 `verify.yml` + 控制平面 `validate.yml` | 已对齐 |
 | 任务执行协议 | start/item/final + report | ✅ `agent-run start/red/item/final/verify` | 已对齐 |
 | QA 验收证据 | 四阶段 + 断言证据 | ❌ 只有单测/itest | TODO-26 |
-| API 契约 | OpenAPI + SHA 审批 | ❌ spec 里一节 | TODO-25 |
+| API 契约 | OpenAPI + SHA 审批 | ✅ `api-contract` 校验 + 人工审批 SHA；pre-push/CI 校验 | 已对齐 |
 | 技术栈知识 | 正例/反例/检查清单 | ⚠️ 技能偏规则 | 后续 P2 |
 
 > 说明：✅ = 有确定性机制；⚠️ = 有片段但不完整；❌ = 缺失。不要把 ⚠️ 当成已闭合。
@@ -148,7 +149,6 @@
 |---|---|---|---|
 | 06 bug-commit 范围 | ⚠️ 有条件（P3） | 与 01 的清单机制保持一致 | 实现本身简单 |
 | 08 push 审批技术化 | ⛔ 暂不具备（P3） | 需先调研各 agent 运行时的可识别信号；禁止启发式 | 调研完成前保持文档约定 |
-| 25 API 契约与审批 | ⚠️ 有条件（P1） | 需定 OpenAPI 产物位置与审批人 | 与 spec 阶段衔接 |
 | 26 QA-lite 验收证据 | ⚠️ 有条件（P1） | 需定 AC→证据的最小格式 | 不搬 sun-life 四阶段全套 |
 | 27 Bug 生命周期 | ⚠️ 有条件（P1） | 依赖 04 的红测证据 | 与 06 合并考虑 |
 | 20 S1→S2 提升脚手架 | ⚠️ 有条件（P2） | 需定草稿文本策略（正文仍人写） | 不自动签核 |
@@ -159,10 +159,10 @@
 **全局前置条件**（每条都适用）：
 
 1. 按 §4 要求先走 `loop/01-intent → 02-spec → 03-plan`，plan 写明改动文件与验证命令；
-2. 新增门禁必须带 selftest 用例（当前基线 195 项，改完同步 §1 计数）；
+2. 新增门禁必须带 selftest 用例（当前基线 203 项，改完同步 §1 计数）；
 3. 完成后按文件头的归档规则移入 `todo-archive.md`。
 
-**建议顺序**：25 → 26 → 27 → 06 → 20 → 21 → 22 → 23；
+**建议顺序**：26 → 27 → 06 → 20 → 21 → 22 → 23；
 08 等外部条件满足再启动。04/05 是"执行证据链"的关键，优先于新功能。
 
 
@@ -257,17 +257,6 @@
 - 备注：session log 不在本条范围（文本小、且是知识证据），另行决定是否按年打包。
 
 
-### [ ] TODO-25（P1）API 契约产物与 SHA 审批
-
-- 现状：API 契约只是 `spec.md` 的一节，没有 OpenAPI 产物、没有校验、没有审批绑定。
-- 目标：服务变更涉及 API 时，产出 OpenAPI 3.1 契约；格式校验通过 + 人工审批绑定契约 SHA，才允许实现/合并。
-- 步骤：
-  1. 定位置（服务仓 `docs/api/openapi.yaml` 或控制平面 `loop/03-plan/`），从 spec 生成或手写。
-  2. `scripts/api-contract.sh validate|approve|verify --json`；`validate` 用 Swagger Parser/Ajv 或 `npx @redocly/cli lint`。
-  3. 审批记录绑定契约文件 SHA；契约变更使旧审批失效；pre-push/CI 校验“有契约、可解析、审批当前”。
-  4. selftest：非法 OpenAPI 拦截、未审批拦截、审批后改契约拦截、无 API 变更放行。
-- 验收：上述用例全绿；spec 阶段技能写明“先契约后实现”。
-
 ### [ ] TODO-26（P1）QA-lite 验收证据合同
 
 - 现状：有单测/切片/itest，但没有“AC → 验收证据”的产物；高风险变更的“测过了”仍靠汇报。
@@ -327,6 +316,8 @@ git checkout main && git push gate-test main                 # 应被拦
 
 ## 7. 变更记录
 
+- 2026-11-30：完成并归档 TODO-25（API 契约）：OpenAPI 3.1 模板 + `api-contract validate/approve/verify`，
+  审批绑定文件 SHA；pre-push/CI 阻断未批准 API 变更；selftest 203 项。
 - 2026-11-30：完成并归档 TODO-09（CI 权威门禁）：服务仓 `verify.yml` + `ci-verify.sh`，
   控制平面 `validate.yml`；证据发布到 `sdlc/evidence/`，agent-run digest 改为 baseline 内容哈希
   （final → commit → push/CI 稳定）；selftest 195 项。

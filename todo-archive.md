@@ -26,6 +26,7 @@
 | TODO-04 | 服务仓任务执行协议 v1（agent-run-lite） | 2026-11-30 | `selftest: 182 passed`；见条目 |
 | TODO-05 | 代码审查 PASS 绑定与返工预算 | 2026-11-30 | `selftest: 191 passed`；见条目 |
 | TODO-09 | CI 权威门禁（控制平面 + 服务） | 2026-11-30 | `selftest: 195 passed`；见条目 |
+| TODO-25 | API 契约产物与 SHA 审批 | 2026-11-30 | `selftest: 203 passed`；见条目 |
 
 ## 条目
 
@@ -276,3 +277,18 @@
   - `./scripts/validate-skills.sh` → OK（27 skills / 8 agents）。
   - CI 用例：已发布高风险证据通过；移除证据后高风险失败；低风险无证据通过。
   - 仍需用户在 GitHub 开启 required checks / 分支保护，CI 才会阻断合并。
+
+### [x] TODO-25（P1）API 契约产物与 SHA 审批
+
+- 完成：2026-11-30
+- 改动：
+  - 服务模板新增 `docs/api/openapi.json`（OpenAPI 3.1 示例）与 `sdlc/api-contract-policy.json`。
+  - `scripts/api-contract.py` + `.sh`：`validate/approve/verify/status`，`--json`；
+    校验 3.1 版本、info、paths、operationId 唯一、responses、仅内部 `$ref`。
+  - `approve --owner` 写 `sdlc/api-contract/approval.json`，绑定契约 SHA；契约变更即失效。
+  - pre-push/`ci-verify.sh` 对 API 相关变更要求有效契约 + 当前审批；低风险变更不需要。
+  - 新增 `api-contract` 技能；spec 模板/requirements-and-design 写明“先契约后实现”。
+- 验证：
+  - `bash scripts/selftest.sh` → `selftest: 203 passed, 0 failed`（新增 7 条 API 契约用例）。
+  - `./scripts/validate-skills.sh` → OK（28 skills / 8 agents）。
+  - 用例：无 API 变更放行；未批准 API 变更拦截；重复 operationId 拒绝；批准后通过；改契约后失效。

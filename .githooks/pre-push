@@ -58,6 +58,20 @@ if [ -n "$RUN_ID" ] && [ -f "$root/scripts/review-record.sh" ]; then
   fi
 fi
 
+# API changes need a valid OpenAPI 3.1 contract + current human approval.
+if [ -f "$root/scripts/api-contract.sh" ]; then
+  api_args=(--base "${SDL_API_BASE:-origin/main}")
+  [ -n "$RUN_ID" ] && api_args=(--task "$RUN_ID")
+  if ! bash "$root/scripts/api-contract.sh" verify "${api_args[@]}" >/dev/null 2>&1; then
+    if [ "${SDL_API_CONTRACT_MODE:-block}" = "shadow" ]; then
+      echo "pre-push: WARN API contract is missing/invalid/unapproved (shadow mode)" >&2
+    else
+      echo "pre-push: API change needs a valid docs/api/openapi.json|yaml and a current approval (scripts/api-contract.sh approve --owner ...)" >&2
+      exit 1
+    fi
+  fi
+fi
+
 # Declared change scope (no manifest = no restriction).
 if [ -f "$root/scripts/change.sh" ]; then
   bash "$root/scripts/change.sh" check --range --quiet || exit 1

@@ -33,5 +33,7 @@
 9c. **高风险审查**：鉴权/资金/迁移/跨服务 client/生产配置变更需 `bash scripts/review-record.sh`
    记录独立 reviewer 的 PASS；PASS 绑定 agent-run digest，改代码即失效。CI 需要证据时用
    `agent-run final --publish` / `review-record record ... --publish`。
+9d. **API 契约**：端点/DTO 变更先写 `docs/api/openapi.json`，`bash scripts/api-contract.sh approve --owner ...`
+   后提交；改契约需重新批准，pre-push/CI 校验 SHA。
 10. **结束前**：写 `sdlc/session-log/<YYYYMMDD-HHMM>.md`（人的指令/实际改动/纠正/规则缺口/未决问题）并随改动提交；
    Stop hook 会在有实质提交却没写日志时阻止结束。
