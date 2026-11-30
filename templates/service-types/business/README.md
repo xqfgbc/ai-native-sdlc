@@ -37,6 +37,39 @@ TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock ./gradlew check
 bash scripts/app-verify.sh build|test|lint|itest|all|smoke
 ```
 
+## 独立开发（无 control-plane）
+
+只 clone 本服务仓也能开发、测试和提交；知识闭环的"分析 / 签核 / 下发"需要控制平面。
+
+| 能力 | 单仓是否可用 | 说明 |
+|---|---|---|
+| build / test / lint、local profile | ✅ | `bash scripts/app-verify.sh build|test|lint` |
+| pre-commit / commit-msg / pre-push | ✅ | hooks 随仓；新 clone 首个会话自动安装 |
+| collect | ⚠️ 降级 | 报告写到 `sync/reports/<sha>.json`，`lastCollectedSha` 前进，`lastUploadedSha` 不动 |
+| 补传到 control-plane | ✅ 有控制平面时 | `bash scripts/replay-reports.sh <mgmt>` |
+| analyze / 签核 / 认知下发 | ❌ | 只在控制平面仓 |
+
+### 找到控制平面
+
+解析顺序：`SDL_MGMT_REPO` → 同级 `<project>-control-plane` → `.sdlc/config.json` 的 `managementRepo`。
+`SDL_MGMT_REPO` 显式设置但目录不存在时会报错，不会回落到别的项目。
+
+```bash
+bash .sdlc/collect.sh --resolve-mgmt        # 打印解析到的路径；找不到 exit 1
+SDL_MGMT_REPO=/path/to/control-plane bash .sdlc/collect.sh
+```
+
+### 离线采集后补传
+
+```bash
+bash .sdlc/collect.sh                       # 没有控制平面：报告留本地并打印警告
+bash scripts/replay-reports.sh <mgmt> --dry-run
+bash scripts/replay-reports.sh <mgmt>       # 幂等；已存在的报告跳过
+```
+
+报告链由控制平面的 `verify-report-chain.sh` 校验；不要手工修改 `sync/reports/`，
+也不要绕过 `lastUploadedSha` 直接删除未上传报告。
+
 ## AI 如何使用本项目
 
 1. **开工前**：读 `AGENTS.md`（本仓规则）。新 clone 的首个 Claude Code 会话会自动执行
