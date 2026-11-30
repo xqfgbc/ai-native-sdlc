@@ -11,7 +11,7 @@ Status: draft
 - PII 不得进入日志、错误信息或 AI 上下文。
 
 ## 2. 架构底线
-- 模块分层：`api/` → `core/` → `adapters/`；`core/` 不依赖 web。
+- 模块分层（business）：`apis/` → `domain/`；`infrastructure/` 实现 `domain/` 端口；`domain/` 不依赖 web 或 `infrastructure/`。
 - 服务发现 k8s 原生；配置走 Spring Cloud Config；不引入 Eureka。
 - 每个服务独立可用、可部署、可观测。
 
