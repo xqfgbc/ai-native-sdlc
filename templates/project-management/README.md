@@ -79,8 +79,9 @@ bash scripts/sync-project-gates.sh . --write      # 删除退役门禁在服务�
 ```
 
 退役会把 pack 版本 +1，标记关联的 guardrail manifest 为 retired，并把未完成的门禁任务关闭。
-`verify-report-chain.sh . --json` 校验 execution 报告的 `prevHash` 链和文件名；`validate-project.sh`
-发现断链会直接失败（篡改/缺口）。
+`verify-report-chain.sh . --json` 校验 execution 报告的 `prevHash` 链和文件名；`analyze-reports.sh`
+还会写 `execution/<service>/chain.jsonl`（账本）和 `tip.json`（最新报告锚点），`validate-project.sh`
+同时校验链接、账本和链尾，发现断链/篡改会直接失败。
 
 S1 证据汇总：
 

@@ -243,6 +243,17 @@ if [ -n "$chain_first" ] && [ "$(printf '%s\n' "$chain_files" | grep -c .)" -ge 
     ok "validate rejects a broken report chain"
   fi
   cp "$WORK/chain.bak" "$chain_first"
+  [ -f "$WORK/demo-control-plane/execution/order-service/chain.jsonl" ] \
+    && ok "chain ledger is generated" || bad "chain ledger"
+  last_report="$(printf '%s\n' "$chain_files" | tail -1)"
+  cp "$last_report" "$WORK/last.bak"
+  jq '.spec.facts.commits=[]' "$last_report" > "$WORK/last.tmp" && mv "$WORK/last.tmp" "$last_report"
+  if ( cd "$WORK/demo-control-plane" && bash scripts/validate-project.sh . ) >/dev/null 2>&1; then
+    bad "validate detects a tampered newest report"
+  else
+    ok "validate detects a tampered newest report"
+  fi
+  cp "$WORK/last.bak" "$last_report"
 else
   bad "report chain fixture (need >=2 reports)"
 fi
@@ -443,6 +454,7 @@ lcr="$( cd "$WORK/demo-control-plane" && bash scripts/local-cognition-report.sh 
 mkdir -p "$WORK/demo-control-plane/execution/build/web-portal/reports"
 jq '.metadata.service="web-portal" | .metadata.toSha="web-portal-local" | .metadata.createdAt="2099-01-01T00:00:00Z"' \
   "$local_report" > "$WORK/demo-control-plane/execution/build/web-portal/reports/web-portal-local.json"
+( cd "$WORK/demo-control-plane" && bash scripts/analyze-reports.sh . >/dev/null )
 lcr2="$( cd "$WORK/demo-control-plane" && bash scripts/local-cognition-report.sh . --json 2>/dev/null )"
 [ "$(printf '%s' "$lcr2" | jq '.promotionCandidates|length')" -ge 1 ] \
   && ok "cross-service gate produces a promotion candidate" || bad "promotion candidate"

@@ -60,4 +60,4 @@
 - `validate-project.sh` 默认对"deterministic 无门禁证据"告警；`--strict` 时失败（用于发布/CI）。
 - 退役 active 规则是人工决定：`scripts/retire-cognition.sh`；随后 `sync-cognition.sh` 移除渲染，
   `sync-project-gates.sh --write` 清理退役门禁文件。报告哈希链由 `verify-report-chain.sh` 校验，
-  断链时 `validate-project.sh` 直接失败。
+  `analyze` 写 `chain.jsonl`/`tip.json`；链、账本或链尾不一致时 `validate-project.sh` 直接失败。

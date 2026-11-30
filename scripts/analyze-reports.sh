@@ -232,6 +232,11 @@ if [ -f "$REG" ]; then
   done
 fi
 
+# Report ledger + tip anchor (derived; committed to make edits visible).
+if [ -f scripts/chain-ledger.sh ] && [ -n "$(find execution -path '*/reports/*.json' -type f 2>/dev/null | head -1)" ]; then
+  bash scripts/chain-ledger.sh . --write >/dev/null 2>&1 || true
+fi
+
 # S1 evidence rollup (no rule statements).
 if [ -f scripts/local-cognition-report.sh ]; then
   bash scripts/local-cognition-report.sh . >/dev/null 2>&1 || true

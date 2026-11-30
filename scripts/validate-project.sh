@@ -182,6 +182,16 @@ if [ -n "$REPORTS" ] && [ -f scripts/verify-report-chain.sh ]; then
   bash scripts/verify-report-chain.sh . >/dev/null 2>&1 \
     || fail_msg "report hash chain is broken (run scripts/verify-report-chain.sh . --json)"
 fi
+# 3c. ledger + tip anchor: catches edits to the newest report and ledger drift.
+if [ -n "$REPORTS" ] && [ -f scripts/chain-ledger.sh ]; then
+  bash scripts/chain-ledger.sh . --check >/dev/null 2>&1; crc=$?
+  if [ "$crc" -eq 1 ]; then
+    fail_msg "chain ledger/tip does not match reports (run scripts/chain-ledger.sh . --write after analyze)"
+  elif [ "$crc" -eq 2 ]; then
+    echo "VALIDATE: WARN: report ledger missing (run scripts/chain-ledger.sh . --write)" >&2
+    if [ "$STRICT" = 1 ]; then fail_msg "strict: report ledger missing"; fi
+  fi
+fi
 
 # 4. wiki generated (the wiki is derived from reports; with none, there is nothing to derive)
 if [ -n "$REPORTS" ] && [ ! -f wiki/index.md ]; then
