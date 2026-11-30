@@ -172,6 +172,9 @@ sig="$(ls "$WORK/demo-control-plane/intake/signals/"*.md 2>/dev/null | grep -v '
 
 # 2. registry
 [ "$(jq '.services|length' "$WORK/demo-control-plane/loop/04-build/services.json")" = "3" ] && ok "registry has 3 services" || bad "registry"
+demo_pack_ver="$(jq -r '.metadata.version' "$WORK/demo-control-plane/knowledge/pack.json")"
+[ "$(jq -r '.cognitionPack.version' "$WORK/demo-order-service-management/service.json")" = "$demo_pack_ver" ] \
+  && ok "new service auto-pins the current cognition pack" || bad "new service auto-pin"
 
 # 3. commit + collect twice (hash chain + candidates + session-log)
 ( cd "$WORK/demo-order-service-management" && mkdir -p sdlc/session-log \
@@ -492,6 +495,33 @@ jq '.metadata.service="web-portal" | .metadata.toSha="web-portal-local" | .metad
 lcr2="$( cd "$WORK/demo-control-plane" && bash scripts/local-cognition-report.sh . --json 2>/dev/null )"
 [ "$(printf '%s' "$lcr2" | jq '.promotionCandidates|length')" -ge 1 ] \
   && ok "cross-service gate produces a promotion candidate" || bad "promotion candidate"
+pack_before="$(jq -r '.metadata.version' "$WORK/demo-control-plane/knowledge/pack.json")"
+( cd "$WORK/demo-control-plane" && bash scripts/promote-local-cognition.sh . 0 --json > "$WORK/local-prop.json" )
+jq -e '.scope=="project" and .status=="proposed" and .statement==""' "$WORK/local-prop.json" >/dev/null \
+  && ok "local candidate becomes a draft S2 proposal" || bad "local promotion draft"
+[ "$(jq -r '.metadata.version' "$WORK/demo-control-plane/knowledge/pack.json")" = "$pack_before" ] \
+  && jq -e '[.items[]|select(.id|startswith("P-local-"))]|length==0' "$WORK/demo-control-plane/knowledge/pack.json" >/dev/null \
+  && ok "local promotion does not activate a rule" || bad "local promotion activation"
+# TODO-21: materialize skill/lesson/context; retire removes them.
+jq '.items += [
+  {id:"P-demo-skill",type:"skill",scope:"project",title:"Demo skill",statement:"Use the demo skill",status:"active",enforcement:"advisory",provenance:[]},
+  {id:"P-demo-lesson",type:"lesson",scope:"project",title:"Demo lesson",statement:"Remember the demo lesson",status:"active",enforcement:"advisory",provenance:[]}
+]' "$WORK/demo-control-plane/knowledge/pack.json" > "$WORK/pack.tmp" && mv "$WORK/pack.tmp" "$WORK/demo-control-plane/knowledge/pack.json"
+( cd "$WORK/demo-control-plane" && bash scripts/sync-cognition.sh . "$SVC" >/dev/null )
+[ -f "$SVC/.agents/skills/P-demo-skill/SKILL.md" ] && [ -f "$SVC/.claude/skills/P-demo-skill/SKILL.md" ] \
+  && [ -f "$SVC/docs/cognition/P-demo-lesson.md" ] \
+  && ok "skill/lesson items materialize on sync" || bad "cognition materialization"
+( cd "$SVC" && bash scripts/validate-skills.sh >/dev/null 2>&1 ) \
+  && ok "materialized skill passes validate-skills" || bad "materialized skill validation"
+jq '(.items[]|select(.id=="P-demo-skill" or .id=="P-demo-lesson")|.status)="retired"' \
+  "$WORK/demo-control-plane/knowledge/pack.json" > "$WORK/pack.tmp" && mv "$WORK/pack.tmp" "$WORK/demo-control-plane/knowledge/pack.json"
+( cd "$WORK/demo-control-plane" && bash scripts/sync-cognition.sh . "$SVC" >/dev/null )
+[ ! -e "$SVC/.agents/skills/P-demo-skill" ] && [ ! -e "$SVC/.claude/skills/P-demo-skill" ] \
+  && [ ! -e "$SVC/docs/cognition/P-demo-lesson.md" ] \
+  && ok "retired cognition removes materialized assets" || bad "cognition retirement cleanup"
+jq 'del(.items[]|select(.id=="P-demo-skill" or .id=="P-demo-lesson"))' \
+  "$WORK/demo-control-plane/knowledge/pack.json" > "$WORK/pack.tmp" && mv "$WORK/pack.tmp" "$WORK/demo-control-plane/knowledge/pack.json"
+( cd "$WORK/demo-control-plane" && bash scripts/sync-cognition.sh . "$SVC" >/dev/null )
 # S2 gate distribution: control-plane guardrails -> appliesTo services (multi-service fixture).
 "$ROOT/scripts/new-service-repo.sh" business billing-service "$WORK/demo-control-plane" "$WORK/demo-billing-service-management" >/dev/null
 SVC2="$WORK/demo-billing-service-management"
@@ -1015,6 +1045,39 @@ else
 fi
 ( cd "$SVC" && CI_SKIP_BUILD=1 CI_BASE_REF=HEAD bash scripts/ci-verify.sh >/dev/null ) \
   && ok "ci-verify passes a low-risk change without evidence" || bad "ci-verify low-risk"
+# 6h. Report retention: archive aged reports, preserve source titles, prune local copies.
+ARCH="$WORK/archive-cp"
+cp -R "$WORK/demo-control-plane" "$ARCH"
+mkdir -p "$ARCH/loop/04-build"
+printf '%s\n' '{"reports":{"hotDays":30,"bundleAfterDays":30,"coldDays":40,"purgeAfterDays":70}}' \
+  > "$ARCH/loop/04-build/retention.json"
+archive_title="$(find "$ARCH/execution" -path '*/reports/*.json' -exec jq -r '.spec.candidateKnowledge[]?.title' {} \; 2>/dev/null | head -1)"
+( cd "$ARCH" && bash scripts/analyze-reports.sh . >/dev/null )
+# Use a future clock instead of mutating reports: preserves the report hashes/chain.
+( cd "$ARCH" && bash scripts/archive-reports.sh . --write --now 2030-01-01T00:00:00Z --json > "$WORK/archive.json" )
+[ "$(jq '.actions|length' "$WORK/archive.json")" -ge 1 ] \
+  && ok "archive-reports dry-run/write finds aged groups" || bad "archive groups"
+[ -n "$(find "$ARCH/execution" -path '*/archive/reports-*.jsonl.gz' -type f | head -1)" ] \
+  && [ -n "$(find "$ARCH" -name 'reports-*.manifest.json' | head -1)" ] \
+  && ok "archive writes bundle + manifest" || bad "archive bundle"
+[ -n "$(find "$ARCH/knowledge/sources" -name '*.jsonl' -type f 2>/dev/null | head -1)" ] \
+  && ok "archive preserves a source title index" || bad "archive source index"
+( cd "$ARCH" && bash scripts/chain-ledger.sh . --check --include-archive >/dev/null 2>&1 ) \
+  && ok "ledger verifies with archived bundles" || bad "archive ledger"
+( cd "$ARCH" && bash scripts/verify-report-chain.sh . --include-archive >/dev/null 2>&1 ) \
+  && ok "report chain verifies with archived bundles" || bad "archive chain"
+if [ -n "$archive_title" ]; then
+  grep -qF "$archive_title" "$ARCH/knowledge/sources/"*.jsonl 2>/dev/null \
+    && ok "archived candidate title remains in the source index" || bad "archive title index"
+fi
+# Local prune: only ancestors of lastUploadedSha, never the uploaded head.
+( cd "$SVC" && mkdir -p sync/reports && old="$(git rev-parse HEAD~1)" && cur="$(git rev-parse HEAD)" \
+  && printf '%s\n' '{}' > "sync/reports/$old.json" && printf '%s\n' '{}' > "sync/reports/$cur.json" \
+  && jq --arg h "$cur" '.lastUploadedSha=$h' .sdlc/config.json > "$WORK/cfg.tmp" && mv "$WORK/cfg.tmp" .sdlc/config.json \
+  && bash scripts/prune-local-reports.sh . --keep 0 --write >/dev/null )
+( cd "$SVC" && old="$(git rev-parse HEAD~1)" && [ ! -f "sync/reports/$old.json" ] && [ -f "sync/reports/$(git rev-parse HEAD).json" ] ) \
+  && ok "local prune deletes only uploaded ancestors" || bad "local prune"
+
 # 7. framework skills config
 "$ROOT/scripts/validate-skills.sh" >/dev/null && ok "validate-skills passes" || bad "validate-skills"
 

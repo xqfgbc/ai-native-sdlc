@@ -17,7 +17,7 @@ AI-Native SDLC 的**工厂/模板仓**，生成项目仓与服务仓，不承载
 
 ## 框架仓验证（根目录没有 Gradle 工程）
 
-- `bash scripts/selftest.sh` —— 应 **217 项全绿**
+- `bash scripts/selftest.sh` —— 应 **230 项全绿**
 - `bash scripts/e2e-knowledge-loop.sh` —— 临时项目里跑完整知识闭环（`--keep` 保留现场）
 - `./scripts/validate-skills.sh` —— 应 **OK（30 skills / 8 agents）**
 - `bash -n scripts/*.sh` —— shell 语法检查
@@ -89,6 +89,8 @@ AI-Native SDLC 的**工厂/模板仓**，生成项目仓与服务仓，不承载
 - 报告链：`bash scripts/chain-ledger.sh . --check`；`bash scripts/verify-report-chain.sh . --json`
 - 退役：`bash scripts/retire-cognition.sh . <id> <owner> --reason "…"`
 - 服务本地规则：`bash scripts/local-cognition.sh add …`（正文不出服务仓）
+- S1→S2 草稿：`bash scripts/promote-local-cognition.sh . <index|key> --json`（statement 留空，人补正文并签核）
+- 报告归档：`bash scripts/archive-reports.sh . [--write]`；本地裁剪 `bash scripts/prune-local-reports.sh <svc> [--keep N]`
 - 变更范围/红测：`bash scripts/change.sh` / `bash scripts/red-check.sh`
 - 任务执行证据：`bash scripts/agent-run.sh start/red/item/final/verify`（`.sdlc/run/<task>/report.json`）
 - 高风险审查：`bash scripts/review-record.sh record/verify --task <task>`（PASS 绑定 agent-run digest）

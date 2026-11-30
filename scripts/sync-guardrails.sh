@@ -51,6 +51,7 @@ FILES=(
   "scripts/bug.sh|scripts/bug.sh"
   "scripts/bug.py|scripts/bug.py"
   "scripts/bug-commit.sh|scripts/bug-commit.sh"
+  "scripts/prune-local-reports.sh|scripts/prune-local-reports.sh"
   "scripts/ci-verify.sh|scripts/ci-verify.sh"
   "scripts/change.sh|scripts/change.sh"
   "scripts/check-endpoints.sh|scripts/check-endpoints.sh"

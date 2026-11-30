@@ -30,6 +30,14 @@
 4. 结束前：更新 `README.md`/`wiki/` 相关摘要（或运行 analyzer）。
 5. **不写入** `execution/`（那是服务仓采集器写入的 append-only 事实）。
 
+## 3b. S1→S2 与报告保留
+
+- `bash scripts/promote-local-cognition.sh . <index|key> --json`：把 S1 跨服务候选生成 **proposed** 草稿；
+  `statement` 留空，人补正文并签核；不自动 active。
+- `bash scripts/archive-reports.sh . --write`：30 天热报告 → `execution/<service>/archive/reports-YYYY-MM.jsonl.gz`
+  + manifest + `knowledge/sources/<service>.jsonl`；ledger 永久保留。
+- `bash scripts/prune-local-reports.sh <service-repo> --keep 10 --write`：只删 `lastUploadedSha` 之前的本地报告。
+
 ## 4. 硬规则
 
 - 不开新服务不登记 `services.json`；不登记不算存在。

@@ -13,7 +13,10 @@ REPORTS="$(find execution -path '*/reports/*.json' -type f 2>/dev/null | sort ||
 if [ -z "$REPORTS" ]; then echo "analyze: no reports found"; exit 0; fi
 
 # D4: count candidate titles across ALL reports (project-wide repeat detection).
-TITLE_COUNTS="$(jq -s '[ .[] | .spec.candidateKnowledge[]? | .title ] | group_by(.) | map({key: .[0], value: length}) | from_entries' $REPORTS 2>/dev/null || true)"
+TITLE_COUNTS="$( {
+  jq -r '.spec.candidateKnowledge[]?.title // empty | gsub("^\\s+|\\s+$";"")' $REPORTS 2>/dev/null
+  find knowledge/sources -name '*.jsonl' -type f -exec jq -r '.title // empty | gsub("^\\s+|\\s+$";"")' {} \; 2>/dev/null || true
+} | sort | jq -R -s 'split("\n")|map(select(length>0))|group_by(.)|map({key:.[0],value:length})|from_entries' 2>/dev/null || true )"
 [ -n "$TITLE_COUNTS" ] || TITLE_COUNTS='{}'
 
 INDEX="wiki/index.md"
@@ -65,7 +68,7 @@ for report_dir in $(find execution -type d -name reports 2>/dev/null | sort); do
     [ -f "$rf" ] || continue
     jq -c '.spec.candidateKnowledge[]?' "$rf" 2>/dev/null | while IFS= read -r item; do
       [ -n "$item" ] || continue
-      title="$(echo "$item" | jq -r '.title')"
+      title="$(echo "$item" | jq -r '.title | gsub("^\\s+|\\s+$";"")')"
       type="$(echo "$item" | jq -r '.type')"
       statement="$(echo "$item" | jq -r '.proposal')"
       slug="$(echo "$title" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-*//; s/-*$//' | cut -c1-40)"

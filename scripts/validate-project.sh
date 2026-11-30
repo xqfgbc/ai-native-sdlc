@@ -187,6 +187,31 @@ if [ -d guardrails ]; then
   fi
 fi
 
+# 2e. materialized skill/lesson/context assets must exist in reachable service clones.
+if [ -f "$PACK" ]; then
+  PACK_VER="${PACK_VER:-$(jq -r '.metadata.version // empty' "$PACK" 2>/dev/null || true)}"
+  mat_missing=0
+  while IFS=$'\t' read -r iid itype; do
+    [ -n "$iid" ] || continue
+    while IFS=$'\t' read -r svc ver; do
+      [ -n "$svc" ] || continue
+      [ "$ver" = "$PACK_VER" ] || continue
+      p="$(repo_path_of "$svc" 2>/dev/null || true)"
+      [ -n "$p" ] || continue
+      if [ "$itype" = "skill" ]; then
+        [ -f "$p/.agents/skills/$iid/SKILL.md" ] || {
+          echo "VALIDATE: WARN: $svc missing materialized skill $iid" >&2; mat_missing=$((mat_missing+1)); }
+      else
+        [ -f "$p/docs/cognition/$iid.md" ] || {
+          echo "VALIDATE: WARN: $svc missing materialized $itype $iid" >&2; mat_missing=$((mat_missing+1)); }
+      fi
+    done <<< "$(jq -r '.services[]|"\(.name)\t\(.cognitionPack.version // "0.0.0")"' "$REG" 2>/dev/null || true)"
+  done <<< "$(jq -r '.items[]?|select(.status=="active" and (.type=="skill" or .type=="lesson" or .type=="context"))|"\(.id)\t\(.type)"' "$PACK")"
+  if [ "$mat_missing" -gt 0 ] && [ "$STRICT" = 1 ]; then
+    fail_msg "strict: active skill/lesson/context items are not materialized in every service"
+  fi
+fi
+
 # 3. execution reports
 REPORTS="$(find execution -path '*/reports/*.json' -type f 2>/dev/null || true)"
 for f in $REPORTS; do
@@ -211,7 +236,10 @@ fi
 # 3c. ledger + tip anchor: catches edits to the newest report and ledger drift.
 if [ -n "$REPORTS" ] && [ -f scripts/chain-ledger.sh ]; then
   crc=0
-  bash scripts/chain-ledger.sh . --check >/dev/null 2>&1 || crc=$?
+  arch=""
+  ls execution/*/archive/reports-*.jsonl.gz >/dev/null 2>&1 && arch="--include-archive"
+  # shellcheck disable=SC2086
+  bash scripts/chain-ledger.sh . --check $arch >/dev/null 2>&1 || crc=$?
   if [ "$crc" -eq 1 ]; then
     fail_msg "chain ledger/tip does not match reports (run scripts/chain-ledger.sh . --write after analyze)"
   elif [ "$crc" -eq 2 ]; then

@@ -184,11 +184,11 @@ cp "$ROOT/scripts/autopilot-gate.sh" "$ROOT/scripts/scan-findings.sh" "$ROOT/scr
    "$ROOT/scripts/api-contract.sh" "$ROOT/scripts/api-contract.py" \
    "$ROOT/scripts/acceptance.sh" "$ROOT/scripts/acceptance.py" \
    "$ROOT/scripts/bug.sh" "$ROOT/scripts/bug.py" "$ROOT/scripts/bug-commit.sh" \
-   "$ROOT/scripts/ci-verify.sh" "$TARGET/scripts/" 2>/dev/null || true
+   "$ROOT/scripts/prune-local-reports.sh" "$ROOT/scripts/ci-verify.sh" "$TARGET/scripts/" 2>/dev/null || true
 chmod +x "$TARGET/scripts/autopilot-gate.sh" "$TARGET/scripts/scan-findings.sh" "$TARGET/scripts/check-endpoints.sh" \
   "$TARGET/scripts/agent-run.sh" "$TARGET/scripts/review-record.sh" "$TARGET/scripts/api-contract.sh" \
   "$TARGET/scripts/acceptance.sh" "$TARGET/scripts/bug.sh" "$TARGET/scripts/bug-commit.sh" \
-  "$TARGET/scripts/ci-verify.sh" 2>/dev/null || true
+  "$TARGET/scripts/prune-local-reports.sh" "$TARGET/scripts/ci-verify.sh" 2>/dev/null || true
 
 # Deterministic guardrails: ship the universal hooks with the repo and enable
 # them for every future commit/push (core.hooksPath is local config — a fresh
@@ -235,4 +235,10 @@ jq --arg name "$SERVICE_NAME" --arg type "$TYPE" --arg repo "$TARGET_ABS" --arg 
     cognitionPack: {name: $pack, version: "0.0.0"},
     requirements: [], updatedAt: (now | todate)
   }]' "$REG" > "$REG.tmp" && mv "$REG.tmp" "$REG"
+
+# TODO-22: if the control plane has a pack, adopt it now instead of waiting for a
+# second manual sync. No pack -> keep 0.0.0 (never synced).
+if [ -f "$MGMT_ABS/knowledge/pack.json" ]; then
+  bash "$ROOT/scripts/sync-cognition.sh" "$MGMT_ABS" "$TARGET" >/dev/null 2>&1 || true
+fi
 echo "Collected $SERVICE_NAME ($TYPE) -> $TARGET_ABS ($REPO_NAME) ; registered in $REG"

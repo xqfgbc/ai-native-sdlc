@@ -30,6 +30,10 @@
 | TODO-26 | QA-lite 验收证据合同 | 2026-11-30 | `selftest: 208 passed`；见条目 |
 | TODO-27 | Bug 生命周期与复测证据 | 2026-11-30 | `selftest: 215 passed`；见条目 |
 | TODO-06 | 提交范围限制（bug-commit） | 2026-11-30 | `selftest: 217 passed`；见条目 |
+| TODO-20 | S1 → S2 提升脚手架 | 2026-12-01 | `selftest: 230 passed`；见条目 |
+| TODO-21 | skill/lesson/context 物化与分发 | 2026-12-01 | `selftest: 230 passed`；见条目 |
+| TODO-22 | 新服务初始认知 | 2026-12-01 | `selftest: 230 passed`；见条目 |
+| TODO-23 | 报告冷热分层与归档 | 2026-12-01 | `selftest: 230 passed`；见条目 |
 
 ## 条目
 
@@ -337,3 +341,37 @@
 - 验证：
   - `bash scripts/selftest.sh` → `selftest: 217 passed, 0 failed`（新增 2 条 scoped commit 用例）。
   - 用例：声明的 bug 目录/修复路径可提交；无关 staged 文件被拒。
+
+### [x] TODO-20（P2）S1 → S2 提升脚手架
+
+- 完成：2026-12-01
+- `scripts/promote-local-cognition.sh <mgmt> <index|key>` 从 `local-cognition-report.sh --json` 的
+  `promotionCandidates` 生成 `scope=project`、`status=proposed` 草稿；`statement` 留空，provenance 附
+  service/item/evidence；不改 pack、不自动签核。
+- 验证：candidate→草稿；pack 版本不变；无 active 条目。
+
+### [x] TODO-21（P2）skill/lesson/context 物化与分发
+
+- 完成：2026-12-01
+- `sync-cognition.sh` 将 active `skill` 写成 `.agents/skills/<id>/SKILL.md` + `.claude` 副本；
+  `lesson/context` 写成 `docs/cognition/<id>.md`；索引写 `docs/cognition/README.md`；退役时删除旧资产。
+- `validate-project.sh` 对“已 adopt 当前 pack”的服务校验物化资产存在（strict 失败）。
+- 验证：签核/下发后可见并可被 `validate-skills` 加载；退役后清理；selftest 覆盖。
+
+### [x] TODO-22（P2）新服务初始认知
+
+- 完成：2026-12-01
+- `new-service-repo.sh` 在控制平面存在 `knowledge/pack.json` 时调用 `sync-cognition.sh`，
+  新服务直接 pin 当前版本并复制 `.sdlc/cognition-pack.json`；无 pack 保持 0.0.0。
+- 验证：新服务 pin 当前版本；registry/服务/本地文件一致；无 pack 不扩散。
+
+### [x] TODO-23（P3）报告冷热分层与归档
+
+- 完成：2026-12-01
+- `scripts/archive-reports.sh`：按 `retention.json`（30/30/40/70）把热报告打成
+  `execution/<service>/archive/reports-YYYY-MM.jsonl.gz` + manifest，写
+  `knowledge/sources/<service>.jsonl` 保留候选标题，删除热报告；超过 70 天清除 bundle，ledger 永久。
+- `chain-ledger.sh` / `verify-report-chain.sh` 支持 `--include-archive`（解包后按原始字节验证）；
+  `analyze-reports.sh` 的 repeat 计数合并源索引；`prune-local-reports.sh` 只删 `lastUploadedSha` 之前的本地报告。
+- 验证：29/30 天边界、bundle/manifest/source index、归档后链/ledger 通过、repeat 标题保留、
+  本地裁剪不删已上传头。selftest 230 项。

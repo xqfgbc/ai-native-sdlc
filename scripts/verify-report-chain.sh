@@ -8,10 +8,11 @@
 #
 # Usage: verify-report-chain.sh [<management-repo>] [--json]
 set -euo pipefail
-MGMT="."; JSON=0
+MGMT="."; JSON=0; INCLUDE_ARCHIVE=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --json) JSON=1; shift ;;
+    --include-archive) INCLUDE_ARCHIVE=1; shift ;;
     -*) echo "verify-report-chain: unknown option $1" >&2; exit 1 ;;
     *) MGMT="$1"; shift ;;
   esac
@@ -19,6 +20,23 @@ done
 cd "$MGMT"
 files=()
 while IFS= read -r f; do files+=("$f"); done < <(find execution -path '*/reports/*.json' -type f 2>/dev/null | sort || true)
+ARCHIVE_TMP=""
+if [ "$INCLUDE_ARCHIVE" = "1" ]; then
+  ARCHIVE_TMP="$(mktemp -d)"
+  trap 'rm -rf "$ARCHIVE_TMP"' EXIT
+  while IFS= read -r bundle; do
+    [ -f "$bundle" ] || continue
+    svc="$(basename "$(dirname "$(dirname "$bundle")")")"
+    mkdir -p "$ARCHIVE_TMP/$svc"
+    gzip -dc "$bundle" 2>/dev/null | while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      to="$(printf '%s' "$line" | jq -r '.toSha // empty' 2>/dev/null || true)"
+      [ -n "$to" ] || continue
+      printf '%s' "$line" | jq -j '.content' > "$ARCHIVE_TMP/$svc/$to.json"
+    done
+  done < <(find execution -path '*/archive/reports-*.jsonl.gz' -type f 2>/dev/null | sort)
+  while IFS= read -r f; do files+=("$f"); done < <(find "$ARCHIVE_TMP" -name '*.json' -type f 2>/dev/null | sort)
+fi
 if [ "${#files[@]}" -eq 0 ]; then
   echo "verify-report-chain: no reports" >&2
   [ "$JSON" = 1 ] && printf '%s\n' '{"ok":true,"services":[],"errors":0}'

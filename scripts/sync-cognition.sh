@@ -12,6 +12,11 @@ PACK="$MGMT_ABS/knowledge/pack.json"
 [ -f "$SVC/service.json" ] || { echo "ERROR: $SVC is not a service repo (no service.json)" >&2; exit 1; }
 
 mkdir -p "$SVC/.sdlc"
+OLD_PACK="$SVC/.sdlc/cognition-pack.json"
+OLD_MATERIALIZED=""
+if [ -f "$OLD_PACK" ]; then
+  OLD_MATERIALIZED="$(jq -r '.items[]?|select(.status=="active" and (.type=="skill" or .type=="lesson" or .type=="context"))|.id' "$OLD_PACK" 2>/dev/null || true)"
+fi
 cp "$PACK" "$SVC/.sdlc/cognition-pack.json"
 VER="$(jq -r '.metadata.version' "$PACK")"
 jq --arg v "$VER" '.cognitionPack.version = $v' "$SVC/service.json" > "$SVC/service.json.tmp"
@@ -71,6 +76,71 @@ open(path, "w", encoding="utf-8").write(text)
 PY
   rm -f "$block"
 }
+# Materialize skill/lesson/context items as loadable assets (TODO-21).
+# - skill   -> .agents/skills/<id>/SKILL.md (+ .claude copy)
+# - lesson  -> docs/cognition/<id>.md
+# - context -> docs/cognition/<id>.md
+NEW_MATERIALIZED="$SVC/.sdlc/cognition-pack.json"
+mkdir -p "$SVC/.agents/skills" "$SVC/.claude/skills" "$SVC/docs/cognition"
+while IFS= read -r item; do
+  [ -n "$item" ] || continue
+  iid="$(printf '%s' "$item" | jq -r '.id')"
+  itype="$(printf '%s' "$item" | jq -r '.type')"
+  title="$(printf '%s' "$item" | jq -r '.title // .id')"
+  stmt="$(printf '%s' "$item" | jq -r '.statement // .title // ""')"
+  if [ "$itype" = "skill" ]; then
+    mkdir -p "$SVC/.agents/skills/$iid" "$SVC/.claude/skills/$iid"
+    {
+      printf '%s
+' '---'
+      printf 'name: %s
+' "$iid"
+      printf 'description: %s
+' "$(printf '%s' "$title" | tr '
+' ' ')"
+      printf '%s
+
+' '---'
+      printf '# %s
+
+%s
+
+' "$title" "$stmt"
+      printf '> Materialized from cognition pack v%s (item %s). Do not edit by hand.
+' "$VER" "$iid"
+    } > "$SVC/.agents/skills/$iid/SKILL.md"
+    cp "$SVC/.agents/skills/$iid/SKILL.md" "$SVC/.claude/skills/$iid/SKILL.md"
+  else
+    {
+      printf '# %s
+
+%s
+
+' "$title" "$stmt"
+      printf '> Materialized from cognition pack v%s (item %s). Do not edit by hand.
+' "$VER" "$iid"
+    } > "$SVC/docs/cognition/$iid.md"
+  fi
+done <<< "$(jq -c '.items[]?|select(.status=="active" and (.type=="skill" or .type=="lesson" or .type=="context"))' "$NEW_MATERIALIZED")"
+
+# Remove assets for items that are no longer active in the new pack.
+if [ -n "$OLD_MATERIALIZED" ]; then
+  while IFS= read -r oldid; do
+    [ -n "$oldid" ] || continue
+    if ! jq -e --arg id "$oldid" '.items[]?|select(.id==$id and .status=="active")' "$NEW_MATERIALIZED" >/dev/null 2>&1; then
+      rm -rf "$SVC/.agents/skills/$oldid" "$SVC/.claude/skills/$oldid" "$SVC/docs/cognition/$oldid.md"
+    fi
+  done <<< "$OLD_MATERIALIZED"
+fi
+
+# Human/agent index for lesson/context assets.
+{
+  printf '# Materialized cognition
+
+'
+  jq -r '.items[]?|select(.status=="active" and (.type=="lesson" or .type=="context"))|"- [\(.title // .id)](\(.id).md) — \(.type)"' "$NEW_MATERIALIZED"
+} > "$SVC/docs/cognition/README.md"
+
 render_block "$SVC/CLAUDE.md"
 render_block "$SVC/AGENTS.md"
 cp "$SVC/.sdlc/cognition-pack.json" "$SVC/.sdlc/cognition.md" 2>/dev/null || true

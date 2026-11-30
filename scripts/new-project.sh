@@ -68,7 +68,9 @@ cp "$ROOT/scripts/analyze-reports.sh" "$ROOT/scripts/validate-project.sh" \
    "$ROOT/scripts/gate-queue.sh" "$ROOT/scripts/sync-project-gates.sh" \
    "$ROOT/scripts/local-cognition-report.sh" "$ROOT/scripts/retire-cognition.sh" \
    "$ROOT/scripts/verify-report-chain.sh" "$ROOT/scripts/chain-ledger.sh" \
-   "$ROOT/scripts/adopt-cognition.sh" "$ROOT/scripts/validate-schema.py" "$TARGET/scripts/"
+   "$ROOT/scripts/adopt-cognition.sh" "$ROOT/scripts/promote-local-cognition.sh" \
+   "$ROOT/scripts/archive-reports.sh" "$ROOT/scripts/archive-reports.py" \
+   "$ROOT/scripts/prune-local-reports.sh" "$ROOT/scripts/validate-schema.py" "$TARGET/scripts/"
 chmod +x "$TARGET"/scripts/*.sh
 
 # Control-plane AI skills (canonical source: framework .agents/skills).

@@ -10,12 +10,13 @@
 #
 # Usage: chain-ledger.sh [<management-repo>] [--check|--write] [--json]
 set -euo pipefail
-MGMT="."; MODE="check"; JSON=0
+MGMT="."; MODE="check"; JSON=0; INCLUDE_ARCHIVE=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --check) MODE="check"; shift ;;
     --write) MODE="write"; shift ;;
     --json) JSON=1; shift ;;
+    --include-archive) INCLUDE_ARCHIVE=1; shift ;;
     -*) echo "chain-ledger: unknown option $1" >&2; exit 1 ;;
     *) MGMT="$1"; shift ;;
   esac
@@ -23,6 +24,23 @@ done
 cd "$MGMT"
 files=()
 while IFS= read -r f; do files+=("$f"); done < <(find execution -path '*/reports/*.json' -type f 2>/dev/null | sort || true)
+ARCHIVE_TMP=""
+if [ "$INCLUDE_ARCHIVE" = "1" ]; then
+  ARCHIVE_TMP="$(mktemp -d)"
+  trap 'rm -rf "$ARCHIVE_TMP"' EXIT
+  while IFS= read -r bundle; do
+    [ -f "$bundle" ] || continue
+    svc="$(basename "$(dirname "$(dirname "$bundle")")")"
+    mkdir -p "$ARCHIVE_TMP/$svc"
+    gzip -dc "$bundle" 2>/dev/null | while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      to="$(printf '%s' "$line" | jq -r '.toSha // empty' 2>/dev/null || true)"
+      [ -n "$to" ] || continue
+      printf '%s' "$line" | jq -j '.content' > "$ARCHIVE_TMP/$svc/$to.json"
+    done
+  done < <(find execution -path '*/archive/reports-*.jsonl.gz' -type f 2>/dev/null | sort)
+  while IFS= read -r f; do files+=("$f"); done < <(find "$ARCHIVE_TMP" -name '*.json' -type f 2>/dev/null | sort)
+fi
 hash_of() { printf '%s' "$(cat "$1")" | (command -v sha256sum >/dev/null && sha256sum || shasum -a 256) | awk '{print $1}'; }
 
 # Order reports by the fromSha -> toSha chain, not by timestamp: collect can emit
@@ -75,6 +93,15 @@ SERVICES=""
 [ "${#files[@]}" -gt 0 ] && SERVICES="$(jq -s -r '[.[].metadata.service]|unique[]' ${files[@]+"${files[@]}"})"
 JSON_SERVICES="[]"; rc=0
 for svc in $SERVICES; do
+  # After a cold-layer purge there are no report files left; the permanent
+  # ledger is the only remaining evidence. Treat it as authoritative for that
+  # service instead of silently rebuilding an empty ledger.
+  if [ "$INCLUDE_ARCHIVE" = "1" ] \
+     && [ -z "$(find execution -path "*/$svc/reports/*.json" -type f 2>/dev/null | head -1)" ] \
+     && [ -z "$(find execution/$svc/archive -name 'reports-*.jsonl.gz' 2>/dev/null | head -1)" ] \
+     && [ -f "execution/$svc/chain.jsonl" ]; then
+    continue
+  fi
   order="$(order_service_reports "$svc")"
   [ -n "$order" ] || continue
   tmp="$(mktemp)"
