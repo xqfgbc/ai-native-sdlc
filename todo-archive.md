@@ -29,6 +29,7 @@
 | TODO-25 | API 契约产物与 SHA 审批 | 2026-11-30 | `selftest: 203 passed`；见条目 |
 | TODO-26 | QA-lite 验收证据合同 | 2026-11-30 | `selftest: 208 passed`；见条目 |
 | TODO-27 | Bug 生命周期与复测证据 | 2026-11-30 | `selftest: 215 passed`；见条目 |
+| TODO-06 | 提交范围限制（bug-commit） | 2026-11-30 | `selftest: 217 passed`；见条目 |
 
 ## 条目
 
@@ -324,3 +325,15 @@
   - `bash scripts/selftest.sh` → `selftest: 215 passed, 0 failed`（新增 7 条 bug 用例）。
   - `./scripts/validate-skills.sh` → OK（30 skills / 8 agents）。
   - 用例：无红测不能 fix；无复测不能 close；复测失败生成后续 bug；通过路径到 fixed/closed。
+
+### [x] TODO-06（P3）提交范围限制（bug-commit 对等物）
+
+- 完成：2026-11-30
+- 改动：
+  - `scripts/bug.py commit` + `scripts/bug-commit.sh <BUG-ID> [--paths ...]`：
+    只 stage/提交 `sdlc/bugs/<ID>/**`、`sdlc/bugs/index.*` 和显式声明的修复路径；
+    任一 staged 文件越界即拒绝；消息必须含 `#<BUG-ID>`。
+  - 生成器/`sync-guardrails` 下发；bug-workflow 技能/服务 AGENTS/CLAUDE 更新。
+- 验证：
+  - `bash scripts/selftest.sh` → `selftest: 217 passed, 0 failed`（新增 2 条 scoped commit 用例）。
+  - 用例：声明的 bug 目录/修复路径可提交；无关 staged 文件被拒。

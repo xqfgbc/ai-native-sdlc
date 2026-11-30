@@ -39,5 +39,11 @@ bash scripts/bug.sh retest --id BUG-123 --command "./gradlew test --tests '*Your
 - `scripts/bug.sh validate` runs in pre-push/CI and rejects:
   `ready_for_test` without red evidence, or `closed` without a passed retest
   (or a follow-up).
-- Path-scoped bug commits (`bug-commit`) are tracked as TODO-06; until then,
-  keep each commit to the bug's files manually.
+- Commit the fix + evidence with the scoped helper:
+
+  ```bash
+  bash scripts/bug-commit.sh BUG-123 --paths "src/main/**,src/test/**"
+  ```
+
+  It refuses staged files outside `sdlc/bugs/<ID>/**` and the declared fix
+  paths, and the message must contain `#BUG-123`.

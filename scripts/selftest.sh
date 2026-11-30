@@ -967,6 +967,28 @@ fi
   && ok "bug pass path reaches fixed/closed" || bad "bug pass path"
 rm -rf "$SVC/sdlc/bugs"
 
+# 6f-quinquies. Scoped bug commit only includes the bug dir and declared paths.
+BC="$WORK/bug-commit-repo"
+mkdir -p "$BC/scripts" "$BC/src/main"
+cp "$ROOT/scripts/bug.py" "$ROOT/scripts/bug-commit.sh" "$BC/scripts/"
+( cd "$BC" && git init -q && git config user.email t@e && git config user.name t \
+  && echo init > README.md && git add -A && git commit -qm init \
+  && python3 scripts/bug.py create --id BUG-COMMIT --title "scoped" >/dev/null \
+  && python3 scripts/bug.py start --id BUG-COMMIT >/dev/null \
+  && python3 scripts/bug.py red --id BUG-COMMIT --command 'bash -c "echo AssertionError: x; exit 1"' >/dev/null \
+  && python3 scripts/bug.py fix --id BUG-COMMIT >/dev/null )
+printf 'fix\n' > "$BC/src/main/fix.txt"
+( cd "$BC" && bash scripts/bug-commit.sh BUG-COMMIT --paths "src/main/**" >/dev/null ) \
+  && git -C "$BC" log -1 --format=%s | grep -q '#BUG-COMMIT' \
+  && ok "bug-commit commits the bug + declared paths" || bad "bug-commit scoped"
+printf 'outside\n' > "$BC/other.txt"
+( cd "$BC" && git add other.txt )
+if ( cd "$BC" && bash scripts/bug-commit.sh BUG-COMMIT --paths "src/main/**" >/dev/null 2>&1 ); then
+  bad "bug-commit rejects an unrelated staged file"
+else
+  ok "bug-commit rejects an unrelated staged file"
+fi
+
 # 6g. CI authoritative gate + published evidence.
 [ -f "$SVC/scripts/ci-verify.sh" ] && ok "service repo ships ci-verify" || bad "ci-verify shipped"
 # Checkpoint prior test artifacts so the CI run starts from a clean baseline.

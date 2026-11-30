@@ -24,14 +24,15 @@
 | git push | `api-contract verify` | `.githooks/pre-push` | API 变更缺有效 OpenAPI 3.1 契约/当前审批即阻断 | `SDL_API_CONTRACT_MODE=shadow`（仅试运行） |
 | git push | `acceptance check` | `.githooks/pre-push` | 高风险变更缺 AC/结果/证据即阻断 | `SDL_ACCEPTANCE_MODE=shadow`（仅试运行） |
 | git push | `bug validate` | `.githooks/pre-push` | `ready_for_test` 无红测 / `closed` 无复测或后续 bug 即阻断 | 无（证据文件可审计） |
+| git commit | `bug-commit` | `scripts/bug-commit.sh` | 只允许 bug 目录/索引 + 声明修复路径 | 无 |
 | 会话结束 | Stop | `hooks/session-log-guard.sh` | 有实质提交但未写 `sdlc/session-log/` | 显式写日志后放行 |
-| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（215 项）、技能/agent 配置评测 | 无（远端权威） |
+| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（217 项）、技能/agent 配置评测 | 无（远端权威） |
 
 `pre-push` 的"本仓验证"按仓类型分派：
 
 - 服务仓：`scripts/app-verify.sh build` + `test` + `lint`（不含需要 Docker 的 itest）
 - 控制平面仓：`scripts/validate-project.sh .`（创建 `loop/04-build/gates/strict` 后使用 `--strict`）
-- 框架仓：`scripts/selftest.sh`（215 项）
+- 框架仓：`scripts/selftest.sh`（217 项）
 
 安装方式：`core.hooksPath` 是**本地配置**；生成器会写入并在 bootstrap 后启用，新 clone 靠 SessionStart 或 `AGENTS.md` 第 0 步恢复。
 
@@ -78,7 +79,7 @@
 | 新增 lint 才算失败 | 有基线 diff | ✅ `agent-run item` 只对新增 lint 失败 | 已对齐 |
 | final 报告与 digest | `report.json` + digest | ✅ `.sdlc/run/<task>/report.json` + changed digest | 已对齐 |
 | 审查 PASS 绑定结果 | 绑定最新结果 SHA | ✅ `review-record` 绑定 agent-run digest；四组检查/5 次 FAIL 上限 | 已对齐 |
-| 提交范围限制 | `bug-commit` | ❌ | TODO-06 |
+| 提交范围限制 | `bug-commit` | ✅ `bug-commit` 只提交 bug 目录 + 声明路径 | 已对齐 |
 | agent 不 push | 流程强制 + 询问人类 | ⚠️ 仅 `AGENTS.md` 文字约定 | TODO-08 |
 | CI 权威镜像 | 仓内无 CI（靠本地协议） | ✅ 框架仓 + 生成服务 `verify.yml` + 控制平面 `validate.yml` | 已对齐 |
 | 任务执行协议 | start/item/final + report | ✅ `agent-run start/red/item/final/verify` | 已对齐 |
@@ -150,7 +151,6 @@
 
 | TODO | 状态 | 前置条件 / 依赖 | 备注 |
 |---|---|---|---|
-| 06 bug-commit 范围 | ⚠️ 有条件（P3） | 与 01 的清单机制保持一致 | 实现本身简单 |
 | 08 push 审批技术化 | ⛔ 暂不具备（P3） | 需先调研各 agent 运行时的可识别信号；禁止启发式 | 调研完成前保持文档约定 |
 | 20 S1→S2 提升脚手架 | ⚠️ 有条件（P2） | 需定草稿文本策略（正文仍人写） | 不自动签核 |
 | 21 skill/lesson/context 物化 | ⚠️ 有条件（P2） | 需定物化格式与下发位置 | 目前只有 constraint 可执行 |
@@ -160,10 +160,10 @@
 **全局前置条件**（每条都适用）：
 
 1. 按 §4 要求先走 `loop/01-intent → 02-spec → 03-plan`，plan 写明改动文件与验证命令；
-2. 新增门禁必须带 selftest 用例（当前基线 215 项，改完同步 §1 计数）；
+2. 新增门禁必须带 selftest 用例（当前基线 217 项，改完同步 §1 计数）；
 3. 完成后按文件头的归档规则移入 `todo-archive.md`。
 
-**建议顺序**：06 → 20 → 21 → 22 → 23；
+**建议顺序**：20 → 21 → 22 → 23；
 08 等外部条件满足再启动。04/05 是"执行证据链"的关键，优先于新功能。
 
 
@@ -189,13 +189,6 @@
 **不引入（v1 不做）**：Epic/HTML/QA 四阶段全套、Epic CLI、模型档位路由、Solution/API 完整审批链（API 审批放 P1）。
 **边界**：先在 business 服务仓试点（Java），确认后再模板化；控制平面已有 gate queue，不重复造。
 **推进方式**：shadow（只记录不拦）→ 高风险路径拦截 → 全量服务变更拦截；每步保留 selftest 负例。
-
-### [ ] TODO-06（P3）提交范围限制（bug-commit 对等物）
-
-- 现状：一次提交可混入多个关注点。
-- 建议：`scripts/bug-commit.sh <bug-dir>` 只允许提交该 bug 相关路径 + 工具重建的索引，并在提交信息里带 `#<BUG-ID>`。
-- 验收：范围外文件被拒；消息格式由 `commit-msg` 校验；selftest 覆盖。
-
 
 ### [ ] TODO-08（P3）push 审批技术化
 
@@ -295,6 +288,8 @@ git checkout main && git push gate-test main                 # 应被拦
 
 ## 7. 变更记录
 
+- 2026-11-30：完成并归档 TODO-06（bug-commit 范围）：`bug-commit.sh` 只提交 bug 目录/索引 +
+  声明修复路径，拒绝越界 staged 文件；selftest 217 项。
 - 2026-11-30：完成并归档 TODO-27（Bug 生命周期）：`bug.sh` 状态机 + 红测/复测/后续 bug，
   `bug.json` 审计证据；pre-push/CI 校验；selftest 215 项。
 - 2026-11-30：完成并归档 TODO-26（QA-lite）：`acceptance add/check` 记录 AC/用例/实际结果/证据，

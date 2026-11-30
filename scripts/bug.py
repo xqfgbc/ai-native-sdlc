@@ -17,6 +17,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import hashlib
 import json
 import os
@@ -184,6 +185,34 @@ def cmd_close(repo: Path, args) -> int:
     return 0
 
 
+def cmd_commit(repo: Path, args) -> int:
+    bug = load(repo, args.id)
+    allowed = [f"sdlc/bugs/{args.id}/**", "sdlc/bugs/index.*"]
+    allowed.extend(g.strip() for g in (args.paths or "").split(",") if g.strip())
+    # Stage the bug's own directory and any explicitly declared paths.
+    subprocess.run(["git", "add", "-A", "--", f"sdlc/bugs/{args.id}"], cwd=repo, check=True)
+    if args.paths:
+        for pattern in allowed[2:]:
+            subprocess.run(["git", "add", "-A", "--", f":(glob){pattern}"], cwd=repo, check=False)
+    staged = subprocess.run(["git", "diff", "--cached", "--name-only"], cwd=repo,
+                            capture_output=True, text=True).stdout.splitlines()
+    outside = [f for f in staged if not any(fnmatch.fnmatch(f, g) for g in allowed)]
+    if outside:
+        raise SystemExit("bug-commit: staged files outside the bug scope: " + ", ".join(outside))
+    if not staged:
+        raise SystemExit("bug-commit: nothing staged for the bug")
+    message = args.message or f"[AI-Agent] #{args.id} fix: {bug.get('title', args.id)}"
+    if f"#{args.id}" not in message:
+        raise SystemExit("bug-commit: message must contain #" + args.id)
+    p = subprocess.run(["git", "commit", "-m", message], cwd=repo, capture_output=True, text=True)
+    if p.returncode != 0:
+        raise SystemExit("bug-commit: git commit failed: " + (p.stderr or p.stdout))
+    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
+    emit({"ok": True, "id": args.id, "commit": sha, "files": staged, "message": message},
+         args.json, f"bug-commit: {args.id} committed {sha[:12]}")
+    return 0
+
+
 def cmd_list(repo: Path, args) -> int:
     base = repo / "sdlc" / "bugs"
     bugs = []
@@ -252,6 +281,9 @@ def main() -> int:
     p.add_argument("--command", required=True)
     p = sub.add_parser("close"); common(p)
     p.add_argument("--reason", required=True)
+    p = sub.add_parser("commit"); common(p)
+    p.add_argument("--paths", help="extra comma-separated globs for the fix")
+    p.add_argument("--message")
     p = sub.add_parser("list"); p.add_argument("--json", action="store_true")
     p = sub.add_parser("show"); common(p)
     p = sub.add_parser("validate"); p.add_argument("--json", action="store_true")
@@ -261,7 +293,7 @@ def main() -> int:
     os.chdir(repo)
     return {
         "create": cmd_create, "start": cmd_start, "red": cmd_red, "fix": cmd_fix,
-        "retest": cmd_retest, "close": cmd_close, "list": cmd_list,
+        "retest": cmd_retest, "close": cmd_close, "commit": cmd_commit, "list": cmd_list,
         "show": cmd_show, "validate": cmd_validate,
     }[args.cmd](repo, args)
 

@@ -130,6 +130,7 @@ bash scripts/bug.sh close --id BUG-123 --reason "..."
 
 `fix` 前必须有红测；`close` 前必须有通过的复测。提交信息用 `#BUG-123`；
 `bug.json` 是审计证据；pre-push/CI 会运行 `bug.sh validate`。
+提交用 `scripts/bug-commit.sh BUG-123 --paths "src/main/**,src/test/**"`，只允许该 bug 目录/索引和声明的修复路径。
 
 ## 3. 采集与上传
 - commit 触发 `.sdlc/collect.sh`：增量采集（上次 sha → HEAD）→ `sync/reports/<toSha>.json` → 上传管理仓。

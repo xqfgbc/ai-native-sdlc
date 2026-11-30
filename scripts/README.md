@@ -63,6 +63,7 @@
 | `api-contract.sh validate/approve/verify` | OpenAPI 3.1 契约校验与人工审批 SHA 绑定（`sdlc/api-contract/`） |
 | `acceptance.sh add/check` | 高风险变更的 AC→结果→证据最小合同（`sdlc/evidence/<task>/acceptance.json`） |
 | `bug.sh create/start/red/fix/retest/close/list/validate` | 文件化 bug 状态机与红测/复测证据（`sdlc/bugs/<id>/bug.json`） |
+| `bug-commit.sh <BUG-ID> [--paths ...]` | 只提交该 bug 目录/索引 + 声明的修复路径 |
 | `local-cognition.sh add/list/show/deprecate` | S1 服务本地规则（正文不出仓） |
 | `sync-agent-adapters.sh` | `.agents/skills` → `.claude/skills` 同步 |
 
