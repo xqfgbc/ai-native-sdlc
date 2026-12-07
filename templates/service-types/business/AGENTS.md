@@ -176,6 +176,20 @@ bash scripts/sdlc verify all
 
 `scripts/` 下的单脚本保留为内部实现与兼容入口；不要在新文档里继续扩散脚本名。
 
+## 2m. 统一认知与 HANDOFF
+
+- 只有一种 CognitionEntry：`scope=service|project` + `type=constraint|skill|lesson|context|decision`
+  + `status=proposed|active|retired` + owner/TTL。
+- S1 = service scope；S2 = project scope；MEMORY.md 是 active lesson/context 的渲染视图，不是第二套存储。
+- `HANDOFF.md` 是任务状态，可自动覆盖；不评审、不下发、不进 pack。
+
+```bash
+bash scripts/sdlc cognition add --scope service --type lesson --statement "..." --owner <you>
+bash scripts/sdlc cognition list --scope service --json
+bash scripts/sdlc handoff write --task <task> --done "..." --next "..." --blocked "..." --evidence "..."
+bash scripts/sdlc handoff read --task <task> --json
+```
+
 ## 3. 采集与上传
 - commit 触发 `.sdlc/collect.sh`：增量采集（上次 sha → HEAD）→ `sync/reports/<toSha>.json` → 上传管理仓。
 - **facts 确定性提取**，AI 只产出候选认知；`review.status` 由确定性规则判定。

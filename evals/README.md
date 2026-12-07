@@ -29,7 +29,7 @@ allowed_tools:
   - Bash(bash scripts/*)
 verify:
   - cmd: bash scripts/selftest.sh
-    expect: "261 passed"
+    expect: "268 passed"
   - cmd: ./scripts/validate-skills.sh
     expect: "validate-skills: OK"
 ---

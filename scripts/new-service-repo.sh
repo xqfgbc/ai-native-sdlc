@@ -187,12 +187,15 @@ cp "$ROOT/scripts/autopilot-gate.sh" "$ROOT/scripts/scan-findings.sh" "$ROOT/scr
    "$ROOT/scripts/prune-local-reports.sh" "$ROOT/scripts/push-approval.sh" "$ROOT/scripts/push-approval.py" \
    "$ROOT/scripts/context-audit.sh" "$ROOT/scripts/context-audit.py" \
    "$ROOT/scripts/sdlc" "$ROOT/scripts/sdlc.py" \
+   "$ROOT/scripts/cognition-entry.sh" "$ROOT/scripts/cognition-entry.py" \
+   "$ROOT/scripts/handoff.sh" "$ROOT/scripts/handoff.py" \
    "$ROOT/scripts/ci-verify.sh" "$TARGET/scripts/" 2>/dev/null || true
 chmod +x "$TARGET/scripts/autopilot-gate.sh" "$TARGET/scripts/scan-findings.sh" "$TARGET/scripts/check-endpoints.sh" \
   "$TARGET/scripts/agent-run.sh" "$TARGET/scripts/review-record.sh" "$TARGET/scripts/api-contract.sh" \
   "$TARGET/scripts/acceptance.sh" "$TARGET/scripts/bug.sh" "$TARGET/scripts/bug-commit.sh" \
   "$TARGET/scripts/prune-local-reports.sh" "$TARGET/scripts/push-approval.sh" \
-  "$TARGET/scripts/context-audit.sh" "$TARGET/scripts/sdlc" "$TARGET/scripts/ci-verify.sh" 2>/dev/null || true
+  "$TARGET/scripts/context-audit.sh" "$TARGET/scripts/sdlc" "$TARGET/scripts/cognition-entry.sh" \
+  "$TARGET/scripts/handoff.sh" "$TARGET/scripts/ci-verify.sh" 2>/dev/null || true
 
 # Deterministic guardrails: ship the universal hooks with the repo and enable
 # them for every future commit/push (core.hooksPath is local config — a fresh

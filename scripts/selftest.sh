@@ -217,6 +217,22 @@ fi
 cp "$WORK/ctx-registry.json" "$CTX/sdlc/context-registry.json"
 ( cd "$WORK/demo-control-plane" && bash scripts/context-audit.sh . --strict --json | jq -e '.ok==true' >/dev/null ) \
   && ok "control-plane context audit passes" || bad "control-plane context audit"
+# Unified CognitionEntry: service scope + rendered MEMORY.
+( cd "$CTX" && bash scripts/sdlc cognition add --scope service --type lesson \
+    --statement "selftest memory lesson" --owner tester --json > "$WORK/cog-service.json" )
+( cd "$CTX" && bash scripts/sdlc cognition list --scope service --json | jq -e '.[]|select(.statement=="selftest memory lesson" and .type=="lesson" and .status=="active")' >/dev/null ) \
+  && ok "sdlc cognition adds an active service entry" || bad "cognition service add"
+grep -q "selftest memory lesson" "$CTX/MEMORY.md" \
+  && ok "active lesson renders into MEMORY.md" || bad "MEMORY render"
+# HANDOFF is a plain file, not a cognition entry.
+( cd "$CTX" && bash scripts/sdlc handoff write --task selftest-handoff --done "built" --next "test" \
+    --blocked "none" --commands "make test" --evidence "report.json" >/dev/null )
+[ -f "$CTX/HANDOFF.md" ] && [ -f "$CTX/sdlc/handoff/selftest-handoff.md" ] \
+  && grep -q '## Done' "$CTX/HANDOFF.md" \
+  && ok "sdlc handoff writes the task handoff" || bad "handoff write"
+( cd "$CTX" && bash hooks/cognition-context.sh > "$WORK/handoff-hook.out" 2>&1 )
+grep -q '任务交接' "$WORK/handoff-hook.out" \
+  && ok "session start injects the handoff summary" || bad "handoff injection"
 
 # 3. commit + collect twice (hash chain + candidates + session-log)
 ( cd "$WORK/demo-order-service-management" && mkdir -p sdlc/session-log \
@@ -518,7 +534,7 @@ printf '%s' "$hook_local" | grep -q "$local_id" && ok "session hook surfaces loc
   && git commit -q -m "[AI-Agent] #N/A chore: add a local cognition probe" && bash .sdlc/collect.sh >/dev/null )
 local_sha="$(git -C "$SVC" rev-parse HEAD)"
 local_report="$(find "$WORK/demo-control-plane/execution" -name "$local_sha.json" | head -1)"
-[ -n "$local_report" ] && [ "$(jq '.spec.localCognition|length' "$local_report")" = "1" ] \
+[ -n "$local_report" ] && [ "$(jq '.spec.localCognition|length' "$local_report")" -ge 1 ] \
   && ok "collect reports local cognition evidence" || bad "local cognition report"
 if grep -q "本地探针规则" "$local_report" 2>/dev/null; then
   bad "local statement is not uploaded"
@@ -694,6 +710,8 @@ jq -e '(.contextVersion // "" | length > 0) and (.contextHash // "" | length > 0
 jq -e '.metrics.agentRunStatus=="passed" and (.metrics.durationMs >= 0) and (.metrics.gateFailures|type=="array")' \
   "$SVC/.sdlc/run/selftest-agent-run/report.json" >/dev/null 2>&1 \
   && ok "agent-run report records task metrics" || bad "agent-run metrics"
+[ -f "$SVC/sdlc/handoff/selftest-agent-run.md" ] \
+  && ok "agent-run final writes a task handoff" || bad "agent-run auto handoff"
 ( cd "$SVC" && SDL_RUN_ID=selftest-agent-run SDL_AGENT_RUN_MODE=block SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest \
   bash .githooks/pre-push >/dev/null ) \
   && ok "pre-push accepts current agent-run evidence" || bad "pre-push agent-run current"
@@ -1219,6 +1237,15 @@ jq -e --arg id "$ratchet_id" '.candidateRetire[]|select(.id==$id and .recurrence
   && ok "ratchet flags a rule whose failure recurred after activation" || bad "ratchet retire signal"
 jq -e '.missingOriginFailure|type=="array"' "$WORK/ratchet-report.json" >/dev/null \
   && ok "ratchet report lists missing originFailure" || bad "ratchet missing origin"
+# Project scope: proposal -> human verify -> active pack entry.
+( cd "$RCP" && bash scripts/sdlc cognition add --scope project --type context \
+    --statement "project memory probe" --owner tester --json > "$WORK/cog-project.json" )
+cog_id="$(jq -r '.id' "$WORK/cog-project.json")"
+jq -e '.status=="proposed" and .scope=="project"' "$RCP/knowledge/proposals/$cog_id.json" >/dev/null \
+  && ok "project cognition starts as a proposal" || bad "project cognition proposal"
+( cd "$RCP" && bash scripts/sdlc cognition verify "$cog_id" --owner tester >/dev/null )
+jq -e --arg id "$cog_id" '.items[]|select(.id==$id and .status=="active")' "$RCP/knowledge/pack.json" >/dev/null \
+  && ok "project cognition activates after human verify" || bad "project cognition active"
 
 # 7. framework skills config
 "$ROOT/scripts/validate-skills.sh" >/dev/null && ok "validate-skills passes" || bad "validate-skills"

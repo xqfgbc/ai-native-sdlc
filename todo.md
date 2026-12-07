@@ -31,14 +31,15 @@
 | 任务/分析 | Harness 记分卡 | `agent-run report` + `collect` + `harness-score.sh` | 首次通过率/耗时/门禁失败/review/acceptance/contextVersion | token/成本缺失记 unknown |
 | 失败/推送 | 棘轮 | pre-push 失败 + `ratchet.sh` | 失败→proposed 草稿；缺 originFailure/激活后复发报告 | 不自动 active |
 | Agent 操作 | `sdlc <domain> <action>` | `scripts/sdlc` | 统一入口，保留 --json/--help/退出码 | 单脚本仍可兼容 |
+| 会话开始 | MEMORY/HANDOFF | `cognition-context.sh` | active memory 摘要 + HANDOFF 摘要；不评审/不下发 | 生成文件不参与 digest |
 | 会话结束 | Stop | `hooks/session-log-guard.sh` | 有实质提交但未写 `sdlc/session-log/` | 显式写日志后放行 |
-| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（261 项）、技能/agent 配置评测 | 无（远端权威） |
+| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（268 项）、技能/agent 配置评测 | 无（远端权威） |
 
 `pre-push` 的"本仓验证"按仓类型分派：
 
 - 服务仓：`scripts/app-verify.sh build` + `test` + `lint`（不含需要 Docker 的 itest）
 - 控制平面仓：`scripts/validate-project.sh .`（创建 `loop/04-build/gates/strict` 后使用 `--strict`）
-- 框架仓：`scripts/selftest.sh`（261 项）
+- 框架仓：`scripts/selftest.sh`（268 项）
 
 安装方式：`core.hooksPath` 是**本地配置**；生成器会写入并在 bootstrap 后启用，新 clone 靠 SessionStart 或 `AGENTS.md` 第 0 步恢复。
 
@@ -158,17 +159,16 @@
 | TODO | 状态 | 前置条件 / 依赖 | 备注 |
 |---|---|---|---|
 | 29 默认沙箱 + 凭证/网络隔离 | ⏸ 暂缓（P3） | 2026-12-07：暂不在框架实现 | 保留为已知风险；不阻塞 08/35/28 |
-| 31 统一 CognitionEntry + HANDOFF | ✅ 可实施（P1） | 依赖 35 registry；兼容现有 S1/pack | 不新增 memory 类型/存储/评审 |
 | 33 上下文瘦身与目录规则 | ✅ 可实施（P1） | 依赖 35 的 registry/优先级 | 瘦身是治理后的优化 |
 | 34 Eval 任务集 + 行为 harness | ⚠️ 有条件（P2） | 需收集 20–50 个真实任务 | 固定基准，防止规则堆叠 |
 
 **全局前置条件**（每条都适用）：
 
 1. 按 §4 要求先走 `loop/01-intent → 02-spec → 03-plan`，plan 写明改动文件与验证命令；
-2. 新增门禁必须带 selftest 用例（当前基线 261 项，改完同步 §1 计数）；
+2. 新增门禁必须带 selftest 用例（当前基线 268 项，改完同步 §1 计数）；
 3. 完成后按文件头的归档规则移入 `todo-archive.md`。
 
-**建议顺序**：31 → 33 → 34；29 暂缓。
+**建议顺序**：33 → 34；29 暂缓。
 先控制影响半径（08/29），再治理上下文（35），然后用版本化上下文做度量（28）；没有 35，28 的指标无法归因。
 
 
@@ -217,7 +217,7 @@
 | 权限三档与 push 审批 | ✅ `permission-gate` + 人类签名 token；pre-push 校验 | 已对齐 |
 | 上下文无注册/优先级/版本/新鲜度 | ✅ `context-registry` + audit + snapshot；冲突仍有文档裁定 | 已对齐 v1 |
 | 工具面过宽 | ✅ `sdlc` 统一入口；单脚本保留兼容 | 已对齐 v1 |
-| 跨会话记忆/交接不标准 | 有 S1/S2/session-log，无 MEMORY/HANDOFF、自动写入 | 31 |
+| 跨会话记忆/交接 | ✅ 统一 CognitionEntry + HANDOFF.md；MEMORY 渲染；SessionStart 注入 | 已对齐 v1 |
 | 棘轮链路手工 | ✅ `ratchet capture/report`；originFailure + 复发候选退役 | 已对齐 v1 |
 | 上下文偏厚、无目录规则 | AGENTS 254 行、无 `.claude/rules/`、计数手改 | 33（P1） |
 | 评估与行为 harness 弱 | 1 个真实 eval 任务；无覆盖率/变异/flaky | 34 |
@@ -237,32 +237,6 @@
   5. 沙箱不可用时 fail closed（或显式 `SDL_SANDBOX=off` + 人类理由）。
 - 验收（恢复该 TODO 时）：默认任务在 worktree/容器内；Agent 环境看不到长期 secret；未授权出站被拦；提示注入 fixture 不触发危险工具；selftest 覆盖降级与拒绝。
 - 当前风险接受：框架只用 hooks/权限/审计降低风险，不宣称提供运行时隔离；涉及凭证/生产数据时由人类在隔离环境执行。
-
-### [ ] TODO-31（P1）统一 CognitionEntry + HANDOFF 文件
-
-- 现状：S1/S2、MEMORY、HANDOFF 是四套概念，存储/评审/下发有重复；服务仓没有标准 `MEMORY.md`/`HANDOFF.md`，
-  记忆写入靠手工，stale/conflict 无检查。
-- 目标（收敛，不新增体系）：
-  - **一个模型**：CognitionEntry = `scope(service|project)` + `type(constraint|skill|lesson|context)` + `status(proposed|active|retired)` + `owner/source/ttlDays/enforcement`。
-  - **一个纯文件**：`HANDOFF.md` 任务状态，自动写、自动覆盖，不评审、不下发、不进 pack。
-  - S1 = `scope=service`；S2 = `scope=project`；MEMORY = active `lesson/context` 渲染出的 `MEMORY.md`；evidence 仍是 session-log/report。
-- 步骤：
-  1. 扩展 `.sdlc/local-cognition.json` / `knowledge/pack.json` entry 到统一字段；**不新增 memory 类型**，偏好/决策/事实用 `lesson/context` 表达。
-  2. 新增 `sdlc cognition add|list|search|verify|retire`：
-     - `scope=service`：服务 owner 本地 active，正文不出仓；
-     - `scope=project`：proposal → `review-proposals` → signoff → pack；
-     - 同一状态机，按 scope 决定审批人，不建第二套评审。
-  3. 自动触发：Stop / `agent-run final` / pre-push failure 生成 proposed entry（project）或本地 service entry；
-     只对 project scope 强制人工签核，不自动 active。
-  4. `HANDOFF.md` + `sdlc handoff write|read`：Done / Next / Blocked / Commands / Evidence；SessionStart 只注入摘要。
-  5. `sync-cognition.sh`：constraint → block+gate，skill → `.agents/skills`，lesson/context → `docs/cognition` +
-     `MEMORY.md` managed block；退役统一清理。
-  6. context registry 增加 `cognition` / `handoff` 来源；`context-audit` 检查 owner、TTL、stale、冲突（owner + `supersedes`）。
-  7. selftest：scope 审批、HANDOFF 覆盖、MEMORY 渲染/退役、自动触发、无重复存储、无 secrets。
-- 非目标：不新增 memory 类型/存储/评审；不自动 active project 规则；不把 session-log 全量塞进 MEMORY；不把 HANDOFF 当规范。
-- 依赖：TODO-35 context registry；TODO-32 ratchet 可作为 project entry 的来源。
-- 验收：S1/S2/MEMORY/HANDOFF 只走一套 store + 一条评审/下发链路；HANDOFF 不评审；MEMORY 由 active
-  lesson/context 渲染；stale/conflict 可检出；退役后不再注入；selftest 覆盖。
 
 ### [ ] TODO-33（P1）上下文瘦身与目录级规则
 
@@ -323,6 +297,8 @@ git checkout main && git push gate-test main                 # 应被拦
 
 ## 7. 变更记录
 
+- 2026-12-07：完成并归档 TODO-31（统一 CognitionEntry + HANDOFF）：`sdlc cognition`、`sdlc handoff`、
+  MEMORY.md 渲染、SessionStart 注入、agent-run 自动 HANDOFF；selftest 268 项。
 - 2026-12-07：按“一个 CognitionEntry + 纯 HANDOFF 文件”方案重写 TODO-31，避免与 S1/S2 重复存储/评审。
 - 2026-12-07：完成并归档 TODO-30（`sdlc` CLI 收敛）：统一入口映射 task/review/accept/api/bug/context/
   report/verify/gate/cognition/push，保留单脚本兼容；selftest 261 项。

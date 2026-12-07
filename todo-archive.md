@@ -35,6 +35,7 @@
 | TODO-28 | Harness 记分卡与度量 | 2026-12-07 | `selftest: 253 passed`；见条目 |
 | TODO-32 | 棘轮自动化：失败 → 规则 → 门禁 | 2026-12-07 | `selftest: 257 passed`；见条目 |
 | TODO-30 | `sdlc` CLI 收敛 | 2026-12-07 | `selftest: 261 passed`；见条目 |
+| TODO-31 | 统一 CognitionEntry + HANDOFF 文件 | 2026-12-07 | `selftest: 268 passed`；见条目 |
 | TODO-20 | S1 → S2 提升脚手架 | 2026-12-01 | `selftest: 230 passed`；见条目 |
 | TODO-21 | skill/lesson/context 物化与分发 | 2026-12-01 | `selftest: 230 passed`；见条目 |
 | TODO-22 | 新服务初始认知 | 2026-12-01 | `selftest: 230 passed`；见条目 |
@@ -463,3 +464,21 @@
   - `./scripts/validate-skills.sh` → OK（31 skills / 8 agents）。
   - 用例：help 列出域；context audit/api validate 通过 sdlc 路由；服务仓带入口。
 - 已知限制：v1 是公平转发，不做参数校验/统一错误码映射；typed schema/MCP 后续再做。
+
+### [x] TODO-31（P1）统一 CognitionEntry + HANDOFF 文件
+
+- 完成：2026-12-07
+- 改动：
+  - `scripts/cognition-entry.py/.sh` + `sdlc cognition add/list/search/verify/retire`：
+    scope=service 走本地 active；scope=project 生成 proposed，人工 verify/promote 后入 pack。
+  - `scripts/handoff.py/.sh` + `sdlc handoff write/read/list`：`HANDOFF.md` 纯任务状态，自动覆盖，
+    不评审、不下发；`agent-run final` 自动写任务 HANDOFF。
+  - `local-cognition.sh` / `sync-cognition.sh` 渲染 `MEMORY.md` 的服务/项目 managed block；
+    SessionStart 注入 MEMORY/HANDOFF 摘要；context registry 增加 memory/handoff 来源。
+  - 服务/控制平面模板增加 MEMORY.md、HANDOFF.md；`sdlc` 统一入口更新。
+- 验证：
+  - `bash scripts/selftest.sh` → `selftest: 268 passed, 0 failed`（新增 7 条 cognition/handoff 用例）。
+  - `./scripts/validate-skills.sh` → OK（31 skills / 8 agents）。
+  - 用例：service entry active + MEMORY 渲染；HANDOFF 写入/注入；agent-run 自动 HANDOFF；
+    project proposal→verify→active；无第二套存储。
+- 已知限制：HANDOFF 是纯文件，不做历史版本/冲突检测；stale/conflict 由 owner/TTL/人工处理。

@@ -61,6 +61,12 @@ review/acceptance 次数、contextVersion；`--markdown` 写 `wiki/harness.md`�
 优先用 `bash scripts/sdlc <domain> <action>`；控制平面常用 `report score/archive/prune`、`gate list/claim/done`、
 `context audit`、`cognition list/context`。单脚本保留为内部实现。
 
+## 3g. 统一认知
+
+`bash scripts/sdlc cognition ...` 管理 service/project scope 的 CognitionEntry；project scope 走
+proposal → review → signoff → pack；project 的 MEMORY.md 由 active lesson/context 渲染。
+`HANDOFF.md` 是纯任务文件，不评审、不下发。
+
 ## 4. 硬规则
 
 - 不开新服务不登记 `services.json`；不登记不算存在。

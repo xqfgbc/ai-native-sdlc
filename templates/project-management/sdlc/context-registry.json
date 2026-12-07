@@ -21,6 +21,8 @@
     { "id": "constitution", "source": "loop/00-constitution.md", "owner": "policy-owner", "scope": "project", "precedence": 80, "load": "always", "ttlDays": 365, "trust": "internal", "redaction": "no-secrets" },
     { "id": "skills", "source": ".agents/skills", "owner": "platform", "scope": "project", "precedence": 40, "load": "on-demand", "ttlDays": 180, "trust": "internal", "redaction": "no-secrets" },
     { "id": "s2-pack", "source": "knowledge/pack.json", "owner": "policy-owner", "scope": "project", "precedence": 60, "load": "always", "ttlDays": 90, "trust": "internal", "redaction": "no-secrets" },
+    { "id": "memory", "source": "MEMORY.md", "owner": "project-owner", "scope": "project", "precedence": 30, "load": "always", "ttlDays": 180, "trust": "internal", "redaction": "no-secrets" },
+    { "id": "handoff", "source": "HANDOFF.md", "owner": "project-owner", "scope": "project", "precedence": 30, "load": "on-demand", "ttlDays": 365, "trust": "internal", "redaction": "no-secrets" },
     { "id": "loop-artifacts", "source": "loop", "owner": "architect", "scope": "project", "precedence": 30, "load": "on-demand", "ttlDays": 365, "trust": "internal", "redaction": "no-secrets" }
   ]
 }

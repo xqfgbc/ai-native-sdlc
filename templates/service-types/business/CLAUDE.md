@@ -14,6 +14,10 @@
 
 ## 统一入口
 
+认知/交接：`sdlc cognition add/list/... --scope service|project`；`sdlc handoff write/read`。
+MEMORY.md 是 active lesson/context 的渲染；HANDOFF.md 不评审、不下发。
+
+
 优先用 `bash scripts/sdlc <domain> <action>`（task/review/accept/api/bug/context/report/verify/gate/cognition/push）；
 单脚本仍可用但作为内部实现。
 

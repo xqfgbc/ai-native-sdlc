@@ -45,6 +45,20 @@ if [ -f "$GQ" ]; then
     echo "需要时：bash scripts/gate-queue.sh list --status open --json"
   fi
 fi
+# Long-lived memory summary (active entries only; generated blocks).
+if [ -f "$ROOT/MEMORY.md" ]; then
+  MEM="$(grep -E '^## |^- ' "$ROOT/MEMORY.md" 2>/dev/null | head -20 || true)"
+  if [ -n "$MEM" ]; then
+    echo "记忆摘要（MEMORY.md，按上下文优先级注入）："
+    printf '%s\n' "$MEM"
+  fi
+fi
+# Task handoff: a short resume note, never a normative rule.
+if [ -f "$ROOT/HANDOFF.md" ]; then
+  echo "任务交接（HANDOFF.md 摘要）："
+  sed -n '1,30p' "$ROOT/HANDOFF.md"
+fi
+
 # Context snapshot: record which exact context version this session saw.
 if [ -f "$ROOT/scripts/context-audit.py" ] \
    && { [ -f "$ROOT/sdlc/context-registry.json" ] || [ -f "$ROOT/config/context-registry.json" ]; }; then

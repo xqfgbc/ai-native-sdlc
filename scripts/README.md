@@ -61,6 +61,8 @@
 | `review-record.sh record/status/verify` | 高风险变更审查 PASS 绑定 agent-run digest（`.sdlc/review/`） |
 | `ci-verify.sh` | 服务仓 CI 权威门禁：build/test/lint + 证据 + 高风险审查 |
 | `sdlc <domain> <action>` | **统一入口**；映射 task/review/accept/api/bug/context/report/verify/gate/cognition/push |
+| `cognition-entry.sh add/list/search/verify/retire` | 统一 S1/S2 CognitionEntry（scope=service/project） |
+| `handoff.sh write/read/list` | `HANDOFF.md` 任务状态（不评审、不下发） |
 | `push-approval.sh approve/verify` | 人类签发的 repo/branch/HEAD 绑定短时 push 审批 token |
 | `context-audit.sh [repo] [--strict] [--snapshot]` | 上下文注册表校验、新鲜度、预算、信任边界与 contextHash |
 | `harness-score.sh <mgmt> [--json|--markdown]` | 从执行报告聚合首次通过率/耗时/门禁失败/成本 |

@@ -37,7 +37,7 @@ from pathlib import Path
 
 API = "sdlc/v1"
 AUTO_ALLOW = ("docs/**", "*.md", "README.md", "AGENTS.md", "CLAUDE.md", "sdlc/**")
-EXCLUDED_PREFIXES = (".sdlc/", "build/", ".gradle/", "sync/", "sdlc/evidence/")
+EXCLUDED_PREFIXES = (".sdlc/", "build/", ".gradle/", "sync/", "sdlc/evidence/", "sdlc/handoff/", "MEMORY.md", "HANDOFF.md")
 COMPILE_ERROR = re.compile(
     r"cannot find symbol|compilation failure|compilation failed|package .* does not exist|"
     r"error: cannot find|BUILD FAILED.*compil",
@@ -421,6 +421,11 @@ def cmd_final(repo: Path, args) -> int:
         ev.mkdir(parents=True, exist_ok=True)
         (ev / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         (ev / "result.md").write_text("\n".join(result), encoding="utf-8")
+    handoff = repo / "scripts" / "handoff.py"
+    if handoff.is_file():
+        subprocess.run([sys.executable, str(handoff), "auto", "--task", run["taskId"],
+                        "--status", status, "--report", str(d / "report.json")],
+                       cwd=repo, capture_output=True, text=True)
     emit({"ok": status == "passed", "status": status, "report": str(d / "report.json"),
           "published": bool(args.publish), "failures": failures}, args.json,
          f"agent-run: {status} ({d / 'report.json'})")

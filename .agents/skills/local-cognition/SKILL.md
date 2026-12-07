@@ -5,6 +5,10 @@ description: Use when a rule is true only for this service (domain invariant, lo
 
 # Service-local cognition (S1)
 
+S1 is a CognitionEntry with `scope=service`. The unified command is
+`bash scripts/sdlc cognition ...`; `local-cognition.sh` remains the backend.
+Active `lesson/context` entries are rendered into `MEMORY.md`.
+
 A rule that only this service needs must not go through project sign-off. Record it here:
 
 ```bash

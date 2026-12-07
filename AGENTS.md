@@ -68,6 +68,8 @@ DeepSeek Harness，或任何遵守 `AGENTS.md` 的 agent。它定义你要跑的
 - 门禁 owner 或条件不清时，**停下问**。
 - 统一入口：常用操作优先用 `bash scripts/sdlc <domain> <action>`（task/review/accept/api/bug/context/report/verify/gate/cognition/push）；
   旧脚本保留为内部实现与兼容入口。
+- 认知模型只有一种：CognitionEntry（`scope=service|project`、type、status、owner、TTL）；MEMORY 是 active
+  lesson/context 的渲染；HANDOFF 是纯任务文件，不评审、不下发。
 - 权限三档：`always`（读/测/构建）可直接做；`ask`（安装/推送/部署/云）必须由人执行或人类签发审批；
   `never`（sudo、破坏性删除、读取 push secret）禁止。策略见 `config/permissions.json`。
 - Agent 不得自行 push；需要时请人类在独立终端运行 `scripts/push-approval.sh approve --owner <name>`，

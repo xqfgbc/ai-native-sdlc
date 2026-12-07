@@ -89,8 +89,8 @@ research/                              上游研究（playbook、Spring 坑、Gi
 
 ```bash
 $ bash scripts/selftest.sh
-... 261 项 PASS ...
-selftest: 261 passed, 0 failed
+... 268 项 PASS ...
+selftest: 268 passed, 0 failed
 
 $ ./scripts/validate-skills.sh
 validate-skills: OK (31 skills, 8 agents)
@@ -297,7 +297,7 @@ bash scripts/validate-project.sh .
 ## 13. 现在怎么用（端到端一次跑通）
 
 ```bash
-# 0) 框架自检（应 261 项全绿）
+# 0) 框架自检（应 268 项全绿）
 bash scripts/selftest.sh
 
 # 1) 生成项目 + 服务

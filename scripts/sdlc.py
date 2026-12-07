@@ -37,7 +37,8 @@ SIMPLE = {
     "harness": ("harness-score.py", "python"),
     "verify": ("app-verify.sh", "bash"),
     "gate": ("gate-queue.sh", "bash"),
-    "cognition": ("cognition.sh", "bash"),
+    "cognition": ("cognition-entry.sh", "bash"),
+    "handoff": ("handoff.sh", "bash"),
 }
 SPECIAL = {
     ("context", "audit"): ("context-audit.py", "python", []),
@@ -61,7 +62,8 @@ HELP = """sdlc — one entrypoint for SDLC operations
   harness   harness scorecard (same as report score)
   verify    build/test/lint/itest/all/smoke
   gate      gate queue list/claim/done/due/report
-  cognition version/list/show/context
+  cognition add/list/search/verify/retire (service|project)
+  handoff   write/read/list task handoff file
   push      human approval token approve/verify
 
 Examples:
