@@ -152,7 +152,14 @@
 
 | TODO | 状态 | 前置条件 / 依赖 | 备注 |
 |---|---|---|---|
-| 08 push 审批技术化 | ⛔ 暂不具备（P3） | 需先调研各 agent 运行时的可识别信号；禁止启发式 | 调研完成前保持文档约定 |
+| 08 权限三档 + push 审批 | ✅ 可实施（P0） | 先调研各 agent 的可识别身份信号 | 禁止启发式；人类终端保持原行为 |
+| 28 Harness 记分卡 | ✅ 可实施（P0） | 需定 metrics 字段与采集点 | 先度量，再加规则 |
+| 29 默认沙箱 + 凭证/网络隔离 | ⚠️ 有条件（P0） | 需选 worktree/容器方案与凭证代理 | 最大安全缺口 |
+| 30 `sdlc` CLI 收敛 | ✅ 可实施（P1） | 需映射现有 55 个脚本 | 一个入口，脚本作内部实现 |
+| 31 MEMORY/HANDOFF 与自动记忆 | ✅ 可实施（P1） | 需定文件格式与提取规则 | 服务模板 + Stop hook |
+| 32 棘轮自动化 | ⚠️ 有条件（P1） | 依赖失败证据/CI 失败格式 | 每条规则可追溯到失败 |
+| 33 上下文瘦身与目录规则 | ✅ 可实施（P2） | 无 | 计数由脚本生成 |
+| 34 Eval 任务集 + 行为 harness | ⚠️ 有条件（P2） | 需收集 20–50 个真实任务 | 固定基准，防止规则堆叠 |
 
 **全局前置条件**（每条都适用）：
 
@@ -160,8 +167,8 @@
 2. 新增门禁必须带 selftest 用例（当前基线 230 项，改完同步 §1 计数）；
 3. 完成后按文件头的归档规则移入 `todo-archive.md`。
 
-**建议顺序**：08（需外部条件）；其余 P0–P3 条目已归档。
-08 等外部条件满足再启动。04/05 是"执行证据链"的关键，优先于新功能。
+**建议顺序**：28 → 29 → 08 → 30 → 31 → 32 → 33 → 34。
+先有度量（28）再决定加什么规则；沙箱（29）与权限（08）优先于工具/文档优化。
 
 
 
@@ -187,11 +194,123 @@
 **边界**：先在 business 服务仓试点（Java），确认后再模板化；控制平面已有 gate queue，不重复造。
 **推进方式**：shadow（只记录不拦）→ 高风险路径拦截 → 全量服务变更拦截；每步保留 selftest 负例。
 
-### [ ] TODO-08（P3）push 审批技术化
+### 4.3 Harness Engineering 对照（2026-12-07）
 
-- 现状："agent 不得自行 push" 只有文字约定。
-- 建议：研究 agent 运行时可识别的环境变量（Claude Code/Codex/opencode），在 agent 上下文中要求 `SDL_PUSH_APPROVED=1` 才放行；人类终端保持原行为。不可识别时保持文档约定，不要用不可靠的启发式。
-- 验收：agent 环境无审批 → 被拦且提示"询问人类"；人类终端正常推送；两种环境的 selftest（用 env 模拟）。
+用 wiki-qa 检索到的资料对照当前 harness，结论：**Guides、Sensors、Hooks、知识记忆、审计已较强；差距在度量、沙箱/权限、工具收敛、长任务编排、棘轮自动化。**
+
+依据（wiki 是组织层，事实以其引用的原文小节为准）：
+
+- 《Harness Engineering The Complete Guide (2026)》#The 10 Components of a Harness、#The Ratchet Principle、
+  #Every agent mistake becomes a permanent fix.、#Step 1–6、#10 Best Practices
+- 《Harness engineering for coding agent users》#Feedforward and Feedback、#Computational vs Inferential、
+  #The steering loop、#Harnessability、#Behaviour harness
+- 《5 页讲清 Harness 工程》#第 2–5 页、#总评
+- 《My AI Adoption Journey》#Step 5: Engineer the Harness
+
+对照缺口与 TODO 映射：
+
+| 缺口 | 现状 | TODO |
+|---|---|---|
+| 没有 harness 有效性度量 | 有 DORA/selftest，无 token/成本/首次通过率/规则复发率 | 28 |
+| 没有默认沙箱/凭证/网络隔离 | hooks 防误操作，但 Agent 在宿主机、能访问本机凭证 | 29 |
+| 权限三档与 push 审批未技术化 | `production-gate` 启发式；push 靠文字约定 | 08 |
+| 工具面过宽 | 55 个脚本，职责重叠 | 30 |
+| 跨会话记忆/交接不标准 | 有 S1/S2/session-log，无 MEMORY/HANDOFF、自动写入 | 31 |
+| 棘轮链路手工 | retro-to-rule/gate queue 可用，但规则无 originFailure/效果追踪 | 32 |
+| 上下文偏厚、无目录规则 | AGENTS 254 行、无 `.claude/rules/`、计数手改 | 33 |
+| 评估与行为 harness 弱 | 1 个真实 eval 任务；无覆盖率/变异/flaky | 34 |
+
+**不要重做**：hooks/CI/报告哈希链、S1/S2 签核与退役、agent-run/review/acceptance/API 契约、多 agent 适配与 selftest。
+
+### [ ] TODO-08（P0）权限三档 + push 审批技术化
+
+- 现状：`agent 不得自行 push` 主要是文字约定；`production-gate.sh` 是字符串启发式；权限只有 settings allow/deny，没有统一的“始终允许 / 先问人 / 绝不”三档。
+- 目标：Agent 与人类使用不同权限策略；push/deploy/安装/花钱类动作必须有人类审批；审批不可伪造，人类终端保持原行为。
+- 步骤：
+  1. 定义 `sdlc/permissions.json`：`always` / `ask` / `never` 三类命令与路径，三端（Claude/Codex/opencode）共用。
+  2. 研究各 agent 可识别的身份信号（环境变量/会话元数据），禁止用“看命令文本像不像”的启发式；识别不到时 fail closed。
+  3. push 审批：`SDL_PUSH_APPROVAL` 必须由人类在独立终端生成（短时 token/签名），pre-push 校验；Agent 环境无审批即拒绝。
+  4. `production-gate` 扩展到 kubectl/helm/flux/terraform/argocd/ecs，并改为读取同一权限策略；生产操作要求具名审批。
+  5. 记录每次审批（谁、何时、什么 commit/命令）到审计文件。
+- 验收：Agent 环境 push 无审批被拦；人类终端正常；伪造/过期审批失败；三档策略对 read/test/install/push/deploy 的判定有 selftest；人类审批记录可审计。
+
+### [ ] TODO-28（P0）Harness 记分卡与度量
+
+- 现状：有 DORA、selftest、verify/review/acceptance 记录，但没有 Agent 级 token/成本/耗时/首次通过率/门禁失败原因/规则复发率；无法判断新增规则是否有效。
+- 目标：每次任务和每次 harness 变更都有可对比的度量，能回答“加这条规则后，首次通过率/返工/成本有没有变好”。
+- 步骤：
+  1. 扩展 `agent-run report.json` 的 `metrics`：durationMs、commands、testRuns、lintRuns、reviewAttempts、acceptanceCases、gateFailures（按 scope/red/lint/review/acceptance/api 分类）、tokens/cost（agent CLI 能提供时）。
+  2. `collect.sh` 聚合 metrics；控制平面 `analyze-reports.sh` 生成 `wiki/harness.md`：首次通过率、平均返工、门禁失败 top、规则命中率。
+  3. 每个新规则/门禁记录 `introducedAt` 与 `baseline`；规则上线后对比同类失败复发率。
+  4. 增加 `scripts/harness-score.sh --json`，CI 每周输出趋势；无度量时不得声称规则有效。
+- 验收：一份真实任务的 report 含 metrics；`wiki/harness.md` 可读；同一规则上线前后可对比；selftest 覆盖 metrics 聚合与缺失字段。
+
+### [ ] TODO-29（P0）默认沙箱 + 凭证/网络隔离
+
+- 现状：Agent 直接在宿主机运行；只有路径/secret/production 的 hooks；没有每任务 worktree/容器、没有出站网络 allowlist、没有任务级短期凭证。
+- 目标：默认降低影响半径；敏感凭证不进 Agent 环境；高风险任务可强制在隔离环境执行。
+- 步骤：
+  1. 任务默认 worktree（或容器）隔离；`agent-run start` 记录执行环境，`final` 校验环境。
+  2. 凭证代理：按任务签发短期 token，Agent 只拿到代理地址；长期 token 不进入环境变量/日志。
+  3. 出站网络 allowlist：至少对 push/deploy/package install 类命令限制目标；提供 `SDL_NETWORK_PROFILE`。
+  4. 增加 prompt injection 威胁模型与数据边界测试：外部文档/网页内容不得直接触发工具调用。
+  5. 沙箱不可用时 fail closed（或显式 `SDL_SANDBOX=off` + 人类理由）。
+- 验收：默认任务在 worktree/容器内；Agent 环境看不到长期 secret；未授权出站被拦；提示注入 fixture 不触发危险工具；selftest 覆盖降级与拒绝。
+
+### [ ] TODO-30（P1）`sdlc` CLI 收敛
+
+- 现状：55 个脚本，职责重叠（change/agent-run/red-check/bug/acceptance/api-contract/review），Agent 容易选错；帮助与 JSON 输出不完全一致。
+- 目标：一个入口 `sdlc <domain> <action>`，脚本保留为内部实现；工具越少越锋利。
+- 步骤：
+  1. 设计命令树：`sdlc task|review|accept|api|bug|report|gate|cognition|verify`，映射现有脚本。
+  2. 统一 `--json`、`--help`、错误码、`--dry-run`；旧脚本保留兼容并打印弃用提示。
+  3. 为每个命令提供 typed JSON schema（后续可暴露为 MCP tool）。
+  4. 更新 skills/AGENTS/CLAUDE 只指向 `sdlc`，不再教 55 个脚本名。
+- 验收：核心流程可用 `sdlc` 跑通；旧入口兼容；`sdlc --help` 覆盖所有域；selftest 覆盖命令映射与 JSON。
+
+### [ ] TODO-31（P1）MEMORY/HANDOFF 与自动记忆
+
+- 现状：有 S1/S2、session-log、cognition pack，但服务仓没有标准 `MEMORY.md`/`HANDOFF.md`；记忆写入靠手工；没有 stale/conflict 检查。
+- 目标：跨会话不重复踩坑；长任务有交接文件；记忆可检索、可退役。
+- 步骤：
+  1. 服务模板增加 `MEMORY.md`（用户偏好、项目约定、过去决策）与 `HANDOFF.md`（做完/下一步/哪里坏了）。
+  2. SessionStop/`agent-run final` 从 session-log 提取候选记忆（不自动 active），写入 `sdlc/memory/proposals/`。
+  3. 增加 `sdlc memory list|search|stale|retire`；过期/冲突记忆要标出。
+  4. 长任务用功能清单（JSON）与一次一个功能；清单只能通过工具更新。
+- 验收：新会话能读到 MEMORY/HANDOFF；候选记忆可审阅；stale/conflict 被检出；退役后不再注入；selftest 覆盖。
+
+### [ ] TODO-32（P1）棘轮自动化：失败 → 规则 → 门禁
+
+- 现状：有 retro-to-rule、S1→S2、gate queue，但链路手工；规则没有 originFailure/效果追踪；规则会堆积。
+- 目标：每次真实失败都能低成本变成候选规则；每条规则可追溯到失败；无效果规则进入退役。
+- 步骤：
+  1. CI/pre-push/session-log 失败自动生成 `knowledge/proposals/` 草稿，附 `originFailure`（命令、日志 hash、commit）。
+  2. 规则/门禁必须记录 `originFailure`；没有失败来源的规则在评审中标黄。
+  3. 上线后按月统计同类失败复发率；无下降的规则标记 `candidate-retire`。
+  4. 增加规则冲突/重复/过期扫描（可复用 review-proposals 聚类）。
+- 验收：失败→草稿可一键生成；规则详情有 originFailure；复发率可计算；无效果规则进入退役队列；selftest 覆盖。
+
+### [ ] TODO-33（P2）上下文瘦身与目录级规则
+
+- 现状：`AGENTS.md` 254 行、`CLAUDE.md` 106 行；没有目录级 rules；计数/版本靠手改，容易过期。
+- 目标：`AGENTS.md` 是地图不是手册；细节按需加载；上下文预算明确。
+- 步骤：
+  1. 把 `AGENTS.md` 压到“导航 + 硬规则 + 指针”，细节移到 skills/docs。
+  2. 增加 `.claude/rules/` 目录级规则（apis/domain/infrastructure/tests）。
+  3. 定义上下文预算与压缩策略（何时开子 agent、何时写文件、何时压缩）。
+  4. 计数/技能数/版本由脚本生成，禁止手改；增加 docs freshness 检查。
+- 验收：AGENTS/CLAUDE 行数下降且信息不丢失；目录规则被加载；计数由脚本生成；selftest 覆盖。
+
+### [ ] TODO-34（P2）Eval 任务集 + 行为 harness
+
+- 现状：`evals/tasks` 只有 1 个真实任务；selftest 是框架单测，不是 harness 对真实任务的有效性；行为层只有 itest，没有覆盖率/变异/flaky 策略。
+- 目标：有固定任务集反复测一次通过率、成本、耗时；行为 harness 能覆盖高风险用户路径；传感器不可被 Agent 绕过。
+- 步骤：
+  1. 收集 20–50 个真实任务（含成功/失败/边界），每个带可接受标准与 verify。
+  2. 固定模型/档位跑基线，记录首次通过率、返工、耗时、成本；harness 变更前后对比。
+  3. 测试/lint 配置纳入受保护路径（不只 fix task）；增加覆盖率、变异测试、flaky 检测。
+  4. 高风险行为建立 approved fixtures；Agent 修改测试必须带独立证据。
+- 验收：eval 任务 ≥20；有基线报告；harness 变更可对比；测试/lint 配置不可被静默放宽；flaky/覆盖率有门禁；selftest 覆盖。
 
 ---
 
@@ -230,6 +349,9 @@ git checkout main && git push gate-test main                 # 应被拦
 
 ## 7. 变更记录
 
+- 2026-12-07：按 wiki-qa 的 harness engineering 资料做对照，新增 TODO-28（记分卡）、29（沙箱/凭证）、
+  30（sdlc CLI）、31（MEMORY/HANDOFF）、32（棘轮自动化）、33（上下文瘦身）、34（eval/行为 harness）；
+  TODO-08 提升为 P0（权限三档 + push 审批）。
 - 2026-12-01：完成并归档 TODO-20/21/22/23：S1→S2 草稿、skill/lesson/context 物化与退役清理、
   新服务自动 pin 当前 pack、报告 30/40/70 天归档 + 源索引 + ledger 永久保留 + 本地裁剪；
   selftest 230 项。
