@@ -28,14 +28,15 @@
 | 定时/手动 | 报告归档 | `scripts/archive-reports.sh` / `prune-local-reports.sh` | 30 天热层→月 bundle + 源索引；ledger 永久 | 无 |
 | Agent Bash / git push | `permission-gate` / `push-approval` | PreToolUse + `.githooks/pre-push` | always 放行、ask 需人、never 拦截；Agent push 需 repo/branch/HEAD 绑定短时 token | 人类终端不受影响；token 可伪造仅限同机读取 secret |
 | 会话/任务开始 | 上下文快照 | SessionStart + `agent-run start` | `context-audit` 校验 registry/owner/TTL/trust/budget；写入 contextVersion/contextHash | 无 registry 时记 unknown |
+| 任务/分析 | Harness 记分卡 | `agent-run report` + `collect` + `harness-score.sh` | 首次通过率/耗时/门禁失败/review/acceptance/contextVersion | token/成本缺失记 unknown |
 | 会话结束 | Stop | `hooks/session-log-guard.sh` | 有实质提交但未写 `sdlc/session-log/` | 显式写日志后放行 |
-| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（250 项）、技能/agent 配置评测 | 无（远端权威） |
+| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（253 项）、技能/agent 配置评测 | 无（远端权威） |
 
 `pre-push` 的"本仓验证"按仓类型分派：
 
 - 服务仓：`scripts/app-verify.sh build` + `test` + `lint`（不含需要 Docker 的 itest）
 - 控制平面仓：`scripts/validate-project.sh .`（创建 `loop/04-build/gates/strict` 后使用 `--strict`）
-- 框架仓：`scripts/selftest.sh`（250 项）
+- 框架仓：`scripts/selftest.sh`（253 项）
 
 安装方式：`core.hooksPath` 是**本地配置**；生成器会写入并在 bootstrap 后启用，新 clone 靠 SessionStart 或 `AGENTS.md` 第 0 步恢复。
 
@@ -154,7 +155,6 @@
 
 | TODO | 状态 | 前置条件 / 依赖 | 备注 |
 |---|---|---|---|
-| 28 Harness 记分卡 | ⚠️ 有条件（P1） | 依赖 35 的 contextVersion/contextHash | 先有上下文归因，再谈效果 |
 | 29 默认沙箱 + 凭证/网络隔离 | ⏸ 暂缓（P3） | 2026-12-07：暂不在框架实现 | 保留为已知风险；不阻塞 08/35/28 |
 | 30 `sdlc` CLI 收敛 | ✅ 可实施（P1） | 需映射现有 55 个脚本 | 一个入口，脚本作内部实现 |
 | 31 MEMORY/HANDOFF 与自动记忆 | ✅ 可实施（P1） | 需定文件格式与提取规则 | 服务模板 + Stop hook |
@@ -165,10 +165,10 @@
 **全局前置条件**（每条都适用）：
 
 1. 按 §4 要求先走 `loop/01-intent → 02-spec → 03-plan`，plan 写明改动文件与验证命令；
-2. 新增门禁必须带 selftest 用例（当前基线 250 项，改完同步 §1 计数）；
+2. 新增门禁必须带 selftest 用例（当前基线 253 项，改完同步 §1 计数）；
 3. 完成后按文件头的归档规则移入 `todo-archive.md`。
 
-**建议顺序**：28 → 32 → 30 → 31 → 33 → 34；29 暂缓。
+**建议顺序**：32 → 30 → 31 → 33 → 34；29 暂缓。
 先控制影响半径（08/29），再治理上下文（35），然后用版本化上下文做度量（28）；没有 35，28 的指标无法归因。
 
 
@@ -212,7 +212,7 @@
 
 | 缺口 | 现状 | TODO |
 |---|---|---|
-| 没有 harness 有效性度量 | 有 DORA/selftest，无 token/成本/首次通过率/规则复发率 | 28（P1） |
+| 没有 harness 有效性度量 | ✅ `agent-run metrics` + `harness-score` + `wiki/harness.md`；token/成本可空 | 已对齐 v1 |
 | 没有默认沙箱/凭证/网络隔离 | hooks 防误操作，但 Agent 在宿主机、能访问本机凭证 | 29（暂缓，风险接受） |
 | 权限三档与 push 审批 | ✅ `permission-gate` + 人类签名 token；pre-push 校验 | 已对齐 |
 | 上下文无注册/优先级/版本/新鲜度 | ✅ `context-registry` + audit + snapshot；冲突仍有文档裁定 | 已对齐 v1 |
@@ -223,17 +223,6 @@
 | 评估与行为 harness 弱 | 1 个真实 eval 任务；无覆盖率/变异/flaky | 34 |
 
 **不要重做**：hooks/CI/报告哈希链、S1/S2 签核与退役、agent-run/review/acceptance/API 契约、多 agent 适配与 selftest。
-
-### [ ] TODO-28（P1）Harness 记分卡与度量
-
-- 现状：有 DORA、selftest、verify/review/acceptance 记录，但没有 Agent 级 token/成本/耗时/首次通过率/门禁失败原因/规则复发率；无法判断新增规则是否有效。
-- 目标：每次任务和每次 harness 变更都有可对比的度量，能回答“在某一版上下文下，加这条规则后首次通过率/返工/成本有没有变好”。
-- 步骤：
-  1. 扩展 `agent-run report.json` 的 `metrics`：`contextVersion/contextHash`（来自 35）、durationMs、commands、testRuns、lintRuns、reviewAttempts、acceptanceCases、gateFailures（按 scope/red/lint/review/acceptance/api 分类）、tokens/cost（agent CLI 能提供时）。
-  2. `collect.sh` 聚合 metrics；控制平面 `analyze-reports.sh` 生成 `wiki/harness.md`：首次通过率、平均返工、门禁失败 top、规则命中率。
-  3. 每个新规则/门禁记录 `introducedAt` 与 `baseline`；规则上线后对比同类失败复发率。
-  4. 增加 `scripts/harness-score.sh --json`，CI 每周输出趋势；无度量时不得声称规则有效。
-- 验收：一份真实任务的 report 含 metrics；`wiki/harness.md` 可读；同一规则上线前后可对比；selftest 覆盖 metrics 聚合与缺失字段。
 
 ### [ ] TODO-29（P3，暂缓）默认沙箱 + 凭证/网络隔离
 
@@ -341,6 +330,8 @@ git checkout main && git push gate-test main                 # 应被拦
 
 ## 7. 变更记录
 
+- 2026-12-07：完成并归档 TODO-28（Harness 记分卡）：agent-run/collect metrics、`harness-score.sh`、
+  `wiki/harness.md`、每周 workflow；contextVersion 分段；selftest 253 项。
 - 2026-12-07：完成并归档 TODO-35（上下文管道治理 v1）：`context-registry`、owner/优先级/TTL/trust/budget
   审计、contextVersion/contextHash 快照、SessionStart/agent-run/CI 接入；selftest 250 项。
 - 2026-12-07：完成并归档 TODO-08（权限三档 + push 审批）：`permission-gate`、人类签名短时 token、

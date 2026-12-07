@@ -327,6 +327,16 @@ mkdir -p "$DEP_DIR"
 cp "$(ls "$WORK/demo-control-plane/execution/build/order-service/reports/"*.json | head -1)" "$DEP_DIR/deploy.json"
 ( cd "$WORK/demo-control-plane" && bash scripts/analyze-reports.sh . >/dev/null )
 grep -qE 'Lead time for changes \| [0-9]' "$WORK/demo-control-plane/wiki/dora.md" && ok "DORA lead time computed (P2)" || bad "dora lead time"
+[ -f "$WORK/demo-control-plane/wiki/harness.md" ] \
+  && ok "analyzer generates the harness scorecard" || bad "harness scorecard"
+# Scorecard aggregation with explicit metrics (unknown is not zero).
+SCORE="$WORK/score-cp"
+mkdir -p "$SCORE/execution/build/svc/reports"
+printf '%s\n' '{"apiVersion":"sdlc/v1","kind":"ExecutionReport","metadata":{"service":"svc","createdAt":"2026-01-01T00:00:00Z"},"spec":{"metrics":{"agentRunStatus":"passed","durationMs":1200,"gateFailures":[],"reviewAttempts":1,"reviewFails":0,"acceptanceCases":2}}}' \
+  > "$SCORE/execution/build/svc/reports/a.json"
+python3 "$ROOT/scripts/harness-score.py" "$SCORE" --json > "$WORK/score.json"
+jq -e '.tasksWithMetrics==1 and .unknownMetrics==0 and .firstPassRate==100 and .acceptanceCases==2' "$WORK/score.json" >/dev/null \
+  && ok "harness scorecard aggregates metrics" || bad "harness score aggregation"
 
 # 5. cognition closed loop (D2/D3)
 if [ -n "$prop" ]; then
@@ -673,6 +683,9 @@ rm -f "$SVC/config/agent-run.txt"
 jq -e '(.contextVersion // "" | length > 0) and (.contextHash // "" | length > 0)' \
   "$SVC/.sdlc/run/selftest-agent-run/report.json" >/dev/null 2>&1 \
   && ok "agent-run report records the context version" || bad "agent-run context snapshot"
+jq -e '.metrics.agentRunStatus=="passed" and (.metrics.durationMs >= 0) and (.metrics.gateFailures|type=="array")' \
+  "$SVC/.sdlc/run/selftest-agent-run/report.json" >/dev/null 2>&1 \
+  && ok "agent-run report records task metrics" || bad "agent-run metrics"
 ( cd "$SVC" && SDL_RUN_ID=selftest-agent-run SDL_AGENT_RUN_MODE=block SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest \
   bash .githooks/pre-push >/dev/null ) \
   && ok "pre-push accepts current agent-run evidence" || bad "pre-push agent-run current"

@@ -1,0 +1,26 @@
+name: harness-score
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build scorecard
+        run: bash scripts/harness-score.sh . --json
+      - name: Publish markdown
+        run: bash scripts/harness-score.sh . --markdown > harness-score.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harness-score
+          path: harness-score.md

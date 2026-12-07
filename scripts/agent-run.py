@@ -341,6 +341,8 @@ def cmd_final(repo: Path, args) -> int:
     d, run = require_task(repo, args.id or current_id(repo))
     failures: list[str] = []
     items_report = []
+    gate_failures: dict[str, int] = {}
+    red_runs = len(list(d.glob("red-*.json")))
     for item in run["workItems"]:
         rec_file = d / f"item-{item['id']}.json"
         if not rec_file.is_file():
@@ -349,6 +351,12 @@ def cmd_final(repo: Path, args) -> int:
         rec = load_json(rec_file)
         if not rec.get("ok"):
             failures.append(f"item {item['id']} failed")
+        if rec.get("testExitCode") != 0:
+            gate_failures["test"] = gate_failures.get("test", 0) + 1
+        if rec.get("scopeViolations"):
+            gate_failures["scope"] = gate_failures.get("scope", 0) + 1
+        if rec.get("newLint"):
+            gate_failures["lint"] = gate_failures.get("lint", 0) + 1
         items_report.append(rec)
     # Re-run the full checks so final reflects the current tree, not just item time.
     checks_rc, checks_out = run_cmd(run["checksCmd"], repo)
@@ -358,11 +366,31 @@ def cmd_final(repo: Path, args) -> int:
     violations = scope_violations(repo, run["workItems"], None, run["baseline"]["head"])
     if checks_rc != 0:
         failures.append(f"final checks exit {checks_rc}")
+        gate_failures["checks"] = gate_failures.get("checks", 0) + 1
     if new:
         failures.append(f"{len(new)} new lint line(s)")
+        gate_failures["lint"] = gate_failures.get("lint", 0) + 1
     if violations:
         failures.append("out of scope: " + ", ".join(violations))
+        gate_failures["scope"] = gate_failures.get("scope", 0) + 1
     status = "passed" if not failures else "failed"
+    try:
+        started = datetime.strptime(run.get("createdAt", ""), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        duration_ms = max(0, int((datetime.now(timezone.utc) - started).total_seconds() * 1000))
+    except ValueError:
+        duration_ms = 0
+    metrics = {
+        "agentRunStatus": status,
+        "durationMs": duration_ms,
+        "testRuns": len(run.get("workItems", [])) + 2,
+        "lintRuns": len(run.get("workItems", [])) + 2,
+        "redRuns": red_runs,
+        "gateFailures": [{"gate": k, "count": v} for k, v in sorted(gate_failures.items())],
+        "reviewAttempts": None,
+        "acceptanceCases": None,
+        "tokens": None,
+        "costUsd": None,
+    }
     report = {
         "apiVersion": API, "kind": "AgentRunReport", "taskId": run["taskId"],
         "status": status, "head": git("rev-parse", "HEAD").stdout.strip(),
@@ -372,6 +400,7 @@ def cmd_final(repo: Path, args) -> int:
         "digest": digest(repo, run["baseline"]["head"]), "changedFiles": changed_files(repo, run["baseline"]["head"]),
         "checks": {"finalExitCode": checks_rc, "lintExitCode": lint_rc,
                    "newLint": new, "scopeViolations": violations, "items": items_report},
+        "metrics": metrics,
         "failures": failures, "createdAt": now(),
     }
     dump_json(d / "report.json", report)

@@ -32,6 +32,7 @@
 | TODO-06 | 提交范围限制（bug-commit） | 2026-11-30 | `selftest: 217 passed`；见条目 |
 | TODO-08 | 权限三档 + push 审批 | 2026-12-07 | `selftest: 242 passed`；见条目 |
 | TODO-35 | 上下文管道治理 v1 | 2026-12-07 | `selftest: 250 passed`；见条目 |
+| TODO-28 | Harness 记分卡与度量 | 2026-12-07 | `selftest: 253 passed`；见条目 |
 | TODO-20 | S1 → S2 提升脚手架 | 2026-12-01 | `selftest: 230 passed`；见条目 |
 | TODO-21 | skill/lesson/context 物化与分发 | 2026-12-01 | `selftest: 230 passed`；见条目 |
 | TODO-22 | 新服务初始认知 | 2026-12-01 | `selftest: 230 passed`；见条目 |
@@ -414,3 +415,19 @@
   - 用例：模板 registry 通过；快照稳定；缺 owner/stale/external always 失败；服务与控制平面均通过；
     agent-run report 含 contextVersion/contextHash。
 - 已知限制：v1 只做注册/校验/快照，冲突由文档优先级与 owner 裁定，未实现自动冲突消解；预算超限为 warning，strict 才失败。
+
+### [x] TODO-28（P1）Harness 记分卡与度量
+
+- 完成：2026-12-07
+- 改动：
+  - `agent-run report.json` 新增 `metrics`：agentRunStatus、durationMs、testRuns、lintRuns、redRuns、
+    gateFailures 分类、reviewAttempts/acceptanceCases（collect 补）、tokens/costUsd（缺失为 null）。
+  - `collect.sh` 从当前 task report + review/acceptance 本地证据补 metrics，写入 ExecutionReport `spec.metrics`。
+  - `scripts/harness-score.py/.sh`：聚合热报告与归档 bundle，输出 JSON 或 `wiki/harness.md`；
+    `analyze-reports.sh` 自动生成 scorecard；控制平面模板新增每周 `harness-score.yml`。
+  - metrics 包含 contextVersion/contextHash 分段；未知保持 `unknown`，不当 0。
+- 验证：
+  - `bash scripts/selftest.sh` → `selftest: 253 passed, 0 failed`（新增 3 条 metrics/scorecard 用例）。
+  - `./scripts/validate-skills.sh` → OK（31 skills / 8 agents）。
+  - 用例：report 含 metrics；analyzer 生成 wiki/harness.md；合成报告聚合 first-pass/acceptance 正确。
+- 已知限制：token/成本依赖 agent CLI 提供，当前为 null；规则级 originFailure/复发率仍属 TODO-32。

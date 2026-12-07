@@ -146,6 +146,25 @@ if [ -f "$LOCAL_FILE" ]; then
     |{id,scope,kind,enforcement,origin,problem,summary,gate,evidence,status}]' "$LOCAL_FILE" 2>/dev/null || echo '[]')"
 fi
 
+# Task metrics from the current agent-run report (local; no statement upload).
+METRICS='{}'
+RUN_CURRENT="$SVC_DIR/.sdlc/run/current"
+if [ -f "$RUN_CURRENT" ]; then
+  TASK_ID="$(cat "$RUN_CURRENT" 2>/dev/null || true)"
+  RUN_REPORT="$SVC_DIR/.sdlc/run/$TASK_ID/report.json"
+  if [ -n "$TASK_ID" ] && [ -f "$RUN_REPORT" ]; then
+    METRICS="$(jq -c --arg t "$TASK_ID" '.metrics // {} | . + {taskId:$t}' "$RUN_REPORT" 2>/dev/null || echo '{}')"
+    REVIEW_FILE="$SVC_DIR/.sdlc/review/$TASK_ID/reviews.jsonl"
+    if [ -f "$REVIEW_FILE" ]; then
+      METRICS="$(printf '%s' "$METRICS" | jq         --argjson n "$(jq -s 'length' "$REVIEW_FILE" 2>/dev/null || echo 0)"         --argjson f "$(jq -s '[.[]|select(.verdict=="FAIL")]|length' "$REVIEW_FILE" 2>/dev/null || echo 0)"         '. + {reviewAttempts:$n, reviewFails:$f}')"
+    fi
+    ACC_FILE="$SVC_DIR/.sdlc/acceptance/$TASK_ID.json"
+    if [ -f "$ACC_FILE" ]; then
+      METRICS="$(printf '%s' "$METRICS" | jq --argjson n "$(jq '.cases|length' "$ACC_FILE" 2>/dev/null || echo 0)"         '. + {acceptanceCases:$n}')"
+    fi
+  fi
+fi
+
 PREV_HASH="$(jq -r '.lastHash // ""' "$SVC_DIR/sync/state.json" 2>/dev/null || echo "")"
 REVIEW="auto"
 [ "$N_FILES" -gt 20 ] && REVIEW="needs_review"
@@ -156,7 +175,7 @@ REPORT="$(jq -n \
   --arg from "$FROM" --arg to "$TO" --arg review "$REVIEW" --arg prev "$PREV_HASH" \
   --argjson commits "$COMMITS" --argjson files "$CHANGED" --argjson reqs "$REQS" \
   --argjson layers "$LAYERS" --argjson cand "$CANDIDATES" --argjson tests "$TESTS" --argjson arch "$ARCH" --argjson deps "$DEPS" \
-  --argjson local "$LOCAL_FACTS" --argjson verify "$VERIFY" '
+  --argjson local "$LOCAL_FACTS" --argjson verify "$VERIFY" --argjson metrics "$METRICS" '
   {
     apiVersion: "sdlc/v1", kind: "ExecutionReport",
     metadata: { service:$svc, repo:"", type:$type, agent:"collector", trigger:"commit",
@@ -164,6 +183,7 @@ REPORT="$(jq -n \
     spec: { stage:$stage, requirementRefs:$reqs,
             facts: { commits:$commits, filesChanged:$files, layers:$layers,
                      tests:$tests, architectureSignals:$arch, dependencyFilesChanged:$deps },
+            metrics: $metrics,
             interactions: [], decisions: [], ruleViolations: [],
             candidateKnowledge: $cand, localCognition: $local, verify: $verify,
             review: { status:$review } }

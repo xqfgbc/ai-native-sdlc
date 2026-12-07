@@ -73,6 +73,7 @@
             }
           }
         },
+        "metrics": { "type": "object" },
         "ruleViolations": { "type": "array", "items": { "type": "string" } },
         "candidateKnowledge": {
           "type": "array",

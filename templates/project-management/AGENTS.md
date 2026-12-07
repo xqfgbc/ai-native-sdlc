@@ -44,6 +44,12 @@
 `bash scripts/context-audit.sh . --strict --json` 校验 owner、优先级、TTL、trust、预算与 contextHash；
 优先级阶梯冲突时 fail closed；Agent 只能提议，owner 审批。
 
+## 3d. Harness 记分卡
+
+`bash scripts/harness-score.sh . --json` 汇总执行报告里的任务 metrics：首次通过率、耗时、门禁失败、
+review/acceptance 次数、contextVersion；`--markdown` 写 `wiki/harness.md`。缺失 metrics 记 `unknown`，不当 0；
+单独指标不能作为规则有效性的证明，必须结合返工/成本/复发率。
+
 ## 4. 硬规则
 
 - 不开新服务不登记 `services.json`；不登记不算存在。
