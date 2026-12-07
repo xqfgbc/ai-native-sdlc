@@ -30,14 +30,15 @@
 | 会话/任务开始 | 上下文快照 | SessionStart + `agent-run start` | `context-audit` 校验 registry/owner/TTL/trust/budget；写入 contextVersion/contextHash | 无 registry 时记 unknown |
 | 任务/分析 | Harness 记分卡 | `agent-run report` + `collect` + `harness-score.sh` | 首次通过率/耗时/门禁失败/review/acceptance/contextVersion | token/成本缺失记 unknown |
 | 失败/推送 | 棘轮 | pre-push 失败 + `ratchet.sh` | 失败→proposed 草稿；缺 originFailure/激活后复发报告 | 不自动 active |
+| Agent 操作 | `sdlc <domain> <action>` | `scripts/sdlc` | 统一入口，保留 --json/--help/退出码 | 单脚本仍可兼容 |
 | 会话结束 | Stop | `hooks/session-log-guard.sh` | 有实质提交但未写 `sdlc/session-log/` | 显式写日志后放行 |
-| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（257 项）、技能/agent 配置评测 | 无（远端权威） |
+| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（261 项）、技能/agent 配置评测 | 无（远端权威） |
 
 `pre-push` 的"本仓验证"按仓类型分派：
 
 - 服务仓：`scripts/app-verify.sh build` + `test` + `lint`（不含需要 Docker 的 itest）
 - 控制平面仓：`scripts/validate-project.sh .`（创建 `loop/04-build/gates/strict` 后使用 `--strict`）
-- 框架仓：`scripts/selftest.sh`（257 项）
+- 框架仓：`scripts/selftest.sh`（261 项）
 
 安装方式：`core.hooksPath` 是**本地配置**；生成器会写入并在 bootstrap 后启用，新 clone 靠 SessionStart 或 `AGENTS.md` 第 0 步恢复。
 
@@ -157,7 +158,6 @@
 | TODO | 状态 | 前置条件 / 依赖 | 备注 |
 |---|---|---|---|
 | 29 默认沙箱 + 凭证/网络隔离 | ⏸ 暂缓（P3） | 2026-12-07：暂不在框架实现 | 保留为已知风险；不阻塞 08/35/28 |
-| 30 `sdlc` CLI 收敛 | ✅ 可实施（P1） | 需映射现有 55 个脚本 | 一个入口，脚本作内部实现 |
 | 31 MEMORY/HANDOFF 与自动记忆 | ✅ 可实施（P1） | 需定文件格式与提取规则 | 服务模板 + Stop hook |
 | 33 上下文瘦身与目录规则 | ✅ 可实施（P1） | 依赖 35 的 registry/优先级 | 瘦身是治理后的优化 |
 | 34 Eval 任务集 + 行为 harness | ⚠️ 有条件（P2） | 需收集 20–50 个真实任务 | 固定基准，防止规则堆叠 |
@@ -165,10 +165,10 @@
 **全局前置条件**（每条都适用）：
 
 1. 按 §4 要求先走 `loop/01-intent → 02-spec → 03-plan`，plan 写明改动文件与验证命令；
-2. 新增门禁必须带 selftest 用例（当前基线 257 项，改完同步 §1 计数）；
+2. 新增门禁必须带 selftest 用例（当前基线 261 项，改完同步 §1 计数）；
 3. 完成后按文件头的归档规则移入 `todo-archive.md`。
 
-**建议顺序**：30 → 31 → 33 → 34；29 暂缓。
+**建议顺序**：31 → 33 → 34；29 暂缓。
 先控制影响半径（08/29），再治理上下文（35），然后用版本化上下文做度量（28）；没有 35，28 的指标无法归因。
 
 
@@ -216,7 +216,7 @@
 | 没有默认沙箱/凭证/网络隔离 | hooks 防误操作，但 Agent 在宿主机、能访问本机凭证 | 29（暂缓，风险接受） |
 | 权限三档与 push 审批 | ✅ `permission-gate` + 人类签名 token；pre-push 校验 | 已对齐 |
 | 上下文无注册/优先级/版本/新鲜度 | ✅ `context-registry` + audit + snapshot；冲突仍有文档裁定 | 已对齐 v1 |
-| 工具面过宽 | 55 个脚本，职责重叠 | 30 |
+| 工具面过宽 | ✅ `sdlc` 统一入口；单脚本保留兼容 | 已对齐 v1 |
 | 跨会话记忆/交接不标准 | 有 S1/S2/session-log，无 MEMORY/HANDOFF、自动写入 | 31 |
 | 棘轮链路手工 | ✅ `ratchet capture/report`；originFailure + 复发候选退役 | 已对齐 v1 |
 | 上下文偏厚、无目录规则 | AGENTS 254 行、无 `.claude/rules/`、计数手改 | 33（P1） |
@@ -237,17 +237,6 @@
   5. 沙箱不可用时 fail closed（或显式 `SDL_SANDBOX=off` + 人类理由）。
 - 验收（恢复该 TODO 时）：默认任务在 worktree/容器内；Agent 环境看不到长期 secret；未授权出站被拦；提示注入 fixture 不触发危险工具；selftest 覆盖降级与拒绝。
 - 当前风险接受：框架只用 hooks/权限/审计降低风险，不宣称提供运行时隔离；涉及凭证/生产数据时由人类在隔离环境执行。
-
-### [ ] TODO-30（P1）`sdlc` CLI 收敛
-
-- 现状：55 个脚本，职责重叠（change/agent-run/red-check/bug/acceptance/api-contract/review），Agent 容易选错；帮助与 JSON 输出不完全一致。
-- 目标：一个入口 `sdlc <domain> <action>`，脚本保留为内部实现；工具越少越锋利。
-- 步骤：
-  1. 设计命令树：`sdlc task|review|accept|api|bug|report|gate|cognition|verify`，映射现有脚本。
-  2. 统一 `--json`、`--help`、错误码、`--dry-run`；旧脚本保留兼容并打印弃用提示。
-  3. 为每个命令提供 typed JSON schema（后续可暴露为 MCP tool）。
-  4. 更新 skills/AGENTS/CLAUDE 只指向 `sdlc`，不再教 55 个脚本名。
-- 验收：核心流程可用 `sdlc` 跑通；旧入口兼容；`sdlc --help` 覆盖所有域；selftest 覆盖命令映射与 JSON。
 
 ### [ ] TODO-31（P1）MEMORY/HANDOFF 与自动记忆
 
@@ -319,6 +308,8 @@ git checkout main && git push gate-test main                 # 应被拦
 
 ## 7. 变更记录
 
+- 2026-12-07：完成并归档 TODO-30（`sdlc` CLI 收敛）：统一入口映射 task/review/accept/api/bug/context/
+  report/verify/gate/cognition/push，保留单脚本兼容；selftest 261 项。
 - 2026-12-07：完成并归档 TODO-32（棘轮自动化）：`ratchet capture/report`、pre-push 失败自动草稿、
   originFailure 入 pack、review 标黄、复发候选退役；selftest 257 项。
 - 2026-12-07：完成并归档 TODO-28（Harness 记分卡）：agent-run/collect metrics、`harness-score.sh`、

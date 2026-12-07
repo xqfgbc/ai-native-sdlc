@@ -160,6 +160,22 @@ bash scripts/context-audit.sh . --strict --json
 - `contextVersion/contextHash` 会写入 agent-run report，便于按上下文版本归因。
 - 复杂/冲突/优先级变更走 PR + owner 审批；Agent 只能提议。
 
+## 2l. 统一入口
+
+优先用 `bash scripts/sdlc <domain> <action>`：
+
+```bash
+bash scripts/sdlc task start --id <task> --paths "src/main/**"
+bash scripts/sdlc review record --task <task> --verdict PASS ...
+bash scripts/sdlc accept check --task <task> --json
+bash scripts/sdlc api verify --json
+bash scripts/sdlc bug create --id BUG-1 --title "..."
+bash scripts/sdlc context audit --strict --json
+bash scripts/sdlc verify all
+```
+
+`scripts/` 下的单脚本保留为内部实现与兼容入口；不要在新文档里继续扩散脚本名。
+
 ## 3. 采集与上传
 - commit 触发 `.sdlc/collect.sh`：增量采集（上次 sha → HEAD）→ `sync/reports/<toSha>.json` → 上传管理仓。
 - **facts 确定性提取**，AI 只产出候选认知；`review.status` 由确定性规则判定。

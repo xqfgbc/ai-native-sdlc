@@ -56,6 +56,8 @@ FILES=(
   "scripts/push-approval.py|scripts/push-approval.py"
   "scripts/context-audit.sh|scripts/context-audit.sh"
   "scripts/context-audit.py|scripts/context-audit.py"
+  "scripts/sdlc|scripts/sdlc"
+  "scripts/sdlc.py|scripts/sdlc.py"
   "config/permissions.json|sdlc/permissions.json"
   "scripts/ci-verify.sh|scripts/ci-verify.sh"
   "scripts/change.sh|scripts/change.sh"

@@ -17,7 +17,7 @@ AI-Native SDLC 的**工厂/模板仓**，生成项目仓与服务仓，不承载
 
 ## 框架仓验证（根目录没有 Gradle 工程）
 
-- `bash scripts/selftest.sh` —— 应 **257 项全绿**
+- `bash scripts/selftest.sh` —— 应 **261 项全绿**
 - `bash scripts/e2e-knowledge-loop.sh` —— 临时项目里跑完整知识闭环（`--keep` 保留现场）
 - `./scripts/validate-skills.sh` —— 应 **OK（31 skills / 8 agents）**
 - `bash -n scripts/*.sh` —— shell 语法检查
@@ -80,6 +80,11 @@ AI-Native SDLC 的**工厂/模板仓**，生成项目仓与服务仓，不承载
 - 确定性门禁：`hooks/spring-guard.sh`、生成的 `ArchitectureTest`、`scripts/check-endpoints.sh`、CI
 - 知识分层：服务本地规则（S1）用 `scripts/local-cognition.sh`，statement 不出服务仓，collect 只上报
   `origin/problem/summary/gate` 证据；只有项目级（S2）规则才进 control-plane 签核与下发
+
+## 统一入口
+
+优先用 `bash scripts/sdlc <domain> <action>`；域：task/review/accept/api/bug/context/report/verify/gate/cognition/push。
+`scripts/` 下的单脚本仍可用，但新技能/文档应指向 `sdlc`。
 
 ## 知识闭环与新门禁（快速命令）
 

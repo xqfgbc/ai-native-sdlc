@@ -26,7 +26,7 @@
 ```bash
 # 0) clone 后先启用确定性护栏（幂等）；Claude Code 会在会话开始时自动执行
 bash scripts/install-hooks.sh
-#    框架自检：应 257 项全绿
+#    框架自检：应 261 项全绿
 bash scripts/selftest.sh
 
 # 1) 生成控制平面仓（项目管理仓：控制平面 + 实时 wiki）
@@ -171,7 +171,7 @@ jq .trustLevel service.json
 bash scripts/autopilot-gate.sh
 ```
 
-- 框架自检：`bash scripts/selftest.sh`（257 项）。
+- 框架自检：`bash scripts/selftest.sh`（261 项）。
 - 闭环端到端：`bash scripts/e2e-knowledge-loop.sh [--keep|--json]`（临时项目，不碰真实仓）。
 - 技能/子代理配置：`./scripts/validate-skills.sh`（31 skills / 8 agents）。
 - 设计说明：`DESIGN.md` §10（信任阶梯）、`docs/agent-support-matrix.md`（agent 适配/拆分）。
@@ -241,4 +241,4 @@ bash scripts/chain-ledger.sh . --check
 
 ---
 
-> 一行证明：`bash scripts/selftest.sh` → `selftest: 257 passed, 0 failed`。
+> 一行证明：`bash scripts/selftest.sh` → `selftest: 261 passed, 0 failed`。

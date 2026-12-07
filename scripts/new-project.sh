@@ -74,6 +74,7 @@ cp "$ROOT/scripts/analyze-reports.sh" "$ROOT/scripts/validate-project.sh" \
    "$ROOT/scripts/context-audit.sh" "$ROOT/scripts/context-audit.py" \
    "$ROOT/scripts/harness-score.sh" "$ROOT/scripts/harness-score.py" \
    "$ROOT/scripts/ratchet.sh" "$ROOT/scripts/ratchet.py" \
+   "$ROOT/scripts/sdlc" "$ROOT/scripts/sdlc.py" \
    "$ROOT/scripts/validate-schema.py" "$TARGET/scripts/"
 chmod +x "$TARGET"/scripts/*.sh
 

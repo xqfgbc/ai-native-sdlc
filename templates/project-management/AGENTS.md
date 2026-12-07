@@ -56,6 +56,11 @@ review/acceptance 次数、contextVersion；`--markdown` 写 `wiki/harness.md`�
 生成 `proposed` 草稿并记录 `originFailure`；人补正文并签核，不得自动 active。
 `bash scripts/ratchet.sh . report --json` 标出缺少 originFailure 的规则和“激活后仍复发”的候选退役规则。
 
+## 3f. 统一入口
+
+优先用 `bash scripts/sdlc <domain> <action>`；控制平面常用 `report score/archive/prune`、`gate list/claim/done`、
+`context audit`、`cognition list/context`。单脚本保留为内部实现。
+
 ## 4. 硬规则
 
 - 不开新服务不登记 `services.json`；不登记不算存在。

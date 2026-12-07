@@ -34,6 +34,7 @@
 | TODO-35 | 上下文管道治理 v1 | 2026-12-07 | `selftest: 250 passed`；见条目 |
 | TODO-28 | Harness 记分卡与度量 | 2026-12-07 | `selftest: 253 passed`；见条目 |
 | TODO-32 | 棘轮自动化：失败 → 规则 → 门禁 | 2026-12-07 | `selftest: 257 passed`；见条目 |
+| TODO-30 | `sdlc` CLI 收敛 | 2026-12-07 | `selftest: 261 passed`；见条目 |
 | TODO-20 | S1 → S2 提升脚手架 | 2026-12-01 | `selftest: 230 passed`；见条目 |
 | TODO-21 | skill/lesson/context 物化与分发 | 2026-12-01 | `selftest: 230 passed`；见条目 |
 | TODO-22 | 新服务初始认知 | 2026-12-01 | `selftest: 230 passed`；见条目 |
@@ -449,3 +450,16 @@
   - `./scripts/validate-skills.sh` → OK（31 skills / 8 agents）。
   - 用例：失败→proposed；重复失败去重并累加；激活后复发进入 candidateRetire；缺 originFailure 被列出。
 - 已知限制：复发判定基于同一 failure signature；规则是否真正有效仍需结合 TODO-28 的 scorecard 与人工复盘。
+
+### [x] TODO-30（P1）`sdlc` CLI 收敛
+
+- 完成：2026-12-07
+- 改动：
+  - 新增 `scripts/sdlc` + `scripts/sdlc.py`：域 `task/review/accept/api/bug/context/report/verify/gate/cognition/push`，
+    参数（含 `--json/--help`）与退出码透传给原脚本；单脚本保留为内部实现/兼容入口。
+  - 生成器/`sync-guardrails` 下发；服务/控制平面模板 AGENTS/CLAUDE 统一指向 `sdlc`。
+- 验证：
+  - `bash scripts/selftest.sh` → `selftest: 261 passed, 0 failed`（新增 4 条 CLI 用例）。
+  - `./scripts/validate-skills.sh` → OK（31 skills / 8 agents）。
+  - 用例：help 列出域；context audit/api validate 通过 sdlc 路由；服务仓带入口。
+- 已知限制：v1 是公平转发，不做参数校验/统一错误码映射；typed schema/MCP 后续再做。

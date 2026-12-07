@@ -178,6 +178,14 @@ demo_pack_ver="$(jq -r '.metadata.version' "$WORK/demo-control-plane/knowledge/p
 CTX="$WORK/demo-order-service-management"
 [ -f "$CTX/sdlc/context-registry.json" ] && [ -f "$CTX/scripts/context-audit.sh" ] \
   && ok "service repo ships a context registry" || bad "context registry shipped"
+[ -f "$CTX/scripts/sdlc" ] && [ -f "$CTX/scripts/sdlc.py" ] \
+  && ok "service repo ships the sdlc entrypoint" || bad "sdlc entrypoint"
+( cd "$CTX" && bash scripts/sdlc --help | grep -q 'task' ) \
+  && ok "sdlc help lists domains" || bad "sdlc help"
+( cd "$CTX" && bash scripts/sdlc context audit --strict --json | jq -e '.ok==true' >/dev/null ) \
+  && ok "sdlc routes context audit" || bad "sdlc context route"
+( cd "$CTX" && bash scripts/sdlc api validate --json | jq -e '.ok==true' >/dev/null ) \
+  && ok "sdlc routes api validate" || bad "sdlc api route"
 ( cd "$CTX" && bash scripts/context-audit.sh . --strict --json | jq -e '.ok==true' >/dev/null ) \
   && ok "context audit passes on the template registry" || bad "context audit"
 ctx1="$(cd "$CTX" && bash scripts/context-audit.sh . --snapshot --json | jq -r '.contextHash')"

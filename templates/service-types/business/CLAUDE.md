@@ -12,6 +12,11 @@
 
 `apis/` controller + DTO；`configuration/` 配置；`domain/` 服务/事件/DTO；`infrastructure/{client,converters,entity,repository}`；`consumer/`、`message/`、`utils/`、`security/`、`enums/`、`mappers/`。详见 `AGENTS.md`。
 
+## 统一入口
+
+优先用 `bash scripts/sdlc <domain> <action>`（task/review/accept/api/bug/context/report/verify/gate/cognition/push）；
+单脚本仍可用但作为内部实现。
+
 ## 开工
 
 1. 读 `AGENTS.md`；新 clone 的首个会话会自动执行 `scripts/install-hooks.sh`（其他 agent 见 AGENTS 第 0 步）。
