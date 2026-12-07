@@ -159,7 +159,6 @@
 | TODO | 状态 | 前置条件 / 依赖 | 备注 |
 |---|---|---|---|
 | 29 默认沙箱 + 凭证/网络隔离 | ⏸ 暂缓（P3） | 2026-12-07：暂不在框架实现 | 保留为已知风险；不阻塞 08/35/28 |
-| 33 上下文瘦身与目录规则 | ✅ 可实施（P1） | 依赖 35 的 registry/优先级 | 瘦身是治理后的优化 |
 | 34 Eval 任务集 + 行为 harness | ⚠️ 有条件（P2） | 需收集 20–50 个真实任务 | 固定基准，防止规则堆叠 |
 
 **全局前置条件**（每条都适用）：
@@ -168,7 +167,7 @@
 2. 新增门禁必须带 selftest 用例（当前基线 268 项，改完同步 §1 计数）；
 3. 完成后按文件头的归档规则移入 `todo-archive.md`。
 
-**建议顺序**：33 → 34；29 暂缓。
+**建议顺序**：34；29 暂缓。
 先控制影响半径（08/29），再治理上下文（35），然后用版本化上下文做度量（28）；没有 35，28 的指标无法归因。
 
 
@@ -219,7 +218,7 @@
 | 工具面过宽 | ✅ `sdlc` 统一入口；单脚本保留兼容 | 已对齐 v1 |
 | 跨会话记忆/交接 | ✅ 统一 CognitionEntry + HANDOFF.md；MEMORY 渲染；SessionStart 注入 | 已对齐 v1 |
 | 棘轮链路手工 | ✅ `ratchet capture/report`；originFailure + 复发候选退役 | 已对齐 v1 |
-| 上下文偏厚、无目录规则 | AGENTS 254 行、无 `.claude/rules/`、计数手改 | 33（P1） |
+| 上下文偏厚、无目录规则 | ✅ AGENTS 203 行、`.claude/rules/`、计数由 `doc-counts.sh` 生成 | 已对齐 |
 | 评估与行为 harness 弱 | 1 个真实 eval 任务；无覆盖率/变异/flaky | 34 |
 
 **不要重做**：hooks/CI/报告哈希链、S1/S2 签核与退役、agent-run/review/acceptance/API 契约、多 agent 适配与 selftest。
@@ -237,17 +236,6 @@
   5. 沙箱不可用时 fail closed（或显式 `SDL_SANDBOX=off` + 人类理由）。
 - 验收（恢复该 TODO 时）：默认任务在 worktree/容器内；Agent 环境看不到长期 secret；未授权出站被拦；提示注入 fixture 不触发危险工具；selftest 覆盖降级与拒绝。
 - 当前风险接受：框架只用 hooks/权限/审计降低风险，不宣称提供运行时隔离；涉及凭证/生产数据时由人类在隔离环境执行。
-
-### [ ] TODO-33（P1）上下文瘦身与目录级规则
-
-- 现状：`AGENTS.md` 254 行、`CLAUDE.md` 106 行；没有目录级 rules；计数/版本靠手改，容易过期。
-- 目标：`AGENTS.md` 是地图不是手册；细节按需加载；上下文预算明确。
-- 步骤：
-  1. 把 `AGENTS.md` 压到“导航 + 硬规则 + 指针”，细节移到 skills/docs。
-  2. 增加 `.claude/rules/` 目录级规则（apis/domain/infrastructure/tests）。
-  3. 定义上下文预算与压缩策略（何时开子 agent、何时写文件、何时压缩）。
-  4. 计数/技能数/版本由脚本生成，禁止手改；增加 docs freshness 检查。
-- 验收：AGENTS/CLAUDE 行数下降且信息不丢失；目录规则被加载；计数由脚本生成；selftest 覆盖。
 
 ### [ ] TODO-34（P2）Eval 任务集 + 行为 harness
 
@@ -297,6 +285,8 @@ git checkout main && git push gate-test main                 # 应被拦
 
 ## 7. 变更记录
 
+- 2026-12-07：完成并归档 TODO-33（上下文瘦身/目录规则）：AGENTS 265→203 行、阶段/技术栈细则外移、
+  `.claude/rules/`、`docs/context-budget.md`、`doc-counts.sh`；selftest 272 项。
 - 2026-12-07：完成并归档 TODO-31（统一 CognitionEntry + HANDOFF）：`sdlc cognition`、`sdlc handoff`、
   MEMORY.md 渲染、SessionStart 注入、agent-run 自动 HANDOFF；selftest 268 项。
 - 2026-12-07：按“一个 CognitionEntry + 纯 HANDOFF 文件”方案重写 TODO-31，避免与 S1/S2 重复存储/评审。

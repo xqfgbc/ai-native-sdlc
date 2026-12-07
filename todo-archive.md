@@ -36,6 +36,7 @@
 | TODO-32 | 棘轮自动化：失败 → 规则 → 门禁 | 2026-12-07 | `selftest: 257 passed`；见条目 |
 | TODO-30 | `sdlc` CLI 收敛 | 2026-12-07 | `selftest: 261 passed`；见条目 |
 | TODO-31 | 统一 CognitionEntry + HANDOFF 文件 | 2026-12-07 | `selftest: 268 passed`；见条目 |
+| TODO-33 | 上下文瘦身与目录级规则 | 2026-12-07 | `selftest: 272 passed`；见条目 |
 | TODO-20 | S1 → S2 提升脚手架 | 2026-12-01 | `selftest: 230 passed`；见条目 |
 | TODO-21 | skill/lesson/context 物化与分发 | 2026-12-01 | `selftest: 230 passed`；见条目 |
 | TODO-22 | 新服务初始认知 | 2026-12-01 | `selftest: 230 passed`；见条目 |
@@ -482,3 +483,18 @@
   - 用例：service entry active + MEMORY 渲染；HANDOFF 写入/注入；agent-run 自动 HANDOFF；
     project proposal→verify→active；无第二套存储。
 - 已知限制：HANDOFF 是纯文件，不做历史版本/冲突检测；stale/conflict 由 owner/TTL/人工处理。
+
+### [x] TODO-33（P1）上下文瘦身与目录级规则
+
+- 完成：2026-12-07
+- 改动：
+  - `AGENTS.md` 265→203 行：阶段细则移到 `docs/stage-handbook.md`，技术栈/常见错误移到 `docs/stack-rules.md`；
+    正文只保留导航、硬规则、指针。
+  - 新增 `docs/context-budget.md`：AGENTS/CLAUDE/服务 AGENTS/rules/skills 的行数预算与压缩/子 agent 规则。
+  - 服务模板新增 `.claude/rules/{apis,domain,infrastructure,tests}.md`；控制平面 `.claude/rules/project.md`。
+  - `scripts/doc-counts.sh --write/--check` 生成/校验技能、代理、selftest 计数；`docs/generated/counts.{json,md}`。
+  - README 文档索引补充阶段/技术栈/上下文预算/生成计数。
+- 验证：
+  - `bash scripts/selftest.sh` → `selftest: 272 passed, 0 failed`（新增 4 条上下文/计数/规则用例）。
+  - `./scripts/validate-skills.sh` → OK（31 skills / 8 agents）。
+  - 用例：AGENTS ≤220 行；`doc-counts --check` 通过；服务仓带四个目录规则文件。

@@ -95,67 +95,19 @@ intent/<YYYY-MM-DD>-<slug>/
 
 ## 4. 阶段手册
 
-### 阶段 1 — Plan · 触发：想法、工单、事故
+| 阶段 | 触发 | 产物 | 技能 | 门禁 |
+|---|---|---|---|---|
+| 1 Plan | 想法/工单/事故 | `intent/<date>-<slug>/intent.md` | capture-intent | product owner 接受 |
+| 2 Design | 已接受 intent | `spec.md` | requirements-and-design | product owner 签 spec；policy owner 解决关注点 |
+| 3a Plan | 已接受 spec | `plan.md` | implementation-plan | engineer 接受 |
+| 3b Build | 已接受 plan | 按工作项 commit | implement-change / agent-run | 每项 verify-work；偏离 plan 同步更新 |
+| 3c Scaffold | 新服务 | 服务仓 + 注册表 | scaffold-microservice | 命名/模板检查 |
+| 4 Test | 持续 | 测试/证据 | verify-work / spring-testing | build/test/lint/itest 粘贴输出；bug 先红后绿 |
+| 5 Deploy | 绿色流水线 | PR / GitOps | pr-review / gitops-deploy | code owner + `RELEASE_APPROVAL`；CI 不 `kubectl apply` |
+| 6 Maintain | breach/事故/渠道 | 新 `intent.md` | incident-to-intent / retro-to-rule | 3σ 只能开 PR 或预批准 runbook |
 
-指令：把意图**只捕获一次**，用提出者自己的话，作为版本化产物。
-
-- 加载技能：**capture-intent**。
-- 产物：`intent/<YYYY-MM-DD>-<slug>/intent.md`。
-- 门禁：product owner 接受（由合并记录）。被拒也保留目录，不删。
-- 度量：首次对话到提交 `intent.md` 的时间。
-
-### 阶段 2 — Design · 触发：已接受 intent
-
-指令：需求与设计一次完成，写 spec 时就应用策略，而不是几周后在评审里发现。
-
-- 加载技能：**requirements-and-design**。
-- 产物：`spec.md` 与 intent 一起提交。
-- 门禁：product owner 签 spec；每个 flagged concern 由具名 policy owner 解决后才给工程看。
-- 度量：intent→spec 耗时；build 开始后的 spec 返工。
-
-### 阶段 3 — Build · 触发：已接受 spec
-
-指令：没有接受的 plan 不实现；组织知识放在 agent 会读的文件里；护栏以代码运行。
-
-1. **3a — Plan。** 加载技能：**implementation-plan**（plan 模式）。产物：`plan.md`。门禁：engineer 接受。
-2. **3b — Implement。** 加载技能：**implement-change**。按顺序执行工作项；现实偏离 plan 时，在同一 commit 更新 `plan.md`。
-3. **3c — 新服务？** 加载技能：**scaffold-microservice**（框架仓内用 `scripts/new-service-repo.sh`）。
-4. **3d — Verify。** 每个工作项后加载 **verify-work**，不是最后才跑。
-
-治理：常规变更是 engineer 批准；涉及 schema、鉴权模型、资金、跨服务契约的升级到 tech lead/architect（§7）。
-
-### 阶段 4 — Test · 触发：持续
-
-指令：每个会话在给人看之前先检查自己的工作。
-
-- **verify-work** 反馈循环强制，每个工作项后跑：build、test、lint、itest，并粘贴输出。
-- bug 修复：先写失败测试并提交，再让它通过且不改测试（fix 任务期间 hook 强制）。
-- 改 `AGENTS.md`、`CLAUDE.md`、`.claude/**`、`.codex/**`、`.opencode/**`、`.agents/**`、`evals/**` 必须保持 eval 套件绿
-  （预算允许时 `python3 evals/run.py`；CI 在这些路径的 PR 上跑）。
-- 度量：agent 变更的首次 CI 通过率。
-
-### 阶段 5 — Deploy · 触发：绿色流水线
-
-指令：评审双向进行，治理边做边执行——你做到生产门之前，绝不越过。
-
-- 加载技能：**pr-review**。在请求评审前先对自己的 PR 跑 `REVIEW.md` 三遍；先处理发现再让人读 diff。
-- 独立 reviewer agent 对传入 PR 跑 **pr-review**。发现项不批准也不阻塞 PR；要求 code owner 批准的分支保护才是门禁。
-- 部署是 **GitOps**（加载 **gitops-deploy**）：infra 仓是真相源，Flux CD reconcile 到 EKS。CI 只构建/推镜像，绝不 `kubectl apply`。
-  生产部署需要发布经理的 `RELEASE_APPROVAL`（`production-gate` hook 强制）。你准备发布，不授权发布。
-- 度量：首次评审耗时；无需人碰分支就解决的发现占比。
-
-### 阶段 6 — Maintain · 触发：控制带越界、事故、渠道请求
-
-指令：循环闭合。agent 找到的东西作为新 intent 重新进入流水线。
-
-- 加载技能：**incident-to-intent**。
-- 读 `config/bands.yaml` 的指标层级：1σ 只记录；2σ 只读诊断；3σ 提议——开 PR 进评审门，或触发预批准 runbook
-  `docs/runbook-rollback-deploy.md`。绝不在评审门外应用生产修复。
-- 注意：`config/bands.yaml` 目前只是阈值配置，**没有内置检测器**；外部监控/CI 未接入前，不得声称控制带门禁已生效。
-- 产物：诊断写成新 `intent/<date>-<slug>/intent.md`，像其他变更一样走阶段 1。
-- 度量：breach 到 intent 的时间；同类重复事故（每次修复加一条 eval）。
-
----
+**硬约束**：没有接受的 plan 不写代码；每个工作项后验证；生产修复不得绕过评审门；`config/bands.yaml` 目前只是阈值配置，未接检测器。
+**详细步骤/度量**：`docs/stage-handbook.md`。
 
 ## 5. 技能索引 — 加载这些而不是即兴发挥
 
@@ -230,29 +182,15 @@ Codex、opencode、DeepSeek Harness 原生读取；`.claude/skills/<name>/` 是�
 
 ## 8. 技术栈（normative — 不要偏离）
 
-- **语言/构建：** Java 21、Gradle（Kotlin DSL + version catalog）。版本锁在 `gradle/libs.versions.toml`，
-  经 `platform` 模块导出；由平台团队维护——功能变更里绝不自行升级。
-- **框架：** Spring Boot 4.1.x（锁 `4.1.3`；请求的 `4.1.5` 未发布）+ Spring Cloud `2025.1.5`。
-  Boot 4 改名：`spring-boot-starter-webmvc`（非 `-web`）、`@MockitoBean`（非 `@MockBean`）。
-- **服务发现：** Kubernetes 原生（`spring-cloud-starter-kubernetes-client`）。**不要加 Eureka。**
-- **配置：** Spring Cloud Config（config-server + `spring-cloud-starter-config` 客户端；`spring.config.import: optional:configserver:`）。
-- **数据库：** 生产 AWS RDS PostgreSQL；本地 H2；集成测试 Testcontainers PostgreSQL。secrets 走 ESO/IRSA，绝不提交。
-- **部署：** AWS EKS + **Flux CD GitOps**，双仓（服务仓 / infra 仓 + Spring Cloud Config source）。环境 `dev`/`uat`/`prod`。
-  CI：GitHub Actions（build/test/lint → 推 ECR；Flux reconcile）。
-- **模块布局（business）：** `apis/`（控制器 + DTO）、`configuration/`（配置）、`domain/`（领域服务/事件/DTO）、`infrastructure/{client,converters,entity,repository}/`、`consumer/`、`message/`、`utils/`、`security/`、`enums/`、`mappers/`。
-  共享基础设施：config-server（8888）、gateway（8080）、业务 8081+。
-
-### 常见 Spring 错误（技能里有完整规则；这些是重复犯的）
-
-- field `@Autowired` 而非构造器注入；`@Transactional` 加在 private/final 方法或自调用（静默无效）。
-- 控制器返回 JPA 实体；N+1；`open-in-view: true`；生产 `ddl-auto: update`；无界 `findAll()`。
-- Boot 4 代码里用 Boot 3 API：`@MockBean`、`spring-boot-starter-web`、`spring-cloud-starter-gateway`（已移除/改名）。
-- 缺 `@Valid`/`@Validated`；`@ConfigurationProperties` 没加 `@Validated`。
-- 出站调用无超时/断路器；重试非幂等调用。
-- **确定性门禁：** `hooks/spring-guard.sh`（Boot 4 / JPA 配置）、生成的 `ArchitectureTest`（ArchUnit 分层 + field 注入）、
-  `scripts/check-endpoints.sh`（API 安全）、CI。
-
----
+- Java 21、Spring Boot **4.1.3**、Spring Cloud **2025.1.5**、Gradle Kotlin DSL + version catalog；
+  `gradle/libs.versions.toml` 与 `platform` 由平台团队维护，功能变更不得自行升级。
+- Kubernetes 原生发现（**不加 Eureka**）；Spring Cloud Config（`optional:configserver:`）；生产 RDS PostgreSQL，
+  本地 H2，itest Testcontainers PostgreSQL；secrets 走 ESO/IRSA。
+- 部署 EKS + Flux CD GitOps；CI 只构建/测试/推镜像，绝不 `kubectl apply`。
+- business 包布局：`apis/`、`configuration/`、`domain/`、`infrastructure/{client,converters,entity,repository}/`、
+  `consumer/`、`message/`、`utils/`、`security/`、`enums/`、`mappers/`。
+- **细则与常见错误**：`docs/stack-rules.md`；确定性门禁：`spring-guard.sh`、`ArchitectureTest`、
+  `check-endpoints.sh`、CI。
 
 ## 9. 会话总结 — 报告什么
 

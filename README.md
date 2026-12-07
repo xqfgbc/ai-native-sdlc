@@ -26,7 +26,7 @@
 ```bash
 # 0) clone 后先启用确定性护栏（幂等）；Claude Code 会在会话开始时自动执行
 bash scripts/install-hooks.sh
-#    框架自检：应 268 项全绿
+#    框架自检：应 272 项全绿
 bash scripts/selftest.sh
 
 # 1) 生成控制平面仓（项目管理仓：控制平面 + 实时 wiki）
@@ -171,7 +171,7 @@ jq .trustLevel service.json
 bash scripts/autopilot-gate.sh
 ```
 
-- 框架自检：`bash scripts/selftest.sh`（268 项）。
+- 框架自检：`bash scripts/selftest.sh`（272 项）。
 - 闭环端到端：`bash scripts/e2e-knowledge-loop.sh [--keep|--json]`（临时项目，不碰真实仓）。
 - 技能/子代理配置：`./scripts/validate-skills.sh`（31 skills / 8 agents）。
 - 设计说明：`DESIGN.md` §10（信任阶梯）、`docs/agent-support-matrix.md`（agent 适配/拆分）。
@@ -234,6 +234,10 @@ bash scripts/chain-ledger.sh . --check
 |---|---|
 | 交付清单 + 使用手册 | `DELIVERY.md` |
 | 设计方案 | `DESIGN.md` |
+| 阶段细则 | `docs/stage-handbook.md` |
+| 技术栈细则/常见错误 | `docs/stack-rules.md` |
+| 上下文预算/压缩 | `docs/context-budget.md` |
+| 生成计数 | `docs/counts.md` |
 | 需求/决策 | `docs/decisions.md` |
 | 工厂使用 | 本文 §2 + `DELIVERY.md` §1 |
 | GitHub 自动化 | `docs/github-automation.md` |
@@ -259,4 +263,4 @@ bash scripts/chain-ledger.sh . --check
 
 ---
 
-> 一行证明：`bash scripts/selftest.sh` → `selftest: 268 passed, 0 failed`。
+> 一行证明：`bash scripts/selftest.sh` → `selftest: 272 passed, 0 failed`。

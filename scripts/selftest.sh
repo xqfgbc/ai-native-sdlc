@@ -1247,6 +1247,17 @@ jq -e '.status=="proposed" and .scope=="project"' "$RCP/knowledge/proposals/$cog
 jq -e --arg id "$cog_id" '.items[]|select(.id==$id and .status=="active")' "$RCP/knowledge/pack.json" >/dev/null \
   && ok "project cognition activates after human verify" || bad "project cognition active"
 
+# 6j. Context slimming, directory rules and generated counts.
+[ -f "$ROOT/docs/context-budget.md" ] && [ -f "$ROOT/docs/stage-handbook.md" ] && [ -f "$ROOT/docs/stack-rules.md" ] \
+  && ok "context budget/stage/stack docs exist" || bad "context docs"
+[ "$(wc -l < "$ROOT/AGENTS.md" | tr -d ' ')" -le 220 ] \
+  && ok "AGENTS.md stays within the context budget" || bad "AGENTS.md budget"
+bash "$ROOT/scripts/doc-counts.sh" --check >/dev/null \
+  && ok "doc counts are generated and current" || bad "doc counts"
+[ -f "$CTX/.claude/rules/apis.md" ] && [ -f "$CTX/.claude/rules/domain.md" ] \
+  && [ -f "$CTX/.claude/rules/infrastructure.md" ] && [ -f "$CTX/.claude/rules/tests.md" ] \
+  && ok "service repo ships directory rules" || bad "directory rules"
+
 # 7. framework skills config
 "$ROOT/scripts/validate-skills.sh" >/dev/null && ok "validate-skills passes" || bad "validate-skills"
 
