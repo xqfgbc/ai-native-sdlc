@@ -152,13 +152,14 @@
 
 | TODO | 状态 | 前置条件 / 依赖 | 备注 |
 |---|---|---|---|
-| 08 权限三档 + push 审批 | ✅ 可实施（P0） | 先调研各 agent 的可识别身份信号 | 禁止启发式；人类终端保持原行为 |
-| 28 Harness 记分卡 | ✅ 可实施（P0） | 需定 metrics 字段与采集点 | 先度量，再加规则 |
-| 29 默认沙箱 + 凭证/网络隔离 | ⚠️ 有条件（P0） | 需选 worktree/容器方案与凭证代理 | 最大安全缺口 |
+| 08 权限三档 + push 审批 | ✅ 可实施（P0-a） | 先调研各 agent 的可识别身份信号 | 禁止启发式；人类终端保持原行为 |
+| 35 上下文管道治理 v1 | ✅ 可实施（P0-b） | 需定 registry schema 与优先级阶梯 | 先治理“看到什么/哪一版” |
+| 28 Harness 记分卡 | ⚠️ 有条件（P1） | 依赖 35 的 contextVersion/contextHash | 先有上下文归因，再谈效果 |
+| 29 默认沙箱 + 凭证/网络隔离 | ⚠️ 有条件（P0-c） | 需选 worktree/容器方案与凭证代理 | 最大安全缺口 |
 | 30 `sdlc` CLI 收敛 | ✅ 可实施（P1） | 需映射现有 55 个脚本 | 一个入口，脚本作内部实现 |
 | 31 MEMORY/HANDOFF 与自动记忆 | ✅ 可实施（P1） | 需定文件格式与提取规则 | 服务模板 + Stop hook |
 | 32 棘轮自动化 | ⚠️ 有条件（P1） | 依赖失败证据/CI 失败格式 | 每条规则可追溯到失败 |
-| 33 上下文瘦身与目录规则 | ✅ 可实施（P2） | 无 | 计数由脚本生成 |
+| 33 上下文瘦身与目录规则 | ✅ 可实施（P1） | 依赖 35 的 registry/优先级 | 瘦身是治理后的优化 |
 | 34 Eval 任务集 + 行为 harness | ⚠️ 有条件（P2） | 需收集 20–50 个真实任务 | 固定基准，防止规则堆叠 |
 
 **全局前置条件**（每条都适用）：
@@ -167,8 +168,8 @@
 2. 新增门禁必须带 selftest 用例（当前基线 230 项，改完同步 §1 计数）；
 3. 完成后按文件头的归档规则移入 `todo-archive.md`。
 
-**建议顺序**：28 → 29 → 08 → 30 → 31 → 32 → 33 → 34。
-先有度量（28）再决定加什么规则；沙箱（29）与权限（08）优先于工具/文档优化。
+**建议顺序**：08 → 35 → 28 → 29 → 32 → 30 → 31 → 33 → 34。
+先控制影响半径（08/29），再治理上下文（35），然后用版本化上下文做度量（28）；没有 35，28 的指标无法归因。
 
 
 
@@ -211,13 +212,14 @@
 
 | 缺口 | 现状 | TODO |
 |---|---|---|
-| 没有 harness 有效性度量 | 有 DORA/selftest，无 token/成本/首次通过率/规则复发率 | 28 |
-| 没有默认沙箱/凭证/网络隔离 | hooks 防误操作，但 Agent 在宿主机、能访问本机凭证 | 29 |
-| 权限三档与 push 审批未技术化 | `production-gate` 启发式；push 靠文字约定 | 08 |
+| 没有 harness 有效性度量 | 有 DORA/selftest，无 token/成本/首次通过率/规则复发率 | 28（P1） |
+| 没有默认沙箱/凭证/网络隔离 | hooks 防误操作，但 Agent 在宿主机、能访问本机凭证 | 29（P0-c） |
+| 权限三档与 push 审批未技术化 | `production-gate` 启发式；push 靠文字约定 | 08（P0-a） |
+| 上下文无注册/优先级/版本/新鲜度 | AGENTS/CLAUDE/skills/pack/memory 散落，冲突靠 Agent 猜 | 35（P0-b） |
 | 工具面过宽 | 55 个脚本，职责重叠 | 30 |
 | 跨会话记忆/交接不标准 | 有 S1/S2/session-log，无 MEMORY/HANDOFF、自动写入 | 31 |
 | 棘轮链路手工 | retro-to-rule/gate queue 可用，但规则无 originFailure/效果追踪 | 32 |
-| 上下文偏厚、无目录规则 | AGENTS 254 行、无 `.claude/rules/`、计数手改 | 33 |
+| 上下文偏厚、无目录规则 | AGENTS 254 行、无 `.claude/rules/`、计数手改 | 33（P1） |
 | 评估与行为 harness 弱 | 1 个真实 eval 任务；无覆盖率/变异/flaky | 34 |
 
 **不要重做**：hooks/CI/报告哈希链、S1/S2 签核与退役、agent-run/review/acceptance/API 契约、多 agent 适配与 selftest。
@@ -234,12 +236,26 @@
   5. 记录每次审批（谁、何时、什么 commit/命令）到审计文件。
 - 验收：Agent 环境 push 无审批被拦；人类终端正常；伪造/过期审批失败；三档策略对 read/test/install/push/deploy 的判定有 selftest；人类审批记录可审计。
 
-### [ ] TODO-28（P0）Harness 记分卡与度量
+### [ ] TODO-35（P0-b）上下文管道治理 v1
+
+- 现状：`AGENTS.md`、`CLAUDE.md`、30 个 skills、cognition pack、S1 本地规则、session-log、memory、docs 都是上下文来源，但没有统一注册表、优先级、版本/新鲜度、信任边界；Agent 遇到冲突时只能自己猜。
+- 目标：先治理“Agent 看到什么、按什么优先级、用的哪一版”，为 metrics、memory、skills 分发提供可审计底座。
+- 步骤：
+  1. 新增 `sdlc/context-registry.json`：每个来源记录 `id/source/owner/scope/precedence/load/ttl/trust/redaction/version/hash`；覆盖 AGENTS、CLAUDE、skills、cognition pack、memory、docs。
+  2. 定义优先级阶梯：安全/政策 > 用户当前指令 > AGENTS 硬规则 > 阶段 skill > spec/plan > 本地 memory > 外部内容；冲突时 fail closed 并指出双方来源。
+  3. `scripts/context-audit.sh --json`：校验缺失来源、无 owner、过期、重复/冲突规则、S1 正文泄漏、外部内容标记、计数/版本漂移。
+  4. SessionStart / `agent-run start` 记录 `contextVersion` 与 `contextHash`（被注入来源的哈希集合），写入 task report/session-log。
+  5. 定义上下文预算与加载策略：`always`（硬规则）vs `on-demand`（skills/docs），每层行数/token 上限；超限时先卸载低优先级。
+  6. 信任边界：外部文档/网页标 `untrusted`，不得直接触发工具；加 prompt injection fixture。
+  7. 变更控制：上下文变更走 PR + eval + owner 签核；CI 跑 `context-audit`。
+- 验收：registry 覆盖所有被注入来源；audit 能检出 stale/冲突/S1 泄漏/无 owner；同一冲突总由同一优先级解决；report 含 `contextVersion/contextHash`；28 的 scorecard 可按 contextVersion 分段；selftest 覆盖。
+
+### [ ] TODO-28（P1）Harness 记分卡与度量
 
 - 现状：有 DORA、selftest、verify/review/acceptance 记录，但没有 Agent 级 token/成本/耗时/首次通过率/门禁失败原因/规则复发率；无法判断新增规则是否有效。
-- 目标：每次任务和每次 harness 变更都有可对比的度量，能回答“加这条规则后，首次通过率/返工/成本有没有变好”。
+- 目标：每次任务和每次 harness 变更都有可对比的度量，能回答“在某一版上下文下，加这条规则后首次通过率/返工/成本有没有变好”。
 - 步骤：
-  1. 扩展 `agent-run report.json` 的 `metrics`：durationMs、commands、testRuns、lintRuns、reviewAttempts、acceptanceCases、gateFailures（按 scope/red/lint/review/acceptance/api 分类）、tokens/cost（agent CLI 能提供时）。
+  1. 扩展 `agent-run report.json` 的 `metrics`：`contextVersion/contextHash`（来自 35）、durationMs、commands、testRuns、lintRuns、reviewAttempts、acceptanceCases、gateFailures（按 scope/red/lint/review/acceptance/api 分类）、tokens/cost（agent CLI 能提供时）。
   2. `collect.sh` 聚合 metrics；控制平面 `analyze-reports.sh` 生成 `wiki/harness.md`：首次通过率、平均返工、门禁失败 top、规则命中率。
   3. 每个新规则/门禁记录 `introducedAt` 与 `baseline`；规则上线后对比同类失败复发率。
   4. 增加 `scripts/harness-score.sh --json`，CI 每周输出趋势；无度量时不得声称规则有效。
@@ -290,7 +306,7 @@
   4. 增加规则冲突/重复/过期扫描（可复用 review-proposals 聚类）。
 - 验收：失败→草稿可一键生成；规则详情有 originFailure；复发率可计算；无效果规则进入退役队列；selftest 覆盖。
 
-### [ ] TODO-33（P2）上下文瘦身与目录级规则
+### [ ] TODO-33（P1）上下文瘦身与目录级规则
 
 - 现状：`AGENTS.md` 254 行、`CLAUDE.md` 106 行；没有目录级 rules；计数/版本靠手改，容易过期。
 - 目标：`AGENTS.md` 是地图不是手册；细节按需加载；上下文预算明确。
@@ -352,6 +368,8 @@ git checkout main && git push gate-test main                 # 应被拦
 - 2026-12-07：按 wiki-qa 的 harness engineering 资料做对照，新增 TODO-28（记分卡）、29（沙箱/凭证）、
   30（sdlc CLI）、31（MEMORY/HANDOFF）、32（棘轮自动化）、33（上下文瘦身）、34（eval/行为 harness）；
   TODO-08 提升为 P0（权限三档 + push 审批）。
+- 2026-12-07：治理优先级调整——新增 TODO-35（上下文管道治理 v1，P0-b），28 降为 P1 并依赖
+  contextVersion/contextHash；顺序改为 08 → 35 → 28 → 29 → 32 → 30 → 31 → 33 → 34。
 - 2026-12-01：完成并归档 TODO-20/21/22/23：S1→S2 草稿、skill/lesson/context 物化与退役清理、
   新服务自动 pin 当前 pack、报告 30/40/70 天归档 + 源索引 + ledger 永久保留 + 本地裁剪；
   selftest 230 项。
