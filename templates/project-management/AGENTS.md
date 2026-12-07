@@ -50,6 +50,12 @@
 review/acceptance 次数、contextVersion；`--markdown` 写 `wiki/harness.md`。缺失 metrics 记 `unknown`，不当 0；
 单独指标不能作为规则有效性的证明，必须结合返工/成本/复发率。
 
+## 3e. 棘轮：失败 → 规则 → 门禁
+
+`bash scripts/ratchet.sh . capture --stage pre-push|ci|maintain --command "<cmd>" --log <log> --exit-code <rc>`
+生成 `proposed` 草稿并记录 `originFailure`；人补正文并签核，不得自动 active。
+`bash scripts/ratchet.sh . report --json` 标出缺少 originFailure 的规则和“激活后仍复发”的候选退役规则。
+
 ## 4. 硬规则
 
 - 不开新服务不登记 `services.json`；不登记不算存在。

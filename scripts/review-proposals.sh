@@ -270,7 +270,7 @@ write_review() { # file
   title="$(jq -r '.title // ""' "$prop")"
   statement="$(jq -r '.statement // ""' "$prop")"
   repeat_count="$(jq -r '.repeatCount // 1' "$prop")"
-  prov="$(jq -r '[.provenance[]?]|join(",")' "$prop")"
+  prov="$(jq -r '[.provenance[]? | tostring]|join(",")' "$prop")"
 
   local norm; norm="$(printf '%s' "$title" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' ' ' | sed 's/^ *//; s/ *$//')"
   local duplicate="false" dup_of=""
@@ -312,6 +312,11 @@ write_review() { # file
 
   local suggestion confidence reasons="[]"
   add_reason() { reasons="$(printf '%s' "$reasons" | jq --arg r "$1" '. + [$r]')"; }
+  local origin_missing="false"
+  if ! jq -e '.originFailure' "$prop" >/dev/null 2>&1; then
+    origin_missing="true"
+    add_reason "no originFailure: this rule has no recorded failure trace; complete the ratchet or justify it"
+  fi
   if [ "$duplicate" = "true" ]; then
     suggestion="reject-duplicate"; confidence="high"
     add_reason "an active item already covers this${dup_of:+: $dup_of}"
@@ -335,14 +340,16 @@ write_review() { # file
     jq --arg at "$NOW" --arg s "$suggestion" --arg c "$confidence" --arg r "$risk" --argjson reasons "$reasons" \
       --argjson hits "$(printf '%s\n' "${hits[@]:-}" | jq -R -s 'split("\n")|map(select(length>0))')" \
       --arg svc "$service" --argjson repeat "$repeat_count" --argjson human "$keep" \
-      '.generatedAt=$at | .ai={suggestion:$s,confidence:$c,risk:$r,reasons:$reasons,gateHits:$hits,service:$svc,repeatCount:$repeat} | .human=$human' \
+      --argjson ofm "$([ "$origin_missing" = "true" ] && echo true || echo false)" \
+      '.generatedAt=$at | .ai={suggestion:$s,confidence:$c,risk:$r,reasons:$reasons,gateHits:$hits,service:$svc,repeatCount:$repeat,originFailureMissing:$ofm} | .human=$human' \
       "$review" > "$review.tmp" && mv "$review.tmp" "$review"
   else
     jq -n --arg id "$id" --arg at "$NOW" --arg s "$suggestion" --arg c "$confidence" --arg r "$risk" \
       --argjson reasons "$reasons" --argjson hits "$(printf '%s\n' "${hits[@]:-}" | jq -R -s 'split("\n")|map(select(length>0))')" \
       --arg svc "$service" --argjson repeat "$repeat_count" \
+      --argjson ofm "$([ "$origin_missing" = "true" ] && echo true || echo false)" \
       '{apiVersion:"sdlc/v1",kind:"ProposalReview",proposalId:$id,generatedAt:$at,
-        ai:{suggestion:$s,confidence:$c,risk:$r,reasons:$reasons,gateHits:$hits,service:$svc,repeatCount:$repeat},human:null}' > "$review"
+        ai:{suggestion:$s,confidence:$c,risk:$r,reasons:$reasons,gateHits:$hits,service:$svc,repeatCount:$repeat,originFailureMissing:$ofm},human:null}' > "$review"
   fi
   {
     printf '| %s | %s | %s | %s | %s |\n' "$id" "$suggestion" "$confidence" "$risk" "$(printf '%s' "$reasons" | jq -r 'join("; ")')"

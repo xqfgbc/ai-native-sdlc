@@ -146,6 +146,19 @@ run_verify() { # command string
   set -e
   dur=$(( ($(date +%s) - start) * 1000 ))
   record_verify "$1" "$rc" false "" "$dur" "$out"
+  if [ "$rc" -ne 0 ]; then
+    capture_mgmt=""
+    if [ -f "$root/.sdlc/collect.sh" ]; then
+      capture_mgmt="$( cd "$root" && bash .sdlc/collect.sh --resolve-mgmt 2>/dev/null || true )"
+    fi
+    if [ -z "$capture_mgmt" ] && [ -d "$root/knowledge/proposals" ]; then
+      capture_mgmt="$root"
+    fi
+    if [ -n "$capture_mgmt" ] && [ -f "$capture_mgmt/scripts/ratchet.py" ]; then
+      python3 "$capture_mgmt/scripts/ratchet.py" "$capture_mgmt" capture \
+        --stage pre-push --command "$1" --log "$out" --exit-code "$rc" >/dev/null 2>&1 || true
+    fi
+  fi
   rm -f "$out"
   return "$rc"
 }

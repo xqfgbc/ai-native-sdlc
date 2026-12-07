@@ -33,6 +33,7 @@
 | TODO-08 | 权限三档 + push 审批 | 2026-12-07 | `selftest: 242 passed`；见条目 |
 | TODO-35 | 上下文管道治理 v1 | 2026-12-07 | `selftest: 250 passed`；见条目 |
 | TODO-28 | Harness 记分卡与度量 | 2026-12-07 | `selftest: 253 passed`；见条目 |
+| TODO-32 | 棘轮自动化：失败 → 规则 → 门禁 | 2026-12-07 | `selftest: 257 passed`；见条目 |
 | TODO-20 | S1 → S2 提升脚手架 | 2026-12-01 | `selftest: 230 passed`；见条目 |
 | TODO-21 | skill/lesson/context 物化与分发 | 2026-12-01 | `selftest: 230 passed`；见条目 |
 | TODO-22 | 新服务初始认知 | 2026-12-01 | `selftest: 230 passed`；见条目 |
@@ -431,3 +432,20 @@
   - `./scripts/validate-skills.sh` → OK（31 skills / 8 agents）。
   - 用例：report 含 metrics；analyzer 生成 wiki/harness.md；合成报告聚合 first-pass/acceptance 正确。
 - 已知限制：token/成本依赖 agent CLI 提供，当前为 null；规则级 originFailure/复发率仍属 TODO-32。
+
+### [x] TODO-32（P1）棘轮自动化：失败 → 规则 → 门禁
+
+- 完成：2026-12-07
+- 改动：
+  - `scripts/ratchet.py/.sh`：`capture` 从真实失败日志生成 `proposed` 草稿，记录 `originFailure`
+    （stage/command/exitCode/logSha256/commit/signature/occurrences）；同一签名复发只累加，不重复建。
+  - `report`：列出缺少 `originFailure` 的 active 规则，以及 deterministic 规则“激活后原失败仍复发”的
+    `candidateRetire`；写 `knowledge/ratchet/report.{json,md}`。
+  - `.githooks/pre-push` 验证失败时自动 capture 到控制平面；`promote-proposal` 把 originFailure/activatedAt
+    带入 pack；`review-proposals` 对缺 originFailure 的 proposal 标黄；`validate-project` 告警。
+  - retro-to-rule 技能/项目 AGENTS/CLAUDE 更新。
+- 验证：
+  - `bash scripts/selftest.sh` → `selftest: 257 passed, 0 failed`（新增 4 条棘轮用例）。
+  - `./scripts/validate-skills.sh` → OK（31 skills / 8 agents）。
+  - 用例：失败→proposed；重复失败去重并累加；激活后复发进入 candidateRetire；缺 originFailure 被列出。
+- 已知限制：复发判定基于同一 failure signature；规则是否真正有效仍需结合 TODO-28 的 scorecard 与人工复盘。

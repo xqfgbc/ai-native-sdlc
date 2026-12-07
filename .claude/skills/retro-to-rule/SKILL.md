@@ -22,11 +22,22 @@ A retro outcome is only done when it is checkable or registered. Use
 
 1. Rewrite as falsifiable: "X must fail" — if you cannot describe the detection, it is advice, not a rule.
 2. Choose the cheapest effective layer: `PreToolUse → pre-commit → pre-push → CI → runtime`.
-3. Implement the check and **two tests**: a violating fixture must be blocked, a valid one must pass
+3. Capture the failure first so the rule has a real origin:
+
+   ```bash
+   bash scripts/ratchet.sh . capture --stage pre-push|ci|maintain \
+     --command "<failed command>" --log <log-file> --exit-code <rc>
+   ```
+
+   This writes a `proposed` rule with `originFailure`; a human completes the
+   statement and signs off. Never auto-activate. `ratchet.sh . report --json`
+   flags missing origins and rules whose failure recurred after activation.
+
+4. Implement the check and **two tests**: a violating fixture must be blocked, a valid one must pass
    (add them to `scripts/selftest.sh`, `evals/`, or the repo's test suite).
-4. Wire it into `hooks/`, `.githooks/`, `templates/` so new repos inherit it; sync existing repos.
-5. Record `knowledge/guardrails/<id>.md` via a deterministic promotion; remove the stub once the gate exists.
-6. Measure: hits, false positives, bypasses. Retire noisy gates.
+5. Wire it into `hooks/`, `.githooks/`, `templates/` so new repos inherit it; sync existing repos.
+6. Record `knowledge/guardrails/<id>.md` via a deterministic promotion; remove the stub once the gate exists.
+7. Measure: hits, false positives, bypasses. Retire noisy gates.
 
 ## Output (per finding)
 

@@ -148,6 +148,14 @@ if [ -f "$PACK" ]; then
   fi
 fi
 
+# 2c-bis. New/active deterministic rules should carry a real failure trace.
+if [ -f "$PACK" ]; then
+  while IFS=$'\t' read -r iid ititle; do
+    [ -n "$iid" ] || continue
+    echo "VALIDATE: WARN: active deterministic rule $iid has no originFailure ($ititle)" >&2
+  done <<< "$(jq -r '.items[]?|select(.status=="active" and .enforcement=="deterministic" and (.originFailure // null)==null)|"\(.id)\t\(.title // "")"' "$PACK" 2>/dev/null || true)"
+fi
+
 # 2d. project gate manifests must be applied to every appliesTo service.
 if [ -d guardrails ]; then
   sync_missing=0

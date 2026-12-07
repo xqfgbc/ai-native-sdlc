@@ -33,13 +33,17 @@ case "$TYPE" in
 esac
 TITLE="$(jq -r .title "$PROP")"
 STMT="$(jq -r .statement "$PROP")"
+ORIGIN="$(jq -c '.originFailure // null' "$PROP")"
+AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 # Append as an active item to the pack.
-jq --arg id "$ID" --arg type "$TYPE" --arg dir "$TYPE_DIR" --arg title "$TITLE" --arg stmt "$STMT" --arg owner "$OWNER" --arg enf "$ENFORCEMENT" '
+jq --arg id "$ID" --arg type "$TYPE" --arg dir "$TYPE_DIR" --arg title "$TITLE" --arg stmt "$STMT"   --arg owner "$OWNER" --arg enf "$ENFORCEMENT" --argjson origin "$ORIGIN" --arg at "$AT" '
   .items += [{
     id: $id, type: $type, scope: "project", title: $title, statement: $stmt,
     owner: $owner, status: "active", enforcement: $enf,
-    provenance: [], path: ("knowledge/" + $dir + "/" + $id + ".md")
+    provenance: [], path: ("knowledge/" + $dir + "/" + $id + ".md"),
+    originFailure: (if $origin == null then null else ($origin + {activatedAt:$at}) end),
+    activatedAt: $at
   }]' knowledge/pack.json > knowledge/pack.json.tmp
 
 # Bump patch version (x.y.z -> x.y.(z+1)).

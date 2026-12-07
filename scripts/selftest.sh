@@ -1187,6 +1187,31 @@ fi
 ( cd "$SVC" && old="$(git rev-parse HEAD~1)" && [ ! -f "sync/reports/$old.json" ] && [ -f "sync/reports/$(git rev-parse HEAD).json" ] ) \
   && ok "local prune deletes only uploaded ancestors" || bad "local prune"
 
+# 6i. Ratchet: failure -> proposed rule -> originFailure -> recurrence report.
+RCP="$WORK/ratchet-control-plane"
+bash "$ROOT/scripts/new-project.sh" ratchet "$RCP" >/dev/null
+printf '%s\n' '2026-12-07T00:00:00Z ERROR: timeout calling downstream' 'at Service.java:42' > "$WORK/ratchet.log"
+( cd "$RCP" && bash scripts/ratchet.sh . capture --stage pre-push --command "bash scripts/app-verify.sh test" \
+    --log "$WORK/ratchet.log" --exit-code 1 --json > "$WORK/ratchet-prop.json" )
+ratchet_id="$(jq -r '.id' "$WORK/ratchet-prop.json")"
+jq -e --arg id "$ratchet_id" '.id==$id and .status=="proposed" and .scope=="project" and .statement=="" and (.originFailure.signature|length>0)' \
+  "$RCP/knowledge/proposals/$ratchet_id.json" >/dev/null \
+  && ok "ratchet turns a failure into a proposed rule" || bad "ratchet capture"
+( cd "$RCP" && bash scripts/ratchet.sh . capture --stage pre-push --command "bash scripts/app-verify.sh test" \
+    --log "$WORK/ratchet.log" --exit-code 1 >/dev/null )
+[ "$(jq -r '.originFailure.occurrences' "$RCP/knowledge/proposals/$ratchet_id.json")" = "2" ] \
+  && ok "ratchet deduplicates a repeated failure" || bad "ratchet recurrence"
+( cd "$RCP" && bash scripts/promote-proposal.sh . "$ratchet_id" tester deterministic >/dev/null )
+sleep 1
+( cd "$RCP" && bash scripts/ratchet.sh . capture --stage pre-push --command "bash scripts/app-verify.sh test" \
+    --log "$WORK/ratchet.log" --exit-code 1 >/dev/null )
+( cd "$RCP" && bash scripts/ratchet.sh . report --json > "$WORK/ratchet-report.json" )
+jq -e --arg id "$ratchet_id" '.candidateRetire[]|select(.id==$id and .recurrencesAfterActivation>=1)' \
+  "$WORK/ratchet-report.json" >/dev/null \
+  && ok "ratchet flags a rule whose failure recurred after activation" || bad "ratchet retire signal"
+jq -e '.missingOriginFailure|type=="array"' "$WORK/ratchet-report.json" >/dev/null \
+  && ok "ratchet report lists missing originFailure" || bad "ratchet missing origin"
+
 # 7. framework skills config
 "$ROOT/scripts/validate-skills.sh" >/dev/null && ok "validate-skills passes" || bad "validate-skills"
 

@@ -23,6 +23,7 @@
 - S1→S2 草稿：`bash scripts/promote-local-cognition.sh . <index|key> --json`
 - 报告归档：`bash scripts/archive-reports.sh . [--write]` / `bash scripts/prune-local-reports.sh <svc> --keep N`
 - Harness 记分卡：`bash scripts/harness-score.sh . --json` / `--markdown`
+- 棘轮：`bash scripts/ratchet.sh . capture ...` / `report --json`（失败→草稿，originFailure/复发）
 - 退役规则：`bash scripts/retire-cognition.sh . <id> <owner> --reason "…"`（人工）
 - 报告链：`bash scripts/verify-report-chain.sh . --json` / `bash scripts/chain-ledger.sh . --check`；断链/账本/链尾不一致时 validate 失败
 - 远端 adopt：`bash scripts/adopt-cognition.sh . <service> --json`（或 `--all`）

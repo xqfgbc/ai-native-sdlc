@@ -29,14 +29,15 @@
 | Agent Bash / git push | `permission-gate` / `push-approval` | PreToolUse + `.githooks/pre-push` | always 放行、ask 需人、never 拦截；Agent push 需 repo/branch/HEAD 绑定短时 token | 人类终端不受影响；token 可伪造仅限同机读取 secret |
 | 会话/任务开始 | 上下文快照 | SessionStart + `agent-run start` | `context-audit` 校验 registry/owner/TTL/trust/budget；写入 contextVersion/contextHash | 无 registry 时记 unknown |
 | 任务/分析 | Harness 记分卡 | `agent-run report` + `collect` + `harness-score.sh` | 首次通过率/耗时/门禁失败/review/acceptance/contextVersion | token/成本缺失记 unknown |
+| 失败/推送 | 棘轮 | pre-push 失败 + `ratchet.sh` | 失败→proposed 草稿；缺 originFailure/激活后复发报告 | 不自动 active |
 | 会话结束 | Stop | `hooks/session-log-guard.sh` | 有实质提交但未写 `sdlc/session-log/` | 显式写日志后放行 |
-| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（253 项）、技能/agent 配置评测 | 无（远端权威） |
+| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（257 项）、技能/agent 配置评测 | 无（远端权威） |
 
 `pre-push` 的"本仓验证"按仓类型分派：
 
 - 服务仓：`scripts/app-verify.sh build` + `test` + `lint`（不含需要 Docker 的 itest）
 - 控制平面仓：`scripts/validate-project.sh .`（创建 `loop/04-build/gates/strict` 后使用 `--strict`）
-- 框架仓：`scripts/selftest.sh`（253 项）
+- 框架仓：`scripts/selftest.sh`（257 项）
 
 安装方式：`core.hooksPath` 是**本地配置**；生成器会写入并在 bootstrap 后启用，新 clone 靠 SessionStart 或 `AGENTS.md` 第 0 步恢复。
 
@@ -158,17 +159,16 @@
 | 29 默认沙箱 + 凭证/网络隔离 | ⏸ 暂缓（P3） | 2026-12-07：暂不在框架实现 | 保留为已知风险；不阻塞 08/35/28 |
 | 30 `sdlc` CLI 收敛 | ✅ 可实施（P1） | 需映射现有 55 个脚本 | 一个入口，脚本作内部实现 |
 | 31 MEMORY/HANDOFF 与自动记忆 | ✅ 可实施（P1） | 需定文件格式与提取规则 | 服务模板 + Stop hook |
-| 32 棘轮自动化 | ⚠️ 有条件（P1） | 依赖失败证据/CI 失败格式 | 每条规则可追溯到失败 |
 | 33 上下文瘦身与目录规则 | ✅ 可实施（P1） | 依赖 35 的 registry/优先级 | 瘦身是治理后的优化 |
 | 34 Eval 任务集 + 行为 harness | ⚠️ 有条件（P2） | 需收集 20–50 个真实任务 | 固定基准，防止规则堆叠 |
 
 **全局前置条件**（每条都适用）：
 
 1. 按 §4 要求先走 `loop/01-intent → 02-spec → 03-plan`，plan 写明改动文件与验证命令；
-2. 新增门禁必须带 selftest 用例（当前基线 253 项，改完同步 §1 计数）；
+2. 新增门禁必须带 selftest 用例（当前基线 257 项，改完同步 §1 计数）；
 3. 完成后按文件头的归档规则移入 `todo-archive.md`。
 
-**建议顺序**：32 → 30 → 31 → 33 → 34；29 暂缓。
+**建议顺序**：30 → 31 → 33 → 34；29 暂缓。
 先控制影响半径（08/29），再治理上下文（35），然后用版本化上下文做度量（28）；没有 35，28 的指标无法归因。
 
 
@@ -218,7 +218,7 @@
 | 上下文无注册/优先级/版本/新鲜度 | ✅ `context-registry` + audit + snapshot；冲突仍有文档裁定 | 已对齐 v1 |
 | 工具面过宽 | 55 个脚本，职责重叠 | 30 |
 | 跨会话记忆/交接不标准 | 有 S1/S2/session-log，无 MEMORY/HANDOFF、自动写入 | 31 |
-| 棘轮链路手工 | retro-to-rule/gate queue 可用，但规则无 originFailure/效果追踪 | 32 |
+| 棘轮链路手工 | ✅ `ratchet capture/report`；originFailure + 复发候选退役 | 已对齐 v1 |
 | 上下文偏厚、无目录规则 | AGENTS 254 行、无 `.claude/rules/`、计数手改 | 33（P1） |
 | 评估与行为 harness 弱 | 1 个真实 eval 任务；无覆盖率/变异/flaky | 34 |
 
@@ -259,17 +259,6 @@
   3. 增加 `sdlc memory list|search|stale|retire`；过期/冲突记忆要标出。
   4. 长任务用功能清单（JSON）与一次一个功能；清单只能通过工具更新。
 - 验收：新会话能读到 MEMORY/HANDOFF；候选记忆可审阅；stale/conflict 被检出；退役后不再注入；selftest 覆盖。
-
-### [ ] TODO-32（P1）棘轮自动化：失败 → 规则 → 门禁
-
-- 现状：有 retro-to-rule、S1→S2、gate queue，但链路手工；规则没有 originFailure/效果追踪；规则会堆积。
-- 目标：每次真实失败都能低成本变成候选规则；每条规则可追溯到失败；无效果规则进入退役。
-- 步骤：
-  1. CI/pre-push/session-log 失败自动生成 `knowledge/proposals/` 草稿，附 `originFailure`（命令、日志 hash、commit）。
-  2. 规则/门禁必须记录 `originFailure`；没有失败来源的规则在评审中标黄。
-  3. 上线后按月统计同类失败复发率；无下降的规则标记 `candidate-retire`。
-  4. 增加规则冲突/重复/过期扫描（可复用 review-proposals 聚类）。
-- 验收：失败→草稿可一键生成；规则详情有 originFailure；复发率可计算；无效果规则进入退役队列；selftest 覆盖。
 
 ### [ ] TODO-33（P1）上下文瘦身与目录级规则
 
@@ -330,6 +319,8 @@ git checkout main && git push gate-test main                 # 应被拦
 
 ## 7. 变更记录
 
+- 2026-12-07：完成并归档 TODO-32（棘轮自动化）：`ratchet capture/report`、pre-push 失败自动草稿、
+  originFailure 入 pack、review 标黄、复发候选退役；selftest 257 项。
 - 2026-12-07：完成并归档 TODO-28（Harness 记分卡）：agent-run/collect metrics、`harness-score.sh`、
   `wiki/harness.md`、每周 workflow；contextVersion 分段；selftest 253 项。
 - 2026-12-07：完成并归档 TODO-35（上下文管道治理 v1）：`context-registry`、owner/优先级/TTL/trust/budget
