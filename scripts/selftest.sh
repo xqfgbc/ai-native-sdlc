@@ -480,7 +480,32 @@ cmp -s "$ROOT/hooks/no-secrets.sh" "$WORK/demo-order-service-management/hooks/no
 bash "$ROOT/scripts/sync-guardrails.sh" "$WORK/demo-control-plane" --service order-service --check >/dev/null 2>&1 \
   && ok "sync-guardrails --check passes after --write" || bad "sync-guardrails post-write check"
 
-# 5d. offline collect + replay (TODO-10/11)
+# 5d. control-plane guardrail sync (same command, --target control-plane)
+echo "# drift" >> "$WORK/demo-control-plane/AGENTS.md"
+echo "# drift" >> "$WORK/demo-control-plane/hooks/no-secrets.sh"
+cp_out="$(bash "$ROOT/scripts/sync-guardrails.sh" "$WORK/demo-control-plane" --target control-plane 2>&1)"
+printf '%s' "$cp_out" | grep -q 'hooks/no-secrets.sh' \
+  && ok "control-plane sync detects drift" || bad "control-plane sync dry-run"
+printf '%s' "$cp_out" | grep -q 'AGENTS.md' \
+  && bad "control-plane sync must not report content files" || ok "control-plane sync skips content files"
+if bash "$ROOT/scripts/sync-guardrails.sh" "$WORK/demo-control-plane" --target control-plane --check >/dev/null 2>&1; then
+  bad "control-plane --check fails on drift"
+else
+  ok "control-plane --check fails on drift"
+fi
+bash "$ROOT/scripts/sync-guardrails.sh" "$WORK/demo-control-plane" --target control-plane --write >/dev/null 2>&1
+cmp -s "$ROOT/hooks/no-secrets.sh" "$WORK/demo-control-plane/hooks/no-secrets.sh" \
+  && ok "control-plane --write restores the framework file" || bad "control-plane --write"
+grep -q '# drift' "$WORK/demo-control-plane/AGENTS.md" \
+  && ok "control-plane --write preserves content files" || bad "control-plane content file overwritten"
+bash "$ROOT/scripts/sync-guardrails.sh" "$WORK/demo-control-plane" --target control-plane --check >/dev/null 2>&1 \
+  && ok "control-plane --check passes after --write" || bad "control-plane post-write check"
+cp_json="$(bash "$ROOT/scripts/sync-guardrails.sh" "$WORK/demo-control-plane" --target all --json 2>/dev/null)"
+[ "$(printf '%s' "$cp_json" | jq -r '.target')" = "all" ] \
+  && [ "$(printf '%s' "$cp_json" | jq -r '.controlPlane.path')" = "$WORK/demo-control-plane" ] \
+  && ok "control-plane sync --json reports the target" || bad "control-plane sync --json"
+
+# 5e. offline collect + replay (TODO-10/11)
 cp -R "$WORK/demo-order-service-management" "$WORK/offline-svc"
 ( cd "$WORK/offline-svc" && echo "offline" >> README.md && git add -A \
   && git commit -q -m "[AI-Agent] #N/A chore: offline collect probe" )

@@ -54,7 +54,7 @@
 | `selftest.sh` | 框架端到端自测 |
 | `e2e-knowledge-loop.sh [--keep|--json]` | 临时项目里跑完整知识闭环 |
 | `validate-skills.sh` | 技能/子代理配置校验 |
-| `sync-guardrails.sh <mgmt> [--write|--check] [--json]` | 框架 hooks/scripts 同步到存量服务仓 |
+| `sync-guardrails.sh <mgmt> [--target services\|control-plane\|all] [--write\|--check] [--json]` | 框架 hooks/scripts/skills/workflows/schemas 同步到存量服务仓与控制仓（内容/状态文件不覆盖） |
 | `change.sh start/check/close` | 变更范围清单（pre-commit/pre-push 使用） |
 | `red-check.sh run/check` | 修 bug 的断言失败证据（pre-push 使用） |
 | `agent-run.sh start/red/item/final/verify` | 任务级范围/红测/新增 lint/digest 证据（`.sdlc/run/`） |

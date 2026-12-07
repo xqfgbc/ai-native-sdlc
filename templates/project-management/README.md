@@ -128,12 +128,19 @@ bash scripts/debt.sh due            # 7 天内到期
 bash scripts/debt.sh add --kind tech --title "…" --priority P2 --owner <you> --due YYYY-MM-DD
 ```
 
-存量服务仓的 hooks/scripts 与框架对齐（默认 dry-run，`--write` 落盘，`--check` 供 CI）：
+存量仓的 hooks/scripts/skills/workflows 与框架对齐（默认 dry-run，`--write` 落盘，`--check` 供 CI）：
 
 ```bash
-bash scripts/sync-guardrails.sh . --source <框架仓> --check
-bash scripts/sync-guardrails.sh . --source <框架仓> --write
+bash scripts/sync-guardrails.sh . --source <框架仓> --check                    # 只查服务仓
+bash scripts/sync-guardrails.sh . --source <框架仓> --write                    # 只写服务仓
+bash scripts/sync-guardrails.sh . --source <框架仓> --target control-plane --check
+bash scripts/sync-guardrails.sh . --source <框架仓> --target control-plane --write
+bash scripts/sync-guardrails.sh . --source <框架仓> --target all --write       # 服务仓 + 控制仓
 ```
+
+`--target control-plane` 同步控制仓自身：脚本、hooks、settings、skills、workflows、rules、schemas、
+context registry 与 permissions。内容/状态文件永不被覆盖：`AGENTS.md`、`CLAUDE.md`、`README.md`、
+`MEMORY.md`、`HANDOFF.md`、`knowledge/`、`loop/`、`execution/`、`intake/`、`wiki/`。
 
 AI 预判与人工决定一致率：
 
