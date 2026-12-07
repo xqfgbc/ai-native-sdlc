@@ -175,6 +175,40 @@ sig="$(ls "$WORK/demo-control-plane/intake/signals/"*.md 2>/dev/null | grep -v '
 demo_pack_ver="$(jq -r '.metadata.version' "$WORK/demo-control-plane/knowledge/pack.json")"
 [ "$(jq -r '.cognitionPack.version' "$WORK/demo-order-service-management/service.json")" = "$demo_pack_ver" ] \
   && ok "new service auto-pins the current cognition pack" || bad "new service auto-pin"
+CTX="$WORK/demo-order-service-management"
+[ -f "$CTX/sdlc/context-registry.json" ] && [ -f "$CTX/scripts/context-audit.sh" ] \
+  && ok "service repo ships a context registry" || bad "context registry shipped"
+( cd "$CTX" && bash scripts/context-audit.sh . --strict --json | jq -e '.ok==true' >/dev/null ) \
+  && ok "context audit passes on the template registry" || bad "context audit"
+ctx1="$(cd "$CTX" && bash scripts/context-audit.sh . --snapshot --json | jq -r '.contextHash')"
+ctx2="$(cd "$CTX" && bash scripts/context-audit.sh . --snapshot --json | jq -r '.contextHash')"
+[ -n "$ctx1" ] && [ "$ctx1" = "$ctx2" ] \
+  && ok "context snapshot is deterministic" || bad "context snapshot"
+cp "$CTX/sdlc/context-registry.json" "$WORK/ctx-registry.json"
+jq 'del(.entries[0].owner)' "$WORK/ctx-registry.json" > "$CTX/sdlc/context-registry.json.tmp" \
+  && mv "$CTX/sdlc/context-registry.json.tmp" "$CTX/sdlc/context-registry.json"
+if ( cd "$CTX" && bash scripts/context-audit.sh . --strict >/dev/null 2>&1 ); then
+  bad "context audit rejects a missing owner"
+else
+  ok "context audit rejects a missing owner"
+fi
+jq '.entries[0].ttlDays=0' "$WORK/ctx-registry.json" > "$CTX/sdlc/context-registry.json.tmp" \
+  && mv "$CTX/sdlc/context-registry.json.tmp" "$CTX/sdlc/context-registry.json"
+if ( cd "$CTX" && bash scripts/context-audit.sh . --strict --now 2030-01-01T00:00:00Z >/dev/null 2>&1 ); then
+  bad "context audit rejects a stale source in strict mode"
+else
+  ok "context audit rejects a stale source in strict mode"
+fi
+jq '.entries[0].trust="external" | .entries[0].load="always"' "$WORK/ctx-registry.json" > "$CTX/sdlc/context-registry.json.tmp" \
+  && mv "$CTX/sdlc/context-registry.json.tmp" "$CTX/sdlc/context-registry.json"
+if ( cd "$CTX" && bash scripts/context-audit.sh . --strict >/dev/null 2>&1 ); then
+  bad "context audit forces external sources on-demand"
+else
+  ok "context audit forces external sources on-demand"
+fi
+cp "$WORK/ctx-registry.json" "$CTX/sdlc/context-registry.json"
+( cd "$WORK/demo-control-plane" && bash scripts/context-audit.sh . --strict --json | jq -e '.ok==true' >/dev/null ) \
+  && ok "control-plane context audit passes" || bad "control-plane context audit"
 
 # 3. commit + collect twice (hash chain + candidates + session-log)
 ( cd "$WORK/demo-order-service-management" && mkdir -p sdlc/session-log \
@@ -636,6 +670,9 @@ rm -f "$SVC/config/agent-run.txt"
 ( cd "$SVC" && bash scripts/agent-run.sh item 1 >/dev/null )
 ( cd "$SVC" && bash scripts/agent-run.sh final >/dev/null && bash scripts/agent-run.sh verify --id selftest-agent-run >/dev/null ) \
   && ok "agent-run final + verify pass" || bad "agent-run final/verify"
+jq -e '(.contextVersion // "" | length > 0) and (.contextHash // "" | length > 0)' \
+  "$SVC/.sdlc/run/selftest-agent-run/report.json" >/dev/null 2>&1 \
+  && ok "agent-run report records the context version" || bad "agent-run context snapshot"
 ( cd "$SVC" && SDL_RUN_ID=selftest-agent-run SDL_AGENT_RUN_MODE=block SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest \
   bash .githooks/pre-push >/dev/null ) \
   && ok "pre-push accepts current agent-run evidence" || bad "pre-push agent-run current"

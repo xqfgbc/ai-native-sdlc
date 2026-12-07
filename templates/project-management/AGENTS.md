@@ -38,6 +38,12 @@
   + manifest + `knowledge/sources/<service>.jsonl`；ledger 永久保留。
 - `bash scripts/prune-local-reports.sh <service-repo> --keep 10 --write`：只删 `lastUploadedSha` 之前的本地报告。
 
+## 3c. 上下文治理
+
+本仓 `sdlc/context-registry.json` 覆盖 constitution、AGENTS/CLAUDE、skills、S2 pack 与 docs。
+`bash scripts/context-audit.sh . --strict --json` 校验 owner、优先级、TTL、trust、预算与 contextHash；
+优先级阶梯冲突时 fail closed；Agent 只能提议，owner 审批。
+
 ## 4. 硬规则
 
 - 不开新服务不登记 `services.json`；不登记不算存在。

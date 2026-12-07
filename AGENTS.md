@@ -163,6 +163,7 @@ intent/<YYYY-MM-DD>-<slug>/
 | `implement-change` | 阶段 3b | 按 plan 工作项的 commit |
 | `agent-run` | 多文件/修复变更前后 | `.sdlc/run/<task>/report.json`（范围/红测/新增 lint/digest） |
 | `review-evidence` | 高风险变更推送前 | 审查 PASS 绑定 agent-run digest（四组检查/5 次 FAIL 上限） |
+| `context-governance` | 上下文/注册表变更 | 来源/owner/优先级/TTL/trust 审计与 contextHash |
 | `api-contract` | 端点/契约变更 | OpenAPI 3.1 契约 + 人工审批 SHA（`scripts/api-contract.sh`） |
 | `qa-evidence` | 高风险变更推送前 | AC→结果→证据，绑定 agent-run digest（`scripts/acceptance.sh`） |
 | `bug-workflow` | 任何缺陷 | `bug.json` 状态机 + 红测/复测证据（`scripts/bug.sh`） |

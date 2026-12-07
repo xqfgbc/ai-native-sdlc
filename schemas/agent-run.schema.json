@@ -11,6 +11,9 @@
     "taskId": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
     "status": { "enum": ["passed", "failed"] },
     "head": { "type": "string" },
+    "baselineHead": { "type": "string" },
+    "contextVersion": { "type": "string" },
+    "contextHash": { "type": "string" },
     "digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
     "changedFiles": { "type": "array", "items": { "type": "string" } },
     "checks": {

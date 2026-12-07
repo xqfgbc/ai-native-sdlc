@@ -27,14 +27,15 @@
 | git commit | `bug-commit` | `scripts/bug-commit.sh` | 只允许 bug 目录/索引 + 声明修复路径 | 无 |
 | 定时/手动 | 报告归档 | `scripts/archive-reports.sh` / `prune-local-reports.sh` | 30 天热层→月 bundle + 源索引；ledger 永久 | 无 |
 | Agent Bash / git push | `permission-gate` / `push-approval` | PreToolUse + `.githooks/pre-push` | always 放行、ask 需人、never 拦截；Agent push 需 repo/branch/HEAD 绑定短时 token | 人类终端不受影响；token 可伪造仅限同机读取 secret |
+| 会话/任务开始 | 上下文快照 | SessionStart + `agent-run start` | `context-audit` 校验 registry/owner/TTL/trust/budget；写入 contextVersion/contextHash | 无 registry 时记 unknown |
 | 会话结束 | Stop | `hooks/session-log-guard.sh` | 有实质提交但未写 `sdlc/session-log/` | 显式写日志后放行 |
-| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（242 项）、技能/agent 配置评测 | 无（远端权威） |
+| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（250 项）、技能/agent 配置评测 | 无（远端权威） |
 
 `pre-push` 的"本仓验证"按仓类型分派：
 
 - 服务仓：`scripts/app-verify.sh build` + `test` + `lint`（不含需要 Docker 的 itest）
 - 控制平面仓：`scripts/validate-project.sh .`（创建 `loop/04-build/gates/strict` 后使用 `--strict`）
-- 框架仓：`scripts/selftest.sh`（242 项）
+- 框架仓：`scripts/selftest.sh`（250 项）
 
 安装方式：`core.hooksPath` 是**本地配置**；生成器会写入并在 bootstrap 后启用，新 clone 靠 SessionStart 或 `AGENTS.md` 第 0 步恢复。
 
@@ -153,7 +154,6 @@
 
 | TODO | 状态 | 前置条件 / 依赖 | 备注 |
 |---|---|---|---|
-| 35 上下文管道治理 v1 | ✅ 可实施（P0-b） | 需定 registry schema 与优先级阶梯 | 先治理“看到什么/哪一版” |
 | 28 Harness 记分卡 | ⚠️ 有条件（P1） | 依赖 35 的 contextVersion/contextHash | 先有上下文归因，再谈效果 |
 | 29 默认沙箱 + 凭证/网络隔离 | ⏸ 暂缓（P3） | 2026-12-07：暂不在框架实现 | 保留为已知风险；不阻塞 08/35/28 |
 | 30 `sdlc` CLI 收敛 | ✅ 可实施（P1） | 需映射现有 55 个脚本 | 一个入口，脚本作内部实现 |
@@ -165,10 +165,10 @@
 **全局前置条件**（每条都适用）：
 
 1. 按 §4 要求先走 `loop/01-intent → 02-spec → 03-plan`，plan 写明改动文件与验证命令；
-2. 新增门禁必须带 selftest 用例（当前基线 242 项，改完同步 §1 计数）；
+2. 新增门禁必须带 selftest 用例（当前基线 250 项，改完同步 §1 计数）；
 3. 完成后按文件头的归档规则移入 `todo-archive.md`。
 
-**建议顺序**：35 → 28 → 32 → 30 → 31 → 33 → 34；29 暂缓。
+**建议顺序**：28 → 32 → 30 → 31 → 33 → 34；29 暂缓。
 先控制影响半径（08/29），再治理上下文（35），然后用版本化上下文做度量（28）；没有 35，28 的指标无法归因。
 
 
@@ -215,7 +215,7 @@
 | 没有 harness 有效性度量 | 有 DORA/selftest，无 token/成本/首次通过率/规则复发率 | 28（P1） |
 | 没有默认沙箱/凭证/网络隔离 | hooks 防误操作，但 Agent 在宿主机、能访问本机凭证 | 29（暂缓，风险接受） |
 | 权限三档与 push 审批 | ✅ `permission-gate` + 人类签名 token；pre-push 校验 | 已对齐 |
-| 上下文无注册/优先级/版本/新鲜度 | AGENTS/CLAUDE/skills/pack/memory 散落，冲突靠 Agent 猜 | 35（P0-b） |
+| 上下文无注册/优先级/版本/新鲜度 | ✅ `context-registry` + audit + snapshot；冲突仍有文档裁定 | 已对齐 v1 |
 | 工具面过宽 | 55 个脚本，职责重叠 | 30 |
 | 跨会话记忆/交接不标准 | 有 S1/S2/session-log，无 MEMORY/HANDOFF、自动写入 | 31 |
 | 棘轮链路手工 | retro-to-rule/gate queue 可用，但规则无 originFailure/效果追踪 | 32 |
@@ -223,20 +223,6 @@
 | 评估与行为 harness 弱 | 1 个真实 eval 任务；无覆盖率/变异/flaky | 34 |
 
 **不要重做**：hooks/CI/报告哈希链、S1/S2 签核与退役、agent-run/review/acceptance/API 契约、多 agent 适配与 selftest。
-
-### [ ] TODO-35（P0-b）上下文管道治理 v1
-
-- 现状：`AGENTS.md`、`CLAUDE.md`、30 个 skills、cognition pack、S1 本地规则、session-log、memory、docs 都是上下文来源，但没有统一注册表、优先级、版本/新鲜度、信任边界；Agent 遇到冲突时只能自己猜。
-- 目标：先治理“Agent 看到什么、按什么优先级、用的哪一版”，为 metrics、memory、skills 分发提供可审计底座。
-- 步骤：
-  1. 新增 `sdlc/context-registry.json`：每个来源记录 `id/source/owner/scope/precedence/load/ttl/trust/redaction/version/hash`；覆盖 AGENTS、CLAUDE、skills、cognition pack、memory、docs。
-  2. 定义优先级阶梯：安全/政策 > 用户当前指令 > AGENTS 硬规则 > 阶段 skill > spec/plan > 本地 memory > 外部内容；冲突时 fail closed 并指出双方来源。
-  3. `scripts/context-audit.sh --json`：校验缺失来源、无 owner、过期、重复/冲突规则、S1 正文泄漏、外部内容标记、计数/版本漂移。
-  4. SessionStart / `agent-run start` 记录 `contextVersion` 与 `contextHash`（被注入来源的哈希集合），写入 task report/session-log。
-  5. 定义上下文预算与加载策略：`always`（硬规则）vs `on-demand`（skills/docs），每层行数/token 上限；超限时先卸载低优先级。
-  6. 信任边界：外部文档/网页标 `untrusted`，不得直接触发工具；加 prompt injection fixture。
-  7. 变更控制：上下文变更走 PR + eval + owner 签核；CI 跑 `context-audit`。
-- 验收：registry 覆盖所有被注入来源；audit 能检出 stale/冲突/S1 泄漏/无 owner；同一冲突总由同一优先级解决；report 含 `contextVersion/contextHash`；28 的 scorecard 可按 contextVersion 分段；selftest 覆盖。
 
 ### [ ] TODO-28（P1）Harness 记分卡与度量
 
@@ -355,6 +341,8 @@ git checkout main && git push gate-test main                 # 应被拦
 
 ## 7. 变更记录
 
+- 2026-12-07：完成并归档 TODO-35（上下文管道治理 v1）：`context-registry`、owner/优先级/TTL/trust/budget
+  审计、contextVersion/contextHash 快照、SessionStart/agent-run/CI 接入；selftest 250 项。
 - 2026-12-07：完成并归档 TODO-08（权限三档 + push 审批）：`permission-gate`、人类签名短时 token、
   pre-push 校验、Claude/Codex 接线、生成器/同步下发；selftest 242 项。
 - 2026-12-07：沙箱暂不在框架实现——TODO-29 标为 P3/暂缓并记录风险接受；建议顺序移除 29。

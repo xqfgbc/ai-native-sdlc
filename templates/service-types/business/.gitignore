@@ -16,3 +16,4 @@ build/
 .sdlc/run/
 # review PASS evidence (local only)
 .sdlc/review/
+.sdlc/context-snapshot.json

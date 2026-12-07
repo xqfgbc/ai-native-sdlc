@@ -225,6 +225,18 @@ def cmd_start(repo: Path, args) -> int:
     lint_cmd = args.lint_cmd
     head = git("rev-parse", "HEAD").stdout.strip()
     dirty = dirty_snapshot(repo)
+    context = {"contextVersion": "unknown", "contextHash": ""}
+    ctx_script = repo / "scripts" / "context-audit.py"
+    if ctx_script.is_file():
+        p = subprocess.run([sys.executable, str(ctx_script), str(repo), "--snapshot", "--json"],
+                           cwd=repo, capture_output=True, text=True)
+        if p.returncode == 0:
+            try:
+                snap = json.loads(p.stdout)
+                context = {"contextVersion": snap.get("contextVersion", "unknown"),
+                           "contextHash": snap.get("contextHash", "")}
+            except json.JSONDecodeError:
+                pass
     checks_rc, checks_out = run_cmd(baseline_cmd, repo)
     lint_rc, lint_out = run_cmd(lint_cmd, repo)
     d.mkdir(parents=True, exist_ok=True)
@@ -236,7 +248,7 @@ def cmd_start(repo: Path, args) -> int:
             "checks": {"command": baseline_cmd, "exitCode": checks_rc, "outputSha256": sha256_bytes(checks_out.encode())},
             "lint": {"command": lint_cmd, "exitCode": lint_rc, "outputSha256": sha256_bytes(lint_out.encode())},
         },
-        "workItems": items,
+        "workItems": items, "context": context,
         "checksCmd": baseline_cmd, "lintCmd": lint_cmd,
     }
     dump_json(d / "run.json", data)
@@ -355,6 +367,8 @@ def cmd_final(repo: Path, args) -> int:
         "apiVersion": API, "kind": "AgentRunReport", "taskId": run["taskId"],
         "status": status, "head": git("rev-parse", "HEAD").stdout.strip(),
         "baselineHead": run["baseline"]["head"],
+        "contextVersion": run.get("context", {}).get("contextVersion", "unknown"),
+        "contextHash": run.get("context", {}).get("contextHash", ""),
         "digest": digest(repo, run["baseline"]["head"]), "changedFiles": changed_files(repo, run["baseline"]["head"]),
         "checks": {"finalExitCode": checks_rc, "lintExitCode": lint_rc,
                    "newLint": new, "scopeViolations": violations, "items": items_report},

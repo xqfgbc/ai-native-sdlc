@@ -146,6 +146,20 @@ bash scripts/push-approval.sh approve --owner <name>
 token 短时有效、绑定 repo/branch/HEAD；Agent 不得自行生成/伪造。pre-push 在 `SDL_AGENT_CONTEXT=1`
 时校验；人类终端不受影响。
 
+## 2k. 上下文治理
+
+`sdlc/context-registry.json` 记录 Agent 读取的每个来源（AGENTS/CLAUDE/skills/S2/S1/session-log/docs）的
+owner、scope、优先级、加载方式、TTL、trust 与 redaction。
+
+```bash
+bash scripts/context-audit.sh . --strict --json
+```
+
+- 冲突按 `precedenceLadder` 裁决；安全/政策是绝对上限。
+- 缺 owner/source/TTL/trust/redaction 直接失败；stale/budget 超限在 strict 下失败。
+- `contextVersion/contextHash` 会写入 agent-run report，便于按上下文版本归因。
+- 复杂/冲突/优先级变更走 PR + owner 审批；Agent 只能提议。
+
 ## 3. 采集与上传
 - commit 触发 `.sdlc/collect.sh`：增量采集（上次 sha → HEAD）→ `sync/reports/<toSha>.json` → 上传管理仓。
 - **facts 确定性提取**，AI 只产出候选认知；`review.status` 由确定性规则判定。

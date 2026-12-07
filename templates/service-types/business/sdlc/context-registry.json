@@ -1,0 +1,27 @@
+{
+  "apiVersion": "sdlc/v1",
+  "kind": "ContextRegistry",
+  "version": "1",
+  "precedenceLadder": [
+    "safety/policy",
+    "user-current-instruction",
+    "project-constitution",
+    "project-agents",
+    "s2-cognition-pack",
+    "service-agents",
+    "stage-skill",
+    "spec-plan",
+    "local-memory",
+    "external-untrusted"
+  ],
+  "budget": { "alwaysMaxLines": 700, "onDemandMaxLines": 6000 },
+  "entries": [
+    { "id": "service-agents", "source": "AGENTS.md", "owner": "service-owner", "scope": "service", "precedence": 50, "load": "always", "ttlDays": 180, "trust": "internal", "redaction": "no-secrets" },
+    { "id": "service-claude", "source": "CLAUDE.md", "owner": "service-owner", "scope": "service", "precedence": 50, "load": "always", "ttlDays": 180, "trust": "internal", "redaction": "no-secrets" },
+    { "id": "skills", "source": ".agents/skills", "owner": "platform", "scope": "service", "precedence": 40, "load": "on-demand", "ttlDays": 180, "trust": "internal", "redaction": "no-secrets" },
+    { "id": "s2-pack", "source": ".sdlc/cognition-pack.json", "owner": "policy-owner", "scope": "service", "precedence": 60, "load": "always", "ttlDays": 90, "trust": "internal", "redaction": "no-secrets" },
+    { "id": "s1-local", "source": ".sdlc/local-cognition.json", "owner": "service-owner", "scope": "service", "precedence": 30, "load": "always", "ttlDays": 90, "trust": "internal", "redaction": "no-secrets" },
+    { "id": "session-log", "source": "sdlc/session-log", "owner": "service-owner", "scope": "service", "precedence": 20, "load": "on-demand", "ttlDays": 365, "trust": "internal", "redaction": "no-secrets" },
+    { "id": "service-docs", "source": "docs", "owner": "service-owner", "scope": "service", "precedence": 30, "load": "on-demand", "ttlDays": 365, "trust": "internal", "redaction": "no-secrets" }
+  ]
+}

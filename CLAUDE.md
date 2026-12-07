@@ -17,9 +17,9 @@ AI-Native SDLC 的**工厂/模板仓**，生成项目仓与服务仓，不承载
 
 ## 框架仓验证（根目录没有 Gradle 工程）
 
-- `bash scripts/selftest.sh` —— 应 **242 项全绿**
+- `bash scripts/selftest.sh` —— 应 **250 项全绿**
 - `bash scripts/e2e-knowledge-loop.sh` —— 临时项目里跑完整知识闭环（`--keep` 保留现场）
-- `./scripts/validate-skills.sh` —— 应 **OK（30 skills / 8 agents）**
+- `./scripts/validate-skills.sh` —— 应 **OK（31 skills / 8 agents）**
 - `bash -n scripts/*.sh` —— shell 语法检查
 
 ## 在生成的服务仓里验证
@@ -98,6 +98,7 @@ AI-Native SDLC 的**工厂/模板仓**，生成项目仓与服务仓，不承载
 - QA-lite：`bash scripts/acceptance.sh add/check --task <task>`（AC/结果/证据绑定 digest）
 - Bug 生命周期：`bash scripts/bug.sh create/start/red/fix/retest/close`（`sdlc/bugs/<id>/bug.json`）
 - 权限/推送：`sdlc/permissions.json`；Agent push 需人类 `bash scripts/push-approval.sh approve --owner <name>`
+- 上下文治理：`bash scripts/context-audit.sh . --strict --json`（registry/优先级/TTL/trust/contextHash）
 - 完整闭环：`bash scripts/e2e-knowledge-loop.sh [--keep|--json]`
 
 ## 验证你的工作

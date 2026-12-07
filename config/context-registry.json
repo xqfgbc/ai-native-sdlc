@@ -1,0 +1,24 @@
+{
+  "apiVersion": "sdlc/v1",
+  "kind": "ContextRegistry",
+  "version": "1",
+  "precedenceLadder": [
+    "safety/policy",
+    "user-current-instruction",
+    "project-constitution",
+    "project-agents",
+    "s2-cognition-pack",
+    "service-agents",
+    "stage-skill",
+    "spec-plan",
+    "local-memory",
+    "external-untrusted"
+  ],
+  "budget": { "alwaysMaxLines": 700, "onDemandMaxLines": 6000 },
+  "entries": [
+    { "id": "project-agents", "source": "AGENTS.md", "owner": "platform", "scope": "project", "precedence": 70, "load": "always", "ttlDays": 180, "trust": "internal", "redaction": "no-secrets" },
+    { "id": "project-claude", "source": "CLAUDE.md", "owner": "platform", "scope": "project", "precedence": 70, "load": "always", "ttlDays": 180, "trust": "internal", "redaction": "no-secrets" },
+    { "id": "skills", "source": ".agents/skills", "owner": "platform", "scope": "project", "precedence": 40, "load": "on-demand", "ttlDays": 180, "trust": "internal", "redaction": "no-secrets" },
+    { "id": "project-decisions", "source": "docs/decisions.md", "owner": "architect", "scope": "project", "precedence": 70, "load": "on-demand", "ttlDays": 365, "trust": "internal", "redaction": "no-secrets" }
+  ]
+}

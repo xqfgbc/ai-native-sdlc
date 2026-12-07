@@ -54,6 +54,8 @@ FILES=(
   "scripts/prune-local-reports.sh|scripts/prune-local-reports.sh"
   "scripts/push-approval.sh|scripts/push-approval.sh"
   "scripts/push-approval.py|scripts/push-approval.py"
+  "scripts/context-audit.sh|scripts/context-audit.sh"
+  "scripts/context-audit.py|scripts/context-audit.py"
   "config/permissions.json|sdlc/permissions.json"
   "scripts/ci-verify.sh|scripts/ci-verify.sh"
   "scripts/change.sh|scripts/change.sh"

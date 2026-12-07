@@ -45,4 +45,15 @@ if [ -f "$GQ" ]; then
     echo "需要时：bash scripts/gate-queue.sh list --status open --json"
   fi
 fi
+# Context snapshot: record which exact context version this session saw.
+if [ -f "$ROOT/scripts/context-audit.py" ] \
+   && { [ -f "$ROOT/sdlc/context-registry.json" ] || [ -f "$ROOT/config/context-registry.json" ]; }; then
+  SNAP="$(python3 "$ROOT/scripts/context-audit.py" "$ROOT" --snapshot --json 2>/dev/null || true)"
+  CV="$(printf '%s' "$SNAP" | jq -r '.contextVersion // empty' 2>/dev/null || true)"
+  if [ -n "$CV" ]; then
+    mkdir -p "$ROOT/.sdlc"
+    printf '%s\n' "$SNAP" > "$ROOT/.sdlc/context-snapshot.json"
+    echo "上下文快照：${CV}（bash scripts/context-audit.sh . --json 查看）"
+  fi
+fi
 exit 0

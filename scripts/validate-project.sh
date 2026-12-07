@@ -187,6 +187,12 @@ if [ -d guardrails ]; then
   fi
 fi
 
+# 2d-bis. Context registry (when present) must be valid and fresh.
+if [ -f sdlc/context-registry.json ] && [ -f scripts/context-audit.py ]; then
+  ctx_out="$(python3 scripts/context-audit.py . --strict --json 2>&1)" \
+    || fail_msg "context registry invalid: ${ctx_out}"
+fi
+
 # 2e. materialized skill/lesson/context assets must exist in reachable service clones.
 if [ -f "$PACK" ]; then
   PACK_VER="${PACK_VER:-$(jq -r '.metadata.version // empty' "$PACK" 2>/dev/null || true)}"

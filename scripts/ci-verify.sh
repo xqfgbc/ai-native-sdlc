@@ -54,6 +54,11 @@ fi
 
 BASE="${CI_BASE_REF:-origin/main}"
 
+# Context registry must be valid and fresh.
+if [ -f scripts/context-audit.sh ] && { [ -f sdlc/context-registry.json ] || [ -f config/context-registry.json ]; }; then
+  python3 scripts/context-audit.py . --strict --json
+fi
+
 # Bug evidence must be internally consistent.
 if [ -f scripts/bug.sh ] && [ -d sdlc/bugs ]; then
   python3 scripts/bug.py validate --json

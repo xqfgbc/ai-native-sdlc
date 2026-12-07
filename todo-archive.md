@@ -31,6 +31,7 @@
 | TODO-27 | Bug 生命周期与复测证据 | 2026-11-30 | `selftest: 215 passed`；见条目 |
 | TODO-06 | 提交范围限制（bug-commit） | 2026-11-30 | `selftest: 217 passed`；见条目 |
 | TODO-08 | 权限三档 + push 审批 | 2026-12-07 | `selftest: 242 passed`；见条目 |
+| TODO-35 | 上下文管道治理 v1 | 2026-12-07 | `selftest: 250 passed`；见条目 |
 | TODO-20 | S1 → S2 提升脚手架 | 2026-12-01 | `selftest: 230 passed`；见条目 |
 | TODO-21 | skill/lesson/context 物化与分发 | 2026-12-01 | `selftest: 230 passed`；见条目 |
 | TODO-22 | 新服务初始认知 | 2026-12-01 | `selftest: 230 passed`；见条目 |
@@ -395,3 +396,21 @@
   - 用例：无 token 拦 push、有 token 放行、伪造/过期失败、npm install 需人、sudo 拒绝、
     Agent pre-push 无 token 拒绝、人类终端正常。
 - 已知限制：token 密钥在同一用户 HOME，无法防御同机恶意 Agent 读取；真正隔离依赖 TODO-29（暂缓）。
+
+### [x] TODO-35（P0-b）上下文管道治理 v1
+
+- 完成：2026-12-07
+- 改动：
+  - `sdlc/context-registry.json` / `config/context-registry.json`：来源、owner、scope、precedence、
+    load、TTL、trust、redaction；项目/服务/框架各一份。
+  - `scripts/context-audit.py/.sh`：校验必填/重复/source 存在/owner/scope/trust/redaction/TTL/budget；
+    `--snapshot` 生成 contextVersion/contextHash；`--strict` 让 stale/budget 失败。
+  - `hooks/cognition-context.sh` 在 SessionStart 写 `.sdlc/context-snapshot.json` 并输出快照版本。
+  - `agent-run report.json` 记录 contextVersion/contextHash；schema 已补字段。
+  - `ci-verify.sh` / `validate-project.sh` 接入 context-audit；新增 `context-governance` 技能。
+- 验证：
+  - `bash scripts/selftest.sh` → `selftest: 250 passed, 0 failed`（新增 8 条上下文用例）。
+  - `./scripts/validate-skills.sh` → OK（31 skills / 8 agents）。
+  - 用例：模板 registry 通过；快照稳定；缺 owner/stale/external always 失败；服务与控制平面均通过；
+    agent-run report 含 contextVersion/contextHash。
+- 已知限制：v1 只做注册/校验/快照，冲突由文档优先级与 owner 裁定，未实现自动冲突消解；预算超限为 warning，strict 才失败。
