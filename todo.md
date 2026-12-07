@@ -158,7 +158,7 @@
 | TODO | 状态 | 前置条件 / 依赖 | 备注 |
 |---|---|---|---|
 | 29 默认沙箱 + 凭证/网络隔离 | ⏸ 暂缓（P3） | 2026-12-07：暂不在框架实现 | 保留为已知风险；不阻塞 08/35/28 |
-| 31 MEMORY/HANDOFF 与自动记忆 | ✅ 可实施（P1） | 需定文件格式与提取规则 | 服务模板 + Stop hook |
+| 31 统一 CognitionEntry + HANDOFF | ✅ 可实施（P1） | 依赖 35 registry；兼容现有 S1/pack | 不新增 memory 类型/存储/评审 |
 | 33 上下文瘦身与目录规则 | ✅ 可实施（P1） | 依赖 35 的 registry/优先级 | 瘦身是治理后的优化 |
 | 34 Eval 任务集 + 行为 harness | ⚠️ 有条件（P2） | 需收集 20–50 个真实任务 | 固定基准，防止规则堆叠 |
 
@@ -238,16 +238,31 @@
 - 验收（恢复该 TODO 时）：默认任务在 worktree/容器内；Agent 环境看不到长期 secret；未授权出站被拦；提示注入 fixture 不触发危险工具；selftest 覆盖降级与拒绝。
 - 当前风险接受：框架只用 hooks/权限/审计降低风险，不宣称提供运行时隔离；涉及凭证/生产数据时由人类在隔离环境执行。
 
-### [ ] TODO-31（P1）MEMORY/HANDOFF 与自动记忆
+### [ ] TODO-31（P1）统一 CognitionEntry + HANDOFF 文件
 
-- 现状：有 S1/S2、session-log、cognition pack，但服务仓没有标准 `MEMORY.md`/`HANDOFF.md`；记忆写入靠手工；没有 stale/conflict 检查。
-- 目标：跨会话不重复踩坑；长任务有交接文件；记忆可检索、可退役。
+- 现状：S1/S2、MEMORY、HANDOFF 是四套概念，存储/评审/下发有重复；服务仓没有标准 `MEMORY.md`/`HANDOFF.md`，
+  记忆写入靠手工，stale/conflict 无检查。
+- 目标（收敛，不新增体系）：
+  - **一个模型**：CognitionEntry = `scope(service|project)` + `type(constraint|skill|lesson|context)` + `status(proposed|active|retired)` + `owner/source/ttlDays/enforcement`。
+  - **一个纯文件**：`HANDOFF.md` 任务状态，自动写、自动覆盖，不评审、不下发、不进 pack。
+  - S1 = `scope=service`；S2 = `scope=project`；MEMORY = active `lesson/context` 渲染出的 `MEMORY.md`；evidence 仍是 session-log/report。
 - 步骤：
-  1. 服务模板增加 `MEMORY.md`（用户偏好、项目约定、过去决策）与 `HANDOFF.md`（做完/下一步/哪里坏了）。
-  2. SessionStop/`agent-run final` 从 session-log 提取候选记忆（不自动 active），写入 `sdlc/memory/proposals/`。
-  3. 增加 `sdlc memory list|search|stale|retire`；过期/冲突记忆要标出。
-  4. 长任务用功能清单（JSON）与一次一个功能；清单只能通过工具更新。
-- 验收：新会话能读到 MEMORY/HANDOFF；候选记忆可审阅；stale/conflict 被检出；退役后不再注入；selftest 覆盖。
+  1. 扩展 `.sdlc/local-cognition.json` / `knowledge/pack.json` entry 到统一字段；**不新增 memory 类型**，偏好/决策/事实用 `lesson/context` 表达。
+  2. 新增 `sdlc cognition add|list|search|verify|retire`：
+     - `scope=service`：服务 owner 本地 active，正文不出仓；
+     - `scope=project`：proposal → `review-proposals` → signoff → pack；
+     - 同一状态机，按 scope 决定审批人，不建第二套评审。
+  3. 自动触发：Stop / `agent-run final` / pre-push failure 生成 proposed entry（project）或本地 service entry；
+     只对 project scope 强制人工签核，不自动 active。
+  4. `HANDOFF.md` + `sdlc handoff write|read`：Done / Next / Blocked / Commands / Evidence；SessionStart 只注入摘要。
+  5. `sync-cognition.sh`：constraint → block+gate，skill → `.agents/skills`，lesson/context → `docs/cognition` +
+     `MEMORY.md` managed block；退役统一清理。
+  6. context registry 增加 `cognition` / `handoff` 来源；`context-audit` 检查 owner、TTL、stale、冲突（owner + `supersedes`）。
+  7. selftest：scope 审批、HANDOFF 覆盖、MEMORY 渲染/退役、自动触发、无重复存储、无 secrets。
+- 非目标：不新增 memory 类型/存储/评审；不自动 active project 规则；不把 session-log 全量塞进 MEMORY；不把 HANDOFF 当规范。
+- 依赖：TODO-35 context registry；TODO-32 ratchet 可作为 project entry 的来源。
+- 验收：S1/S2/MEMORY/HANDOFF 只走一套 store + 一条评审/下发链路；HANDOFF 不评审；MEMORY 由 active
+  lesson/context 渲染；stale/conflict 可检出；退役后不再注入；selftest 覆盖。
 
 ### [ ] TODO-33（P1）上下文瘦身与目录级规则
 
@@ -308,6 +323,7 @@ git checkout main && git push gate-test main                 # 应被拦
 
 ## 7. 变更记录
 
+- 2026-12-07：按“一个 CognitionEntry + 纯 HANDOFF 文件”方案重写 TODO-31，避免与 S1/S2 重复存储/评审。
 - 2026-12-07：完成并归档 TODO-30（`sdlc` CLI 收敛）：统一入口映射 task/review/accept/api/bug/context/
   report/verify/gate/cognition/push，保留单脚本兼容；selftest 261 项。
 - 2026-12-07：完成并归档 TODO-32（棘轮自动化）：`ratchet capture/report`、pre-push 失败自动草稿、
