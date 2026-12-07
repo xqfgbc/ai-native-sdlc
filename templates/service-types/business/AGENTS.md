@@ -132,6 +132,20 @@ bash scripts/bug.sh close --id BUG-123 --reason "..."
 `bug.json` 是审计证据；pre-push/CI 会运行 `bug.sh validate`。
 提交用 `scripts/bug-commit.sh BUG-123 --paths "src/main/**,src/test/**"`，只允许该 bug 目录/索引和声明的修复路径。
 
+## 2j. 权限三档与 push 审批
+
+`always`（读/测/构建）可直接执行；`ask`（安装/推送/部署/云）必须由人执行或人类签发审批；
+`never`（sudo、破坏性删除、读取 push secret）禁止。策略在 `sdlc/permissions.json`。
+
+Agent 推送前，请人类在独立终端运行：
+
+```bash
+bash scripts/push-approval.sh approve --owner <name>
+```
+
+token 短时有效、绑定 repo/branch/HEAD；Agent 不得自行生成/伪造。pre-push 在 `SDL_AGENT_CONTEXT=1`
+时校验；人类终端不受影响。
+
 ## 3. 采集与上传
 - commit 触发 `.sdlc/collect.sh`：增量采集（上次 sha → HEAD）→ `sync/reports/<toSha>.json` → 上传管理仓。
 - **facts 确定性提取**，AI 只产出候选认知；`review.status` 由确定性规则判定。

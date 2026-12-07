@@ -6,6 +6,10 @@
         "hooks": [
           {
             "type": "command",
+            "command": "hooks/permission-gate.sh"
+          },
+          {
+            "type": "command",
             "command": "hooks/production-gate.sh"
           },
           {

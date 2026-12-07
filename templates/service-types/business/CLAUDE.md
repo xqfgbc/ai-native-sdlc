@@ -19,6 +19,8 @@
 3. 跨线程：用注入的 `taskExecutor`（已带 trace/MDC 传播）；禁止裸 `Executors`/`new Thread`/默认池 `CompletableFuture`（ArchUnit 会拦）。
 4. 改完先验证：`bash scripts/app-verify.sh all`（itest 需 Docker/Podman），把输出贴进结果。
 5. **不要自行 push**；`release*` 分支必须走 PR，其余分支推送前会先跑本仓验证。
+   Agent push 需人类签发 `scripts/push-approval.sh approve --owner <name>`（短时、repo/branch/HEAD 绑定）；
+   权限三档见 `sdlc/permissions.json`。
 6. **延期/受阻**：`bash scripts/debt.sh add --kind <tech|test|ops|security|intent> --title "…" \
    --priority P2 --owner <你> --due YYYY-MM-DD`（登记到控制平面债务表）。
 7. **服务本地规则（S1）**：`bash scripts/local-cognition.sh add --statement "…" --problem "…" \

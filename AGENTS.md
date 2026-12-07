@@ -66,6 +66,10 @@ DeepSeek Harness，或任何遵守 `AGENTS.md` 的 agent。它定义你要跑的
 - 不扩权、不禁用 hooks、不改 managed settings、不绕分支保护。
 - secrets 不进源码/日志/提交配置（来自环境：ESO/IRSA，见 `aws-postgres` 技能）。
 - 门禁 owner 或条件不清时，**停下问**。
+- 权限三档：`always`（读/测/构建）可直接做；`ask`（安装/推送/部署/云）必须由人执行或人类签发审批；
+  `never`（sudo、破坏性删除、读取 push secret）禁止。策略见 `config/permissions.json`。
+- Agent 不得自行 push；需要时请人类在独立终端运行 `scripts/push-approval.sh approve --owner <name>`，
+  不要自行生成/伪造审批 token。
 
 ---
 

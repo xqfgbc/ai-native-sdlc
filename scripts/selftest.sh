@@ -857,6 +857,65 @@ printf '{"tool_input":{"command":"helm upgrade app ./chart -n production"}}' \
   | RELEASE_APPROVAL=tester bash "$ROOT/hooks/production-gate.sh" >/dev/null 2>&1 \
   && ok "production-gate allows an explicitly approved prod mutation" || bad "production-gate approval"
 
+# 6c-bis. Three-tier permission gate + human push approval.
+mkdir -p "$WORK/push-home"
+( cd "$SVC" && HOME="$WORK/push-home" bash scripts/push-approval.sh approve --owner tester --ttl 120 --json > "$WORK/push-approval.json" )
+push_token="$(jq -r '.token' "$WORK/push-approval.json")"
+[ -n "$push_token" ] && [ -f "$WORK/push-home/.sdlc/push-approval.json" ] \
+  && ok "push-approval issues a token" || bad "push-approval issue"
+( cd "$SVC" && HOME="$WORK/push-home" bash scripts/push-approval.sh verify --json | jq -e '.ok==true' >/dev/null ) \
+  && ok "push-approval verifies the current HEAD" || bad "push-approval verify"
+forged="${push_token%?}x"
+if ( cd "$SVC" && HOME="$WORK/push-home" bash scripts/push-approval.sh verify --token "$forged" >/dev/null 2>&1 ); then
+  bad "push-approval rejects a forged token"
+else
+  ok "push-approval rejects a forged token"
+fi
+( cd "$SVC" && HOME="$WORK/push-home" bash scripts/push-approval.sh approve --owner tester --ttl -1 --json >/dev/null )
+if ( cd "$SVC" && HOME="$WORK/push-home" bash scripts/push-approval.sh verify >/dev/null 2>&1 ); then
+  bad "push-approval rejects an expired token"
+else
+  ok "push-approval rejects an expired token"
+fi
+# Refresh a valid token for the gate tests.
+( cd "$SVC" && HOME="$WORK/push-home" bash scripts/push-approval.sh approve --owner tester --ttl 120 --json > "$WORK/push-approval.json" )
+push_token="$(jq -r '.token' "$WORK/push-approval.json")"
+gate_rc=0
+( cd "$SVC" && HOME="$WORK/push-home-empty" bash hooks/permission-gate.sh <<< '{"tool_input":{"command":"git push origin master"}}' >/dev/null 2>&1 ) || gate_rc=$?
+[ "$gate_rc" -eq 2 ] && ok "permission-gate blocks an unapproved push" || bad "gate unapproved push"
+( cd "$SVC" && HOME="$WORK/push-home" SDL_PUSH_APPROVAL="$push_token" bash hooks/permission-gate.sh <<< '{"tool_input":{"command":"git push origin master"}}' >/dev/null 2>&1 ) \
+  && ok "permission-gate allows an approved push" || bad "gate approved push"
+( cd "$SVC" && bash hooks/permission-gate.sh <<< '{"tool_input":{"command":"ls -la"}}' >/dev/null 2>&1 ) \
+  && ok "permission-gate allows read-only commands" || bad "gate read-only"
+if ( cd "$SVC" && bash hooks/permission-gate.sh <<< '{"tool_input":{"command":"npm install left-pad"}}' >/dev/null 2>&1 ); then
+  bad "permission-gate asks for package install"
+else
+  ok "permission-gate asks for package install"
+fi
+if ( cd "$SVC" && bash hooks/permission-gate.sh <<< '{"tool_input":{"command":"sudo rm -rf /"}}' >/dev/null 2>&1 ); then
+  bad "permission-gate blocks a never-tier command"
+else
+  ok "permission-gate blocks a never-tier command"
+fi
+# Isolated repo for the pre-push approval branch (no other gates interfere).
+PA="$WORK/push-repo"
+mkdir -p "$PA/scripts" "$PA/.githooks"
+cp "$ROOT/.githooks/pre-push" "$PA/.githooks/"
+cp "$ROOT/scripts/push-approval.sh" "$ROOT/scripts/push-approval.py" "$PA/scripts/"
+( cd "$PA" && git init -q && git config user.email t@e && git config user.name t \
+  && echo init > README.md && git add -A && git commit -qm init )
+( cd "$PA" && HOME="$WORK/push-home" bash scripts/push-approval.sh approve --owner tester --ttl 120 --json > "$WORK/pa-token.json" )
+pa_token="$(jq -r '.token' "$WORK/pa-token.json")"
+( cd "$PA" && HOME="$WORK/push-home" SDL_PUSH_APPROVAL="$pa_token" SDL_AGENT_CONTEXT=1 SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest bash .githooks/pre-push >/dev/null 2>&1 ) \
+  && ok "pre-push allows an agent with approval" || bad "pre-push agent approval"
+if ( cd "$PA" && HOME="$WORK/push-home-empty" SDL_AGENT_CONTEXT=1 SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest bash .githooks/pre-push >/dev/null 2>&1 ); then
+  bad "pre-push blocks an agent without approval"
+else
+  ok "pre-push blocks an agent without approval"
+fi
+( cd "$PA" && HOME="$WORK/push-home-empty" SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest bash .githooks/pre-push >/dev/null 2>&1 ) \
+  && ok "pre-push keeps human terminals working" || bad "pre-push human"
+
 # 6d. schema subset validator is actually wired into control-plane validation.
 python3 "$ROOT/scripts/validate-schema.py" "$ROOT/schemas/service-registry.schema.json" \
   "$WORK/demo-control-plane/loop/04-build/services.json" >/dev/null 2>&1 \

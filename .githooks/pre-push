@@ -30,6 +30,15 @@ fi
 root="$(git rev-parse --show-toplevel)"
 sha="$(git rev-parse HEAD)"
 
+# Agent push approval: agents must set SDL_AGENT_CONTEXT=1 (or use the permission
+# hook). A human terminal is unaffected. The token is repo/branch/HEAD-bound.
+if [ "${SDL_AGENT_CONTEXT:-0}" = "1" ] || [ "${SDL_PUSH_REQUIRE_APPROVAL:-0}" = "1" ]; then
+  if ! python3 "$root/scripts/push-approval.py" verify --quiet >/dev/null 2>&1; then
+    echo "pre-push: agent push needs a human approval token (scripts/push-approval.sh approve --owner <name>)" >&2
+    exit 1
+  fi
+fi
+
 # Task-scoped execution evidence (agent-run-lite). Shadow by default; set
 # SDL_AGENT_RUN_MODE=block to make a stale/missing final report fail the push.
 RUN_ID="${SDL_RUN_ID:-}"

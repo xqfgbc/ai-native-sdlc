@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "default": "allow",
+  "tiers": {
+    "always": [
+      "git status*", "git diff*", "git log*", "git show*", "git add*", "git commit*",
+      "git branch*", "git rev-parse*", "git merge-base*", "git ls-files*",
+      "ls*", "cat*", "head*", "tail*", "grep*", "rg*", "find*", "pwd", "echo*",
+      "make build*", "make test*", "make lint*", "make itest*", "make verify*", "make smoke*",
+      "./gradlew *", "npm test*", "npm run build*", "npm run lint*",
+      "bash scripts/*", "python3 scripts/*", "bash .githooks/*", "bash hooks/*"
+    ],
+    "ask": [
+      "git push*", "git push --force*",
+      "npm install*", "npm ci*", "pnpm install*", "yarn install*",
+      "pip install*", "poetry add*", "uv add*",
+      "docker *", "podman *", "kubectl *", "helm *", "flux *",
+      "terraform *", "aws *", "argocd *",
+      "gh pr merge*", "gh release*", "gh api*"
+    ],
+    "never": [
+      "sudo *", "rm -rf /", "rm -rf /*", "chmod 777 *",
+      "*approve-push*", "*push-secret*", "*push-approval*",
+      "curl * | bash*", "wget * | bash*"
+    ]
+  },
+  "pushApproval": {
+    "ttlSeconds": 900,
+    "secretFile": "~/.sdlc/push-secret",
+    "tokenFile": "~/.sdlc/push-approval.json"
+  }
+}

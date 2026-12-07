@@ -30,6 +30,7 @@
 | TODO-26 | QA-lite 验收证据合同 | 2026-11-30 | `selftest: 208 passed`；见条目 |
 | TODO-27 | Bug 生命周期与复测证据 | 2026-11-30 | `selftest: 215 passed`；见条目 |
 | TODO-06 | 提交范围限制（bug-commit） | 2026-11-30 | `selftest: 217 passed`；见条目 |
+| TODO-08 | 权限三档 + push 审批 | 2026-12-07 | `selftest: 242 passed`；见条目 |
 | TODO-20 | S1 → S2 提升脚手架 | 2026-12-01 | `selftest: 230 passed`；见条目 |
 | TODO-21 | skill/lesson/context 物化与分发 | 2026-12-01 | `selftest: 230 passed`；见条目 |
 | TODO-22 | 新服务初始认知 | 2026-12-01 | `selftest: 230 passed`；见条目 |
@@ -375,3 +376,22 @@
   `analyze-reports.sh` 的 repeat 计数合并源索引；`prune-local-reports.sh` 只删 `lastUploadedSha` 之前的本地报告。
 - 验证：29/30 天边界、bundle/manifest/source index、归档后链/ledger 通过、repeat 标题保留、
   本地裁剪不删已上传头。selftest 230 项。
+
+### [x] TODO-08（P0）权限三档 + push 审批技术化
+
+- 完成：2026-12-07
+- 改动：
+  - `config/permissions.json` / 服务 `sdlc/permissions.json`：`always` / `ask` / `never` 三档；
+    覆盖读/测/构建、安装/推送/部署/云、sudo/破坏性删除/push secret。
+  - `hooks/permission-gate.sh`：PreToolUse Bash 执行三档策略；`git push` 无人类 token 即拦截；
+    Claude/Codex 均已接线。
+  - `scripts/push-approval.py/.sh`：人类在独立终端 `approve --owner`，生成 HMAC 签名、repo/branch/HEAD
+    绑定、短时 token；`verify` 校验签名/仓库/分支/HEAD/过期；审计写入 `~/.sdlc/push-approvals.jsonl`。
+  - `.githooks/pre-push` 在 `SDL_AGENT_CONTEXT=1` 时二次校验；人类终端保持原行为。
+  - 生成器/`sync-guardrails` 下发策略与脚本；`.claude/settings.json` 拒绝读取 `~/.sdlc/**`。
+- 验证：
+  - `bash scripts/selftest.sh` → `selftest: 242 passed, 0 failed`（新增 12 条权限/token 用例）。
+  - `./scripts/validate-skills.sh` → OK（30 skills / 8 agents）。
+  - 用例：无 token 拦 push、有 token 放行、伪造/过期失败、npm install 需人、sudo 拒绝、
+    Agent pre-push 无 token 拒绝、人类终端正常。
+- 已知限制：token 密钥在同一用户 HOME，无法防御同机恶意 Agent 读取；真正隔离依赖 TODO-29（暂缓）。

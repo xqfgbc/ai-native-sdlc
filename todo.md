@@ -26,14 +26,15 @@
 | git push | `bug validate` | `.githooks/pre-push` | `ready_for_test` 无红测 / `closed` 无复测或后续 bug 即阻断 | 无（证据文件可审计） |
 | git commit | `bug-commit` | `scripts/bug-commit.sh` | 只允许 bug 目录/索引 + 声明修复路径 | 无 |
 | 定时/手动 | 报告归档 | `scripts/archive-reports.sh` / `prune-local-reports.sh` | 30 天热层→月 bundle + 源索引；ledger 永久 | 无 |
+| Agent Bash / git push | `permission-gate` / `push-approval` | PreToolUse + `.githooks/pre-push` | always 放行、ask 需人、never 拦截；Agent push 需 repo/branch/HEAD 绑定短时 token | 人类终端不受影响；token 可伪造仅限同机读取 secret |
 | 会话结束 | Stop | `hooks/session-log-guard.sh` | 有实质提交但未写 `sdlc/session-log/` | 显式写日志后放行 |
-| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（230 项）、技能/agent 配置评测 | 无（远端权威） |
+| CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（242 项）、技能/agent 配置评测 | 无（远端权威） |
 
 `pre-push` 的"本仓验证"按仓类型分派：
 
 - 服务仓：`scripts/app-verify.sh build` + `test` + `lint`（不含需要 Docker 的 itest）
 - 控制平面仓：`scripts/validate-project.sh .`（创建 `loop/04-build/gates/strict` 后使用 `--strict`）
-- 框架仓：`scripts/selftest.sh`（230 项）
+- 框架仓：`scripts/selftest.sh`（242 项）
 
 安装方式：`core.hooksPath` 是**本地配置**；生成器会写入并在 bootstrap 后启用，新 clone 靠 SessionStart 或 `AGENTS.md` 第 0 步恢复。
 
@@ -81,7 +82,7 @@
 | final 报告与 digest | `report.json` + digest | ✅ `.sdlc/run/<task>/report.json` + changed digest | 已对齐 |
 | 审查 PASS 绑定结果 | 绑定最新结果 SHA | ✅ `review-record` 绑定 agent-run digest；四组检查/5 次 FAIL 上限 | 已对齐 |
 | 提交范围限制 | `bug-commit` | ✅ `bug-commit` 只提交 bug 目录 + 声明路径 | 已对齐 |
-| agent 不 push | 流程强制 + 询问人类 | ⚠️ 仅 `AGENTS.md` 文字约定 | TODO-08 |
+| agent 不 push | 流程强制 + 询问人类 | ✅ `permission-gate` + 人类签名短时 token；pre-push 二次校验 | 已对齐 |
 | CI 权威镜像 | 仓内无 CI（靠本地协议） | ✅ 框架仓 + 生成服务 `verify.yml` + 控制平面 `validate.yml` | 已对齐 |
 | 任务执行协议 | start/item/final + report | ✅ `agent-run start/red/item/final/verify` | 已对齐 |
 | QA 验收证据 | 四阶段 + 断言证据 | ✅ `acceptance` 最小合同（AC/结果/证据绑定 digest） | 已对齐最小集 |
@@ -152,7 +153,6 @@
 
 | TODO | 状态 | 前置条件 / 依赖 | 备注 |
 |---|---|---|---|
-| 08 权限三档 + push 审批 | ✅ 可实施（P0-a） | 先调研各 agent 的可识别身份信号 | 禁止启发式；人类终端保持原行为 |
 | 35 上下文管道治理 v1 | ✅ 可实施（P0-b） | 需定 registry schema 与优先级阶梯 | 先治理“看到什么/哪一版” |
 | 28 Harness 记分卡 | ⚠️ 有条件（P1） | 依赖 35 的 contextVersion/contextHash | 先有上下文归因，再谈效果 |
 | 29 默认沙箱 + 凭证/网络隔离 | ⏸ 暂缓（P3） | 2026-12-07：暂不在框架实现 | 保留为已知风险；不阻塞 08/35/28 |
@@ -165,10 +165,10 @@
 **全局前置条件**（每条都适用）：
 
 1. 按 §4 要求先走 `loop/01-intent → 02-spec → 03-plan`，plan 写明改动文件与验证命令；
-2. 新增门禁必须带 selftest 用例（当前基线 230 项，改完同步 §1 计数）；
+2. 新增门禁必须带 selftest 用例（当前基线 242 项，改完同步 §1 计数）；
 3. 完成后按文件头的归档规则移入 `todo-archive.md`。
 
-**建议顺序**：08 → 35 → 28 → 32 → 30 → 31 → 33 → 34；29 暂缓。
+**建议顺序**：35 → 28 → 32 → 30 → 31 → 33 → 34；29 暂缓。
 先控制影响半径（08/29），再治理上下文（35），然后用版本化上下文做度量（28）；没有 35，28 的指标无法归因。
 
 
@@ -214,7 +214,7 @@
 |---|---|---|
 | 没有 harness 有效性度量 | 有 DORA/selftest，无 token/成本/首次通过率/规则复发率 | 28（P1） |
 | 没有默认沙箱/凭证/网络隔离 | hooks 防误操作，但 Agent 在宿主机、能访问本机凭证 | 29（暂缓，风险接受） |
-| 权限三档与 push 审批未技术化 | `production-gate` 启发式；push 靠文字约定 | 08（P0-a） |
+| 权限三档与 push 审批 | ✅ `permission-gate` + 人类签名 token；pre-push 校验 | 已对齐 |
 | 上下文无注册/优先级/版本/新鲜度 | AGENTS/CLAUDE/skills/pack/memory 散落，冲突靠 Agent 猜 | 35（P0-b） |
 | 工具面过宽 | 55 个脚本，职责重叠 | 30 |
 | 跨会话记忆/交接不标准 | 有 S1/S2/session-log，无 MEMORY/HANDOFF、自动写入 | 31 |
@@ -223,18 +223,6 @@
 | 评估与行为 harness 弱 | 1 个真实 eval 任务；无覆盖率/变异/flaky | 34 |
 
 **不要重做**：hooks/CI/报告哈希链、S1/S2 签核与退役、agent-run/review/acceptance/API 契约、多 agent 适配与 selftest。
-
-### [ ] TODO-08（P0）权限三档 + push 审批技术化
-
-- 现状：`agent 不得自行 push` 主要是文字约定；`production-gate.sh` 是字符串启发式；权限只有 settings allow/deny，没有统一的“始终允许 / 先问人 / 绝不”三档。
-- 目标：Agent 与人类使用不同权限策略；push/deploy/安装/花钱类动作必须有人类审批；审批不可伪造，人类终端保持原行为。
-- 步骤：
-  1. 定义 `sdlc/permissions.json`：`always` / `ask` / `never` 三类命令与路径，三端（Claude/Codex/opencode）共用。
-  2. 研究各 agent 可识别的身份信号（环境变量/会话元数据），禁止用“看命令文本像不像”的启发式；识别不到时 fail closed。
-  3. push 审批：`SDL_PUSH_APPROVAL` 必须由人类在独立终端生成（短时 token/签名），pre-push 校验；Agent 环境无审批即拒绝。
-  4. `production-gate` 扩展到 kubectl/helm/flux/terraform/argocd/ecs，并改为读取同一权限策略；生产操作要求具名审批。
-  5. 记录每次审批（谁、何时、什么 commit/命令）到审计文件。
-- 验收：Agent 环境 push 无审批被拦；人类终端正常；伪造/过期审批失败；三档策略对 read/test/install/push/deploy 的判定有 selftest；人类审批记录可审计。
 
 ### [ ] TODO-35（P0-b）上下文管道治理 v1
 
@@ -367,6 +355,8 @@ git checkout main && git push gate-test main                 # 应被拦
 
 ## 7. 变更记录
 
+- 2026-12-07：完成并归档 TODO-08（权限三档 + push 审批）：`permission-gate`、人类签名短时 token、
+  pre-push 校验、Claude/Codex 接线、生成器/同步下发；selftest 242 项。
 - 2026-12-07：沙箱暂不在框架实现——TODO-29 标为 P3/暂缓并记录风险接受；建议顺序移除 29。
 - 2026-12-07：按 wiki-qa 的 harness engineering 资料做对照，新增 TODO-28（记分卡）、29（沙箱/凭证）、
   30（sdlc CLI）、31（MEMORY/HANDOFF）、32（棘轮自动化）、33（上下文瘦身）、34（eval/行为 harness）；
