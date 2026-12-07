@@ -176,6 +176,21 @@ bash scripts/autopilot-gate.sh
 - 技能/子代理配置：`./scripts/validate-skills.sh`（31 skills / 8 agents）。
 - 设计说明：`DESIGN.md` §10（信任阶梯）、`docs/agent-support-matrix.md`（agent 适配/拆分）。
 
+### 7.1 交付执行 / 上下文 / 度量（2026-12）
+
+| 能力 | 入口 | 作用 |
+|---|---|---|
+| 任务执行证据 | `sdlc task start/red/item/final/verify` | 基线、范围、红测、新增 lint、changed digest |
+| 高风险审查 | `sdlc review ...` | PASS 绑定 agent-run digest；5 次 FAIL 上限 |
+| QA-lite | `sdlc accept ...` | AC→结果→证据，绑定 digest |
+| API 契约 | `sdlc api ...` | OpenAPI 3.1 + 人工审批 SHA |
+| Bug 生命周期 | `sdlc bug ...` | red/retest/后续 bug |
+| 权限/push | `sdlc push approve` / `permission-gate` | 三档策略 + 人类签发短时 token |
+| 上下文治理 | `sdlc context audit --strict --json` | registry/owner/TTL/trust/contextHash |
+| Harness 记分卡 | `sdlc report score --json` | 首次通过率/耗时/门禁失败/contextVersion |
+| 棘轮 | `sdlc cognition ...` / `sdlc report` | 失败→proposed 规则，originFailure/复发 |
+| 统一认知/交接 | `sdlc cognition` / `sdlc handoff` | 一个 CognitionEntry；HANDOFF 纯文件 |
+
 ---
 
 ## 8. 认知闭环（沉淀环）
@@ -194,7 +209,9 @@ bash scripts/chain-ledger.sh . --check
   要求落成 hook/ArchUnit/lint/CI，而不是再加 prompt。
 - deterministic 签核会进入 `loop/04-build/gates/queue.json`；实现只写一份（`guardrails/`），
   用 `sync-project-gates.sh` 下发，`validate-project.sh --strict` 检查证据与同步。
-- 服务本地规则（S1）用服务仓的 `local-cognition.sh`，正文不出仓，collect 只上报证据。
+- 服务本地规则（S1）用服务仓的 `local-cognition.sh`，正文不出仓，collect 只上报证据；
+  统一入口为 `bash scripts/sdlc cognition ...`。MEMORY.md 是 active lesson/context 的渲染，
+  HANDOFF.md 是任务状态（不评审、不下发）。
 - 远端下发 PR 合并后用 `adopt-cognition.sh` 回写注册表；报告链用 `chain-ledger.sh` +
   `verify-report-chain.sh` 校验；退役用 `retire-cognition.sh`。
 - 重复提案用 `review-proposals.sh cluster` 聚类，人工确认后 `review-proposals.sh reject` 留墓碑；
@@ -238,6 +255,7 @@ bash scripts/chain-ledger.sh . --check
 - DORA 的 MTTR 需要 maintain 报告携带 `incident.openedAt/resolvedAt`；lead time 已按 build→deploy 计算。
 - 不追求"100% 自主"：结构保险是 **agent 不能自批 + 确定性门禁最终裁决 + 人类变更门**。
 - 服务仓 `verify.yml` / 控制平面 `validate.yml` 已生成；仍需仓库管理员开启 required checks/分支保护，CI 才会阻断合并。
+- **不提供运行时沙箱**：只靠 hooks/权限/审计降低风险；涉及真实凭证/生产数据时由人在隔离环境执行。
 
 ---
 

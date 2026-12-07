@@ -22,6 +22,8 @@
 - **Hooks（确定性层）**：`hooks/*.sh` 是 agent 无关的 bash。三处接线，确保每个 agent 都被约束：
   1. `.githooks/`（git pre-commit/pre-push）—— 通用，用 `git config core.hooksPath .githooks` 安装。
   2. 各 agent PreToolUse 接线：`.claude/settings.json`、`.codex/hooks.json`、`.opencode/opencode.jsonc`（policies）。
+     `permission-gate.sh` 做三档权限；`cognition-context.sh` 在 SessionStart 注入 S1/S2/MEMORY/HANDOFF；
+     Agent push 需要人类 `push-approval` token（opencode 仍直接 deny push）。
   3. CI 镜像（`.github/workflows/framework-selftest.yml`）—— 权威门禁。
 
 ## 无头调用（CI / evals / 维护循环）

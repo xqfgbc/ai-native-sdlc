@@ -171,6 +171,8 @@ intent/<YYYY-MM-DD>-<slug>/
 | `api-contract` | 端点/契约变更 | OpenAPI 3.1 契约 + 人工审批 SHA（`scripts/api-contract.sh`） |
 | `qa-evidence` | 高风险变更推送前 | AC→结果→证据，绑定 agent-run digest（`scripts/acceptance.sh`） |
 | `bug-workflow` | 任何缺陷 | `bug.json` 状态机 + 红测/复测证据（`scripts/bug.sh`） |
+| `local-cognition` | 服务本地规则（S1） | `.sdlc/local-cognition.json`；正文不出仓 |
+| `implement-gate` | 签核后的 deterministic 规则 | 门禁队列 → guardrails 实现 → 下发 → 证据关闭 |
 | `scaffold-microservice` | 阶段 3c | 新服务仓 + 登记 `services.json` |
 | `debt-registry` | 任何延期/复盘行动 | 债务登记、到期提醒、关闭证据（`scripts/debt.sh`） |
 | `review-proposals` | 签核前 / 积压复盘 | AI 预判 + 理由/置信度；人仍签核 |

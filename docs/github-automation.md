@@ -3,11 +3,11 @@
 > **默认仍是本地生成（D2）**：`new-project.sh` / `new-service-repo.sh` 只产出目录，不建远端仓。
 > 本文档描述在用户自行建好 GitHub 仓并配置权限后，如何启用自动回灌。
 
-## 四条链路
+## 链路
 
 ### 0. 验证 CI（权威门禁）
 - 服务仓 `.github/workflows/verify.yml` → `scripts/ci-verify.sh`：
-  build/test/lint + `validate-skills` + `sdlc/evidence/` 的任务报告/高风险 review PASS。
+  build/test/lint + `validate-skills` + `context-audit --strict` + `sdlc/evidence/` 的任务报告/高风险 review/acceptance。
   高风险变更必须 `agent-run final --publish` 且 `review-record record ... --publish`。
 - 控制平面 `.github/workflows/validate.yml` → `validate-project --strict` +
   `verify-report-chain` + `local-cognition-report`。
@@ -30,6 +30,7 @@
 - 运行 `scripts/analyze-reports.sh` → 生成 `wiki/`、`knowledge/proposals/`、刷新 `services.json`、
   写 `execution/<service>/chain.jsonl` 与 `tip.json` → 提交。
 - `knowledge-review.yml` 每日刷新 AI 预判、债务到期、`gate-queue.sh report`。
+- `harness-score.yml` 每周运行 `harness-score.sh`，上传 `harness-score.md`（首次通过率/耗时/门禁失败/contextVersion）。
 - **proposal → active 永远由人执行** `promote-proposal.sh`（D19），CI 不自动提升。
 
 ### 4. 管理仓 → 服务仓（下发回执）

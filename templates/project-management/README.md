@@ -159,6 +159,10 @@ bash scripts/review-proposals.sh stats
 6. **验证与提交**：改完跑 `analyze-reports.sh` + `validate-project.sh`；消息遵循 `AGENTS.md §6`；
    `pre-commit`、`commit-msg`、`pre-push`（推送前 `validate-project`）自动执行；`release*` 分支走 PR，
    其他分支可直推但必须先过验证。CI 权威门禁：`.github/workflows/validate.yml` 跑
-   `validate-project --strict` + `verify-report-chain` + `local-cognition-report`。
-7. **发布与下发**：本仓随 git 版本化，`.github/workflows/analyze-reports.yml` 在有新报告时刷新 wiki。
+   `validate-project --strict` + `verify-report-chain` + `local-cognition-report` + `context-audit --strict`。
+   记分卡：`harness-score.sh` → `wiki/harness.md`（每周 workflow）。
+7. **发布与下发**：本仓随 git 版本化，`.github/workflows/analyze-reports.yml` 在有新报告时刷新 wiki；
+   `harness-score.yml` 每周生成记分卡产物。
    认知下发：人工签核 → 发布新 pack → `scripts/sync-cognition.sh . ../<service-repo>`。
+   `MEMORY.md` 是 active lesson/context 的渲染；`HANDOFF.md` 是任务状态，不评审/不下发。
+8. **统一入口**：优先用 `bash scripts/sdlc <domain> <action>`；单脚本保留为内部实现/兼容入口。

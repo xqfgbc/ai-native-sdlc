@@ -25,7 +25,7 @@
 
 ## API 契约
 
-> 产物：`docs/api/openapi.json`（OpenAPI 3.1）；人工批准 `scripts/api-contract.sh approve --owner <name>`，
+> 产物：`docs/api/openapi.json`（OpenAPI 3.1）；人工批准 `bash scripts/sdlc api approve --owner <name>`，
 > 审批绑定文件 SHA。契约未批准不得开始实现；pre-push/CI 会校验。
 
 每个端点：方法、路径、请求体、响应体、错误响应（ProblemDetail）、鉴权预期。

@@ -64,7 +64,7 @@ research/                              上游研究（playbook、Spring 坑、Gi
 | **P4** | 测试管理 | `templates/.../loop/05-test/`、`analyze-reports.sh` | selftest |
 | P4 | DORA 四键 | `analyze-reports.sh` → `wiki/dora.md` | selftest |
 | 常备 | 确定性护栏（secret/path/Spring/生产门禁/测试冻结） | `hooks/`、`.githooks/`、CI | 功能测试 |
-| 常备 | 多 agent 技能与子代理 | `.agents/skills`（25）、`.claude/agents`（8） | validate-skills |
+| 常备 | 多 agent 技能与子代理 | `.agents/skills`（31）、`.claude/agents`（8） | validate-skills |
 | **P0/P1/P2** | 验证基础设施（app-verify / feature-map / make verify） | `scripts/app-verify.sh`、`_shared/Makefile`、`feature-map.md` | selftest |
 | P0/P1 | 环境 > 指令（guardrail 提升 + 规则层级） | `promote-proposal.sh deterministic`、`knowledge/guardrails/`、`AGENTS.md` §1 | selftest |
 | P1 | 信任阶梯（L0–L3 + autopilot 门禁） | `DESIGN.md` §10.1、`scripts/autopilot-gate.sh`、注册表 `trustLevel` | selftest |
@@ -84,6 +84,22 @@ research/                              上游研究（playbook、Spring 坑、Gi
 | 规则退役 | `retire-cognition.sh` | selftest |
 | 变更范围 / 红测 / 验证记录 | `change.sh`、`red-check.sh`、`.sdlc/verify/` | selftest |
 | 完整闭环脚本 | `e2e-knowledge-loop.sh` | E2E PASS |
+
+### 2.2 交付执行 / 上下文 / 度量（2026-12）
+
+| 能力 | 关键文件 | 验证 |
+|---|---|---|
+| 任务执行证据（基线/范围/红测/新增 lint/digest） | `agent-run.py/.sh`、`sdlc task`、`.sdlc/run/<task>/report.json` | selftest + speaker 试点 |
+| 高风险审查 PASS 绑定 digest | `review-record.py/.sh`、`sdlc review` | selftest |
+| QA-lite 验收证据 | `acceptance.py/.sh`、`sdlc accept` | selftest |
+| OpenAPI 3.1 契约 + 人工审批 SHA | `api-contract.py/.sh`、`sdlc api` | selftest |
+| Bug 生命周期 + 红测/复测 + 后续 bug | `bug.py/.sh`、`sdlc bug` | selftest |
+| 三档权限 + 人类 push 审批 token | `permission-gate.sh`、`push-approval.py/.sh` | selftest |
+| 上下文注册表 / owner / 优先级 / TTL / contextHash | `context-audit.py/.sh`、`sdlc context` | selftest |
+| Harness 记分卡 | `harness-score.py/.sh`、`wiki/harness.md` | selftest |
+| 失败→规则棘轮（originFailure/复发候选退役） | `ratchet.py/.sh`、`sdlc cognition` | selftest |
+| 统一 CognitionEntry + HANDOFF 文件 | `cognition-entry.py/.sh`、`handoff.py/.sh`、`sdlc cognition/handoff` | selftest |
+| 服务仓 CI 权威门禁 | `ci-verify.sh`、`verify.yml` / `validate.yml` | 本地 + workflow 模板 |
 
 ## 3. 验证记录
 
@@ -110,6 +126,7 @@ validate-skills: OK (31 skills, 8 agents)
 | DORA MTTR | lead time 已精确计算（build→deploy）；MTTR 需 maintain 报告带 incident 时间戳 |
 | 业务包名 | business 模板当前固定基础包 `com.example.app`（每仓独立，后续可按服务名渲染） |
 | 分支保护 | 服务仓 `verify.yml` / 控制平面 `validate.yml` 已生成；需在 GitHub 开启 required checks 才能阻断合并 |
+| 运行时沙箱 | 暂不实现；只靠 hooks/权限/审计，敏感操作由人在隔离环境执行 |
 | 报告冷热归档 | TODO-23：热 30 天 / 冷 40 天 / bundle 30 天策略尚未实现 |
 
 ---
@@ -249,6 +266,13 @@ bash scripts/validate-project.sh .
 | 确定性优先 | hooks + CI + ArchUnit + Schema 为最终裁决；AI reviewer 只做广度 |
 | 审计 | append-only + hash 链；agent 不批准自己；CODEOWNERS 硬化门禁 |
 | 交叉评审 | reviewer 与 writer 可用不同模型族（D20），共模盲区已知限制 |
+| 执行证据 | agent-run 基线/范围/红测/final digest + review/acceptance/API 审批（D24） |
+| 上下文治理 | registry + owner/优先级/TTL/trust + contextHash；冲突按阶梯 fail closed（D25） |
+| 权限/审批 | 三档 always/ask/never；Agent push 需人类短时 token；不提供沙箱（D26） |
+| Harness 度量 | agent-run/collect metrics + harness-score；unknown 不当 0（D27） |
+| 棘轮 | 失败→proposed 规则（originFailure）；复发→candidate-retire（D28） |
+| 统一认知 | 一个 CognitionEntry（scope=service/project）；HANDOFF 纯文件（D29） |
+| 工具收敛 | `sdlc <domain> <action>` 统一入口，单脚本保留兼容（D30） |
 
 ## 10. 常见问题
 

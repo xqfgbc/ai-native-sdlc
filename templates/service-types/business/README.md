@@ -81,6 +81,7 @@ bash scripts/replay-reports.sh <mgmt>       # 幂等；已存在的报告跳过
 
 ## AI 如何使用本项目
 
+0. **统一入口**：优先用 `bash scripts/sdlc <domain> <action>`（task/review/accept/api/bug/context/report/verify/cognition/handoff）。
 1. **开工前**：读 `AGENTS.md`（本仓规则）。新 clone 的首个 Claude Code 会话会自动执行
    `scripts/install-hooks.sh`；其他 agent 按 `AGENTS.md` 第 0 步手动跑一次（幂等）。
 2. **变更循环**：`intent → spec → plan → build → test → deploy → maintain`；没有接受的 plan 不写代码。
@@ -104,5 +105,7 @@ bash scripts/replay-reports.sh <mgmt>       # 幂等；已存在的报告跳过
    会话结束写 `sdlc/session-log/<YYYYMMDD-HHMM>.md`。
 8. **部署**：`docker build` 镜像 → ECR → `{{PROJECT}}-aws-infra` 仓的 Flux ImagePolicy 跟进 dev；
    uat/prod 走 infra 仓 tag-bump PR，生产需要发布经理授权（`production-gate` hook）。
-   CI 已接入：`.github/workflows/verify.yml` 运行 `scripts/ci-verify.sh`（build/test/lint + 证据 + 高风险审查）；
+   CI 已接入：`.github/workflows/verify.yml` 运行 `scripts/ci-verify.sh`（build/test/lint + 上下文审计 + 证据 + 高风险审查）；
    ECR 尚未接入。本地 hook 只做快速失败，**以 CI 结果为准**。
+9. **认知与交接**：`bash scripts/sdlc cognition ...` 管理 S1/S2 条目；`MEMORY.md` 是 active lesson/context 的渲染；
+   `HANDOFF.md` 是任务状态（自动覆盖，不评审/不下发）。

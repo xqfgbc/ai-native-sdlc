@@ -1,6 +1,6 @@
 # 设计决策与需求基线
 
-> 原 `HANDOVER.md` 中需要长期保留的背景、需求、D1–D22 决策、风险与参考来源。
+> 原 `HANDOVER.md` 中需要长期保留的背景、需求、D1–D30 决策、风险与参考来源。
 > 当前状态/路线见 `DELIVERY.md`；架构见 `DESIGN.md`。
 
 ## 1. 背景与目标
@@ -75,11 +75,11 @@
 | D8 | 多 Agent 规范源 | `.agents/skills/` 规范源；`.claude/skills/` 生成副本；`validate-skills.sh` 校验 |
 | D9 | 采集分工 | **facts 100% 确定性**；`candidateKnowledge` 仅 AI 摘要且**强制 evidenceRef**；`review.status` 确定性规则判定 |
 | D10 | 报告幂等 | 幂等键 = **`toSha`** |
-| D11 | schemas 去留 | **保留**，升级为正式契约（`sync/schemas/`）；`validate-project` 用 stdlib 子集校验，CI 接入见 TODO-09 |
+| D11 | schemas 去留 | **保留**，升级为正式契约（`sync/schemas/`）；`validate-project` 用 stdlib 子集校验，控制平面 `validate.yml` 在 CI 执行 |
 | D12 | 报告流转 | 服务仓 `sync/reports/<toSha>.json` → 管理仓 `execution/<stage>/<service>/reports/<toSha>.json`（见 `DESIGN.md` §6） |
 | D13 | 模板统一要求 | 多 agent 规范源 + 版本/环境落位（见 `DESIGN.md` §9） |
 | D14 | 度量 | 对齐 **DORA 四键** |
-| D15 | 策略执行面 | **hooks + validate（stdlib schema 子集）**；CI(Schema/Conftest) 待 TODO-09 接入 |
+| D15 | 策略执行面 | **hooks + validate（stdlib schema 子集）+ CI（verify/validate）** |
 | D16 | 门禁硬化 | 人类门禁 **CODEOWNERS** 固化 |
 | D17 | Spec Kit 对齐 | `loop/00-constitution.md` + spec 阶段 **clarify** |
 | D18 | 脱敏 | 采集器对 session-log / 报告强制过 **no-secrets** |
@@ -88,6 +88,13 @@
 | **D21** | **analyzer 自审** | analyzer 输出本身也进审计链，需**定期人工抽检**，防蒸馏自我循环 |
 | **D22** | **防篡改** | `execution/` 报告增加 **hash 链（prevHash）** |
 | **D23** | **迁移版本** | Flyway 迁移用 `Vyyyy_MM_dd_HH_mm__Description.sql`，描述风格仅作建议，开启 `out-of-order`；已应用文件不可变 |
+| **D24** | **交付执行证据** | agent-run（基线/范围/红测/final digest）+ review PASS + acceptance + API 审批；final 后改代码即失效 |
+| **D25** | **上下文治理** | `context-registry` 记录 owner/scope/precedence/load/TTL/trust/redaction；`contextHash` 写入 task report；冲突按阶梯 fail closed |
+| **D26** | **权限与审批** | Bash 三档 always/ask/never；Agent push 需人类签发 repo/branch/HEAD 绑定短时 token；不提供运行时沙箱 |
+| **D27** | **Harness 度量** | agent-run/collect 产 metrics；`harness-score` 出首次通过率/耗时/门禁失败/contextVersion；unknown 不当 0 |
+| **D28** | **棘轮** | 失败日志 → proposed 规则（originFailure）；缺来源标黄；激活后原失败复发 → candidate-retire |
+| **D29** | **统一认知** | 只有一个 CognitionEntry：scope=service(S1)/project(S2)；MEMORY 是 active lesson/context 的渲染；HANDOFF 是纯文件，不评审/不下发 |
+| **D30** | **工具收敛** | `sdlc <domain> <action>` 为统一入口；单脚本保留为内部实现/兼容入口 |
 
 ---
 

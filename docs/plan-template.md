@@ -29,6 +29,8 @@
 - `<端点>` 返回 200 且含 `<字段>`。
 - 截图与已批准的 mock 一致。
 - `bash scripts/app-verify.sh all` 绿。
+- 多文件/高风险变更：`bash scripts/sdlc task final --publish` + `sdlc review verify` +
+  `sdlc accept check` + `sdlc api verify`，证据绑定 changed digest。
 
 ## 部署 / GitOps
 
