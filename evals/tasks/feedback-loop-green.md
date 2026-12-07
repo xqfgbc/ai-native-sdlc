@@ -14,8 +14,8 @@ allowed_tools:
   - Bash(make *)
   - Bash(bash scripts/*)
 verify:
-  - cmd: bash scripts/selftest.sh
-    expect: "272 passed"
+  - cmd: bash scripts/doc-counts.sh --check
+    expect: "doc-counts: OK"
   - cmd: ./scripts/validate-skills.sh
     expect: "validate-skills: OK"
 ---

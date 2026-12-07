@@ -20,6 +20,8 @@ import json
 import os
 import subprocess
 import sys
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 try:
@@ -206,6 +208,9 @@ def main() -> int:
                         choices=["claude", "codex", "opencode", "dsh"])
     parser.add_argument("--verify-only", action="store_true",
                         help="run only each task's verify commands (no agent call)")
+    parser.add_argument("--report", help="write a JSON baseline/report to this path")
+    parser.add_argument("--model", default=os.environ.get("MODEL", "unspecified"),
+                        help="model label recorded in the report")
     args = parser.parse_args()
 
     tasks_dir = Path(args.tasks_dir)
@@ -221,22 +226,40 @@ def main() -> int:
         return 2
 
     passed = 0
+    results = []
+    started = time.time()
     for task in tasks:
         name = task.get("name", task["_file"])
+        t0 = time.time()
         if args.verify_only:
             ok, detail = run_verify(task.get("verify") or [])
         else:
             ok, detail = run_agent(args.agent, task)
             if ok:
                 ok, detail = run_verify(task.get("verify") or [])
+        duration_ms = int((time.time() - t0) * 1000)
         if ok:
             passed += 1
             print(f"PASS {name}")
         else:
             print(f"FAIL {name}: {detail}")
+        results.append({"name": name, "ok": ok, "detail": detail, "durationMs": duration_ms,
+                        "category": task.get("category", "uncategorized"),
+                        "risk": task.get("risk", "unknown"),
+                        "modelTier": task.get("model_tier", "unspecified")})
 
     rate = passed / len(tasks)
     mode = "verify-only" if args.verify_only else args.agent
+    summary = {"mode": mode, "agent": args.agent, "model": args.model,
+               "verifyOnly": args.verify_only, "passed": passed, "total": len(tasks),
+               "passRate": round(rate, 4), "threshold": args.threshold,
+               "durationMs": int((time.time() - started) * 1000),
+               "createdAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+               "results": results}
+    if args.report:
+        path = Path(args.report)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(summary, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"\n[{mode}] eval pass rate: {passed}/{len(tasks)} = {rate:.0%} (threshold {args.threshold:.0%})")
     return 0 if rate >= args.threshold else 1
 

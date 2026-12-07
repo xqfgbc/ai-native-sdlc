@@ -1,0 +1,5 @@
+{
+  "flakyRuns": 3,
+  "coverageMin": 0,
+  "mutationEnabled": false
+}

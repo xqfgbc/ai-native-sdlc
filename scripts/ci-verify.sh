@@ -26,6 +26,10 @@ if [ -f scripts/validate-skills.sh ]; then
   echo "ci-verify: validate-skills"
   bash scripts/validate-skills.sh
 fi
+if [ -f scripts/test-quality.sh ] && [ -f sdlc/test-quality.json ]; then
+  echo "ci-verify: test quality (coverage)"
+  bash scripts/test-quality.sh . --coverage-only --json
+fi
 
 # A stale report must not block unrelated later changes. Verify all candidates,
 # keep the newest one whose digest still matches the working tree.

@@ -109,3 +109,5 @@ bash scripts/replay-reports.sh <mgmt>       # 幂等；已存在的报告跳过
    ECR 尚未接入。本地 hook 只做快速失败，**以 CI 结果为准**。
 9. **认知与交接**：`bash scripts/sdlc cognition ...` 管理 S1/S2 条目；`MEMORY.md` 是 active lesson/context 的渲染；
    `HANDOFF.md` 是任务状态（自动覆盖，不评审/不下发）。
+10. **测试质量**：`bash scripts/test-quality.sh . --coverage-only`（CI）与每周 `test-quality.yml` 跑 flaky；
+    配置 `sdlc/test-quality.json`。测试/lint 弱化需 `SDL_TEST_CHANGE_APPROVED=1` + reason。

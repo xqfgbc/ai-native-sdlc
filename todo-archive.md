@@ -37,6 +37,7 @@
 | TODO-30 | `sdlc` CLI 收敛 | 2026-12-07 | `selftest: 261 passed`；见条目 |
 | TODO-31 | 统一 CognitionEntry + HANDOFF 文件 | 2026-12-07 | `selftest: 268 passed`；见条目 |
 | TODO-33 | 上下文瘦身与目录级规则 | 2026-12-07 | `selftest: 272 passed`；见条目 |
+| TODO-34 | Eval 任务集 + 行为 harness | 2026-12-07 | `selftest: 280 passed`；见条目 |
 | TODO-20 | S1 → S2 提升脚手架 | 2026-12-01 | `selftest: 230 passed`；见条目 |
 | TODO-21 | skill/lesson/context 物化与分发 | 2026-12-01 | `selftest: 230 passed`；见条目 |
 | TODO-22 | 新服务初始认知 | 2026-12-01 | `selftest: 230 passed`；见条目 |
@@ -498,3 +499,20 @@
   - `bash scripts/selftest.sh` → `selftest: 272 passed, 0 failed`（新增 4 条上下文/计数/规则用例）。
   - `./scripts/validate-skills.sh` → OK（31 skills / 8 agents）。
   - 用例：AGENTS ≤220 行；`doc-counts --check` 通过；服务仓带四个目录规则文件。
+
+### [x] TODO-34（P2）Eval 任务集 + 行为 harness
+
+- 完成：2026-12-07
+- 改动：
+  - `evals/tasks/` 新增 20 个种子任务（共 21 个真实任务定义），含 category/risk/model_tier；
+    `evals/run.py --report` 写 JSON 基线（pass rate/耗时/任务明细）。
+  - `scripts/test-quality.sh`：flaky 重复运行、JaCoCo 覆盖率阈值、可选 PIT 变异；配置 `sdlc/test-quality.json`。
+  - `hooks/test-weakening-guard.sh`：拦截删除断言/测试、`@Disabled`、`ignoreFailures` 等；
+    `SDL_TEST_CHANGE_APPROVED=1` + reason 才放行；接入 pre-commit。
+  - 行为 fixture 政策：`src/itest/resources/fixtures/README.md`、`docs/behavior-harness.md`；
+    服务 CI 增 `test-quality.yml` 每周 flaky，`ci-verify` 跑 coverage-only。
+- 验证：
+  - `bash scripts/selftest.sh` → `selftest: 280 passed, 0 failed`（新增 8 条 eval/quality/guard 用例）。
+  - `./scripts/validate-skills.sh` → OK（31 skills / 8 agents）。
+  - 用例：eval ≥20 + 基线报告；覆盖率上下限；稳定重复运行；删除断言被拦；批准后放行。
+- 已知限制：20 个任务目前是 seed 任务，需逐步替换为真实项目任务；变异测试默认关闭；测试防弱化主要在 pre-commit，CI 侧依赖分支保护。

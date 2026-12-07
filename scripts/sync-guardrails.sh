@@ -62,6 +62,7 @@ FILES=(
   "scripts/cognition-entry.py|scripts/cognition-entry.py"
   "scripts/handoff.sh|scripts/handoff.sh"
   "scripts/handoff.py|scripts/handoff.py"
+  "scripts/test-quality.sh|scripts/test-quality.sh"
   "config/permissions.json|sdlc/permissions.json"
   "scripts/ci-verify.sh|scripts/ci-verify.sh"
   "scripts/change.sh|scripts/change.sh"

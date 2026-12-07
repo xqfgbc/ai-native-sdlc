@@ -100,13 +100,15 @@ research/                              上游研究（playbook、Spring 坑、Gi
 | 失败→规则棘轮（originFailure/复发候选退役） | `ratchet.py/.sh`、`sdlc cognition` | selftest |
 | 统一 CognitionEntry + HANDOFF 文件 | `cognition-entry.py/.sh`、`handoff.py/.sh`、`sdlc cognition/handoff` | selftest |
 | 服务仓 CI 权威门禁 | `ci-verify.sh`、`verify.yml` / `validate.yml` | 本地 + workflow 模板 |
+| Eval 任务集 + 基线报告 | `evals/tasks/*.md`、`evals/run.py --report` | verify-only 21 tasks |
+| 行为 harness（flaky/覆盖率/测试防弱化） | `test-quality.sh`、`test-weakening-guard.sh`、fixtures | selftest |
 
 ## 3. 验证记录
 
 ```bash
 $ bash scripts/selftest.sh
-... 272 项 PASS ...
-selftest: 272 passed, 0 failed
+... 280 项 PASS ...
+selftest: 280 passed, 0 failed
 
 $ ./scripts/validate-skills.sh
 validate-skills: OK (31 skills, 8 agents)
@@ -321,7 +323,7 @@ bash scripts/validate-project.sh .
 ## 13. 现在怎么用（端到端一次跑通）
 
 ```bash
-# 0) 框架自检（应 272 项全绿）
+# 0) 框架自检（应 280 项全绿）
 bash scripts/selftest.sh
 
 # 1) 生成项目 + 服务

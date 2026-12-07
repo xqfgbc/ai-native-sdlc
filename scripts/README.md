@@ -67,6 +67,7 @@
 | `context-audit.sh [repo] [--strict] [--snapshot]` | 上下文注册表校验、新鲜度、预算、信任边界与 contextHash |
 | `harness-score.sh <mgmt> [--json|--markdown]` | 从执行报告聚合首次通过率/耗时/门禁失败/成本 |
 | `doc-counts.sh --write/--check` | 生成/校验核心文档中的技能、代理与 selftest 计数 |
+| `test-quality.sh <svc> [--coverage-only|--flaky-runs N]` | flaky/覆盖率/可选变异检查（`sdlc/test-quality.json`） |
 | `ratchet.sh <mgmt> capture/report` | 失败→proposed 规则（originFailure）；缺来源/复发规则报告 |
 | `api-contract.sh validate/approve/verify` | OpenAPI 3.1 契约校验与人工审批 SHA 绑定（`sdlc/api-contract/`） |
 | `acceptance.sh add/check` | 高风险变更的 AC→结果→证据最小合同（`sdlc/evidence/<task>/acceptance.json`） |

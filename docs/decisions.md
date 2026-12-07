@@ -95,6 +95,7 @@
 | **D28** | **棘轮** | 失败日志 → proposed 规则（originFailure）；缺来源标黄；激活后原失败复发 → candidate-retire |
 | **D29** | **统一认知** | 只有一个 CognitionEntry：scope=service(S1)/project(S2)；MEMORY 是 active lesson/context 的渲染；HANDOFF 是纯文件，不评审/不下发 |
 | **D30** | **工具收敛** | `sdlc <domain> <action>` 为统一入口；单脚本保留为内部实现/兼容入口 |
+| **D31** | **Eval/行为 harness** | 固定 20–50 个真实任务 + 基线报告；flaky/覆盖率/可选变异；测试/lint 防弱化需显式批准 |
 
 ---
 

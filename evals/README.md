@@ -29,7 +29,7 @@ allowed_tools:
   - Bash(bash scripts/*)
 verify:
   - cmd: bash scripts/selftest.sh
-    expect: "272 passed"
+    expect: "280 passed"
   - cmd: ./scripts/validate-skills.sh
     expect: "validate-skills: OK"
 ---
@@ -42,8 +42,9 @@ verify:
 # 无 API key / 只验证任务定义与 verify 命令
 python3 evals/run.py --verify-only --threshold 1.0
 
-# 真正跑 agent
-ANTHROPIC_API_KEY=... python3 evals/run.py --agent claude --threshold 0.8
+# 真正跑 agent，并写基线报告
+ANTHROPIC_API_KEY=... python3 evals/run.py --agent claude --threshold 0.8 \
+  --model claude-opus-5-5 --report evals/baseline/$(date +%Y%m%d).json
 OPENAI_API_KEY=...   python3 evals/run.py --agent codex --threshold 0.8
 python3 evals/run.py --agent opencode --threshold 0.8
 python3 evals/run.py --agent dsh --threshold 0.8

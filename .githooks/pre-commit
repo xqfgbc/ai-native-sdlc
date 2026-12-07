@@ -8,6 +8,7 @@ root="$(git rev-parse --show-toplevel)"
 "$root/hooks/no-secrets.sh"
 "$root/hooks/protect-paths.sh"
 "$root/hooks/spring-guard.sh"
+"$root/hooks/test-weakening-guard.sh"
 if [ -f "$root/scripts/change.sh" ]; then
   bash "$root/scripts/change.sh" check --staged --quiet || exit 1
 fi

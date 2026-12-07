@@ -1258,6 +1258,46 @@ bash "$ROOT/scripts/doc-counts.sh" --check >/dev/null \
   && [ -f "$CTX/.claude/rules/infrastructure.md" ] && [ -f "$CTX/.claude/rules/tests.md" ] \
   && ok "service repo ships directory rules" || bad "directory rules"
 
+# 6k. Eval suite + behavior harness.
+[ "$(find "$ROOT/evals/tasks" -maxdepth 1 -name '*.md' | wc -l | tr -d ' ')" -ge 20 ] \
+  && ok "eval suite has at least 20 tasks" || bad "eval task count"
+python3 "$ROOT/evals/run.py" --verify-only --threshold 1.0 --report "$WORK/eval-report.json" >/dev/null 2>&1 \
+  && jq -e '.verifyOnly==true and .passRate==1 and (.results|length)>=20' "$WORK/eval-report.json" >/dev/null \
+  && ok "eval runner writes a passing baseline report" || bad "eval baseline report"
+# Test quality: coverage threshold and flaky runs (synthetic fixtures).
+TQ="$WORK/test-quality"
+mkdir -p "$TQ/build/reports/jacoco/test" "$TQ/sdlc"
+printf '%s\n' '{"flakyRuns":2,"coverageMin":50,"mutationEnabled":false}' > "$TQ/sdlc/test-quality.json"
+printf '%s\n' '<report><counter type="LINE" missed="40" covered="60"/></report>' > "$TQ/build/reports/jacoco/test/jacocoTestReport.xml"
+( cd "$TQ" && bash "$ROOT/scripts/test-quality.sh" . --coverage-only --json | jq -e '.ok==true' >/dev/null ) \
+  && ok "test-quality accepts coverage above the threshold" || bad "test-quality coverage pass"
+printf '%s\n' '<report><counter type="LINE" missed="90" covered="10"/></report>' > "$TQ/build/reports/jacoco/test/jacocoTestReport.xml"
+if ( cd "$TQ" && bash "$ROOT/scripts/test-quality.sh" . --coverage-only >/dev/null 2>&1 ); then
+  bad "test-quality rejects coverage below the threshold"
+else
+  ok "test-quality rejects coverage below the threshold"
+fi
+printf '%s\n' '<report><counter type="LINE" missed="40" covered="60"/></report>' > "$TQ/build/reports/jacoco/test/jacocoTestReport.xml"
+( cd "$TQ" && bash "$ROOT/scripts/test-quality.sh" . --test-cmd true --flaky-runs 2 --json | jq -e '.checks[]|select(.check=="flaky" and .ok==true)' >/dev/null ) \
+  && ok "test-quality accepts stable repeated runs" || bad "test-quality flaky pass"
+# Test weakening guard: removing an assertion requires explicit approval.
+TW="$WORK/test-weakening"
+mkdir -p "$TW/src/test/java" "$TW/.githooks" "$TW/hooks"
+cp "$ROOT/hooks/test-weakening-guard.sh" "$TW/hooks/"
+( cd "$TW" && git init -q && git config user.email t@e && git config user.name t \
+  && printf 'class ProbeTest { void x() { assert true; } }\n' > src/test/java/ProbeTest.java \
+  && git add -A && git commit -qm init \
+  && printf 'class ProbeTest { void x() { } }\n' > src/test/java/ProbeTest.java && git add -A )
+if ( cd "$TW" && bash hooks/test-weakening-guard.sh >/dev/null 2>&1 ); then
+  bad "test-weakening guards removed assertions"
+else
+  ok "test-weakening guards removed assertions"
+fi
+( cd "$TW" && SDL_TEST_CHANGE_APPROVED=1 SDL_TEST_CHANGE_REASON=refactor bash hooks/test-weakening-guard.sh >/dev/null 2>&1 ) \
+  && ok "test-weakening accepts an approved change" || bad "test-weakening approval"
+[ -f "$ROOT/docs/behavior-harness.md" ] && [ -f "$CTX/src/itest/resources/fixtures/README.md" ] \
+  && ok "behavior harness docs and fixture policy exist" || bad "behavior harness docs"
+
 # 7. framework skills config
 "$ROOT/scripts/validate-skills.sh" >/dev/null && ok "validate-skills passes" || bad "validate-skills"
 

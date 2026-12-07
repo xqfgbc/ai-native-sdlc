@@ -32,6 +32,7 @@
 | 失败/推送 | 棘轮 | pre-push 失败 + `ratchet.sh` | 失败→proposed 草稿；缺 originFailure/激活后复发报告 | 不自动 active |
 | Agent 操作 | `sdlc <domain> <action>` | `scripts/sdlc` | 统一入口，保留 --json/--help/退出码 | 单脚本仍可兼容 |
 | 会话开始 | MEMORY/HANDOFF | `cognition-context.sh` | active memory 摘要 + HANDOFF 摘要；不评审/不下发 | 生成文件不参与 digest |
+| 测试/CI | Eval + 行为 harness | `evals/run.py`、`test-quality.sh`、`test-weakening-guard.sh` | 固定任务基线；flaky/覆盖率；删除断言/禁用测试需批准 | 变异测试可选，未启用 |
 | 会话结束 | Stop | `hooks/session-log-guard.sh` | 有实质提交但未写 `sdlc/session-log/` | 显式写日志后放行 |
 | CI | `framework-selftest.yml` / `agent-evals.yml` | GitHub Actions | 框架自测（268 项）、技能/agent 配置评测 | 无（远端权威） |
 
@@ -159,7 +160,6 @@
 | TODO | 状态 | 前置条件 / 依赖 | 备注 |
 |---|---|---|---|
 | 29 默认沙箱 + 凭证/网络隔离 | ⏸ 暂缓（P3） | 2026-12-07：暂不在框架实现 | 保留为已知风险；不阻塞 08/35/28 |
-| 34 Eval 任务集 + 行为 harness | ⚠️ 有条件（P2） | 需收集 20–50 个真实任务 | 固定基准，防止规则堆叠 |
 
 **全局前置条件**（每条都适用）：
 
@@ -167,7 +167,7 @@
 2. 新增门禁必须带 selftest 用例（当前基线 268 项，改完同步 §1 计数）；
 3. 完成后按文件头的归档规则移入 `todo-archive.md`。
 
-**建议顺序**：34；29 暂缓。
+**建议顺序**：29 暂缓；其余已归档。
 先控制影响半径（08/29），再治理上下文（35），然后用版本化上下文做度量（28）；没有 35，28 的指标无法归因。
 
 
@@ -219,7 +219,7 @@
 | 跨会话记忆/交接 | ✅ 统一 CognitionEntry + HANDOFF.md；MEMORY 渲染；SessionStart 注入 | 已对齐 v1 |
 | 棘轮链路手工 | ✅ `ratchet capture/report`；originFailure + 复发候选退役 | 已对齐 v1 |
 | 上下文偏厚、无目录规则 | ✅ AGENTS 203 行、`.claude/rules/`、计数由 `doc-counts.sh` 生成 | 已对齐 |
-| 评估与行为 harness 弱 | 1 个真实 eval 任务；无覆盖率/变异/flaky | 34 |
+| 评估与行为 harness | ✅ 21 个种子任务 + 基线报告；flaky/覆盖率/测试防弱化；变异可选 | 已对齐 v1 |
 
 **不要重做**：hooks/CI/报告哈希链、S1/S2 签核与退役、agent-run/review/acceptance/API 契约、多 agent 适配与 selftest。
 
@@ -236,17 +236,6 @@
   5. 沙箱不可用时 fail closed（或显式 `SDL_SANDBOX=off` + 人类理由）。
 - 验收（恢复该 TODO 时）：默认任务在 worktree/容器内；Agent 环境看不到长期 secret；未授权出站被拦；提示注入 fixture 不触发危险工具；selftest 覆盖降级与拒绝。
 - 当前风险接受：框架只用 hooks/权限/审计降低风险，不宣称提供运行时隔离；涉及凭证/生产数据时由人类在隔离环境执行。
-
-### [ ] TODO-34（P2）Eval 任务集 + 行为 harness
-
-- 现状：`evals/tasks` 只有 1 个真实任务；selftest 是框架单测，不是 harness 对真实任务的有效性；行为层只有 itest，没有覆盖率/变异/flaky 策略。
-- 目标：有固定任务集反复测一次通过率、成本、耗时；行为 harness 能覆盖高风险用户路径；传感器不可被 Agent 绕过。
-- 步骤：
-  1. 收集 20–50 个真实任务（含成功/失败/边界），每个带可接受标准与 verify。
-  2. 固定模型/档位跑基线，记录首次通过率、返工、耗时、成本；harness 变更前后对比。
-  3. 测试/lint 配置纳入受保护路径（不只 fix task）；增加覆盖率、变异测试、flaky 检测。
-  4. 高风险行为建立 approved fixtures；Agent 修改测试必须带独立证据。
-- 验收：eval 任务 ≥20；有基线报告；harness 变更可对比；测试/lint 配置不可被静默放宽；flaky/覆盖率有门禁；selftest 覆盖。
 
 ---
 
@@ -285,6 +274,8 @@ git checkout main && git push gate-test main                 # 应被拦
 
 ## 7. 变更记录
 
+- 2026-12-07：完成并归档 TODO-34（Eval/行为 harness）：21 个种子任务 + 基线报告、flaky/覆盖率/测试防弱化、
+  行为 fixture 政策；selftest 280 项。
 - 2026-12-07：完成并归档 TODO-33（上下文瘦身/目录规则）：AGENTS 265→203 行、阶段/技术栈细则外移、
   `.claude/rules/`、`docs/context-budget.md`、`doc-counts.sh`；selftest 272 项。
 - 2026-12-07：完成并归档 TODO-31（统一 CognitionEntry + HANDOFF）：`sdlc cognition`、`sdlc handoff`、

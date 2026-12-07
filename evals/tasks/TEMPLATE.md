@@ -1,5 +1,8 @@
 ---
 name: TEMPLATE-add-endpoint
+category: add-endpoint
+risk: high
+model_tier: high
 prompt: |
   Work from the accepted plan in the newest intent folder that has a plan.md
   with status accepted. Implement work item 1 exactly as planned, following

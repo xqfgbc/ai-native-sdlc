@@ -429,10 +429,10 @@ spec:
 3. 服务仓 commit → 采集器产出报告（facts 确定性、candidateKnowledge 带 evidenceRef、prevHash）。
 4. 报告上传管理仓（幂等）→ analyzer 生成 wiki + proposals（不自动 active）。
 5. `validate` 校验注册表/报告/pack 一致性通过。
-6. `bash scripts/selftest.sh`（272 项）+ `validate-skills.sh` 绿。
+6. `bash scripts/selftest.sh`（280 项）+ `validate-skills.sh` 绿。
 
 ---
 
 ## 16. 设计决策登记
 
-完整 D1–D30 见 `docs/decisions.md`；要点：D1 cognition pack、D2 本地生成、D3 commit 采集、D4 定时/手动分析、D5/D19 生效边界、D9 确定性/AI 分工、D10 幂等、D11 schemas 保留、D12 报告流转、D14 DORA、D15 policy-as-code、D16 CODEOWNERS、D17 Spec Kit、D18 脱敏、D20 跨模型族、D21 analyzer 自审、D22 hash 链、D23 Flyway、D24 执行证据、D25 上下文治理、D26 权限审批、D27 Harness 度量、D28 棘轮、D29 统一认知、D30 sdlc CLI。
+完整 D1–D31 见 `docs/decisions.md`；要点：D1 cognition pack、D2 本地生成、D3 commit 采集、D4 定时/手动分析、D5/D19 生效边界、D9 确定性/AI 分工、D10 幂等、D11 schemas 保留、D12 报告流转、D14 DORA、D15 policy-as-code、D16 CODEOWNERS、D17 Spec Kit、D18 脱敏、D20 跨模型族、D21 analyzer 自审、D22 hash 链、D23 Flyway、D24 执行证据、D25 上下文治理、D26 权限审批、D27 Harness 度量、D28 棘轮、D29 统一认知、D30 sdlc CLI、D31 eval/行为 harness。
