@@ -137,7 +137,16 @@ find "$TARGET" -type f \
     perl -pi -e "s/\{\{SERVICE\}\}/${SERVICE_NAME}/g; s/\{\{PROJECT\}\}/${PROJECT}/g; s/\{\{TYPE\}\}/${TYPE}/g; s#\{\{MGMT_REPO\}\}#${MGMT_ABS}#g" "$f"
   done
 
+# Docs referenced by skills/AGENTS/CI: keep the generated repo self-contained.
+mkdir -p "$TARGET/docs"
+for d in spec-template.md plan-template.md runbook-rollback-deploy.md github-automation.md; do
+  [ -f "$ROOT/docs/$d" ] && cp "$ROOT/docs/$d" "$TARGET/docs/" || true
+done
+
 mkdir -p "$TARGET/.sdlc" "$TARGET/sdlc/session-log" "$TARGET/sync/reports"
+mkdir -p "$TARGET/sdlc/agent-fixtures"
+cp "$ROOT/config/agent-platforms.json" "$ROOT/config/repo-capabilities.json" "$TARGET/sdlc/" 2>/dev/null || true
+cp -R "$ROOT/tests/fixtures/agent/." "$TARGET/sdlc/agent-fixtures/" 2>/dev/null || true
 [ -f "$TARGET/settings.gradle.kts.tpl" ] && mv "$TARGET/settings.gradle.kts.tpl" "$TARGET/settings.gradle.kts"
 [ -f "$TARGET/service.json.tpl" ] && mv "$TARGET/service.json.tpl" "$TARGET/service.json"
 [ -f "$TARGET/config.json.tpl" ] && mv "$TARGET/config.json.tpl" "$TARGET/.sdlc/config.json"
@@ -158,11 +167,22 @@ cp -R "$ROOT/.claude/agents" "$TARGET/.claude/" 2>/dev/null || true
 cp "$ROOT/.claude/settings.json" "$TARGET/.claude/" 2>/dev/null || true
 mkdir -p "$TARGET/.codex"
 cp "$ROOT/.codex/hooks.json" "$TARGET/.codex/" 2>/dev/null || true
+cp "$ROOT/.codex/config.toml" "$TARGET/.codex/" 2>/dev/null || true
+mkdir -p "$TARGET/.codex/agents" "$TARGET/.opencode"
+cp -R "$ROOT/.codex/agents/." "$TARGET/.codex/agents/" 2>/dev/null || true
+cp -R "$ROOT/.opencode/." "$TARGET/.opencode/" 2>/dev/null || true
 cp "$ROOT/scripts/validate-skills.sh" "$TARGET/scripts/" 2>/dev/null || true
 cp "$ROOT/scripts/install-hooks.sh" "$TARGET/scripts/" 2>/dev/null || true
+cp "$ROOT/scripts/preflight.sh" "$ROOT/scripts/agent-doctor.sh" "$ROOT/scripts/agent-doctor.py" "$ROOT/scripts/bootstrap-agent.sh" "$ROOT/scripts/link-check.sh" "$ROOT/scripts/link-check.py" "$TARGET/scripts/" 2>/dev/null || true
 cp "$ROOT/scripts/debt.sh" "$ROOT/scripts/cognition.sh" "$ROOT/scripts/local-cognition.sh" "$ROOT/scripts/change.sh" "$ROOT/scripts/red-check.sh" "$TARGET/scripts/" 2>/dev/null || true
 [ -f "$TARGET/scripts/validate-skills.sh" ] && chmod +x "$TARGET/scripts/validate-skills.sh"
 [ -f "$TARGET/scripts/install-hooks.sh" ] && chmod +x "$TARGET/scripts/install-hooks.sh"
+[ -f "$TARGET/scripts/preflight.sh" ] && chmod +x "$TARGET/scripts/preflight.sh"
+[ -f "$TARGET/scripts/agent-doctor.sh" ] && chmod +x "$TARGET/scripts/agent-doctor.sh"
+[ -f "$TARGET/scripts/agent-doctor.py" ] && chmod +x "$TARGET/scripts/agent-doctor.py"
+[ -f "$TARGET/scripts/bootstrap-agent.sh" ] && chmod +x "$TARGET/scripts/bootstrap-agent.sh"
+[ -f "$TARGET/scripts/link-check.sh" ] && chmod +x "$TARGET/scripts/link-check.sh"
+[ -f "$TARGET/scripts/link-check.py" ] && chmod +x "$TARGET/scripts/link-check.py"
 [ -f "$TARGET/scripts/debt.sh" ] && chmod +x "$TARGET/scripts/debt.sh"
 [ -f "$TARGET/scripts/cognition.sh" ] && chmod +x "$TARGET/scripts/cognition.sh"
 [ -f "$TARGET/scripts/local-cognition.sh" ] && chmod +x "$TARGET/scripts/local-cognition.sh"

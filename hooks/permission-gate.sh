@@ -10,11 +10,16 @@
 # PreToolUse (Bash) hook for Claude Code / Codex. Exit 2 blocks the action.
 set -uo pipefail
 
-root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$HOOK_DIR/hook-input.sh"
+
+root="$(hook_repo_root)"
 policy="$root/sdlc/permissions.json"
 [ -f "$policy" ] || policy="$root/config/permissions.json"
 
-cmd="$(jq -r '.tool_input.command // empty' </dev/stdin 2>/dev/null || true)"
+hook_read_stdin
+hook_require_field command permission-gate
+cmd="$HOOK_REQUIRED_VALUE"
 [ -n "$cmd" ] || exit 0
 
 tier() { # <name>

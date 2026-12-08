@@ -30,6 +30,30 @@ if ( cd "$WORK/demo-control-plane" && printf '{"tool_input":{"file_path":"%s"}}'
 else
   bad "protect-paths allows execution artifacts"
 fi
+[ -f "$WORK/demo-control-plane/docs/spec-template.md" ] && [ -f "$WORK/demo-control-plane/docs/plan-template.md" ] \
+  && [ -f "$WORK/demo-control-plane/docs/runbook-rollback-deploy.md" ] \
+  && [ -f "$WORK/demo-control-plane/docs/github-automation.md" ] \
+  && ok "control-plane ships the docs its skills reference" || bad "control-plane referenced docs"
+( cd "$WORK/demo-control-plane" && bash scripts/sdlc --list-domains --json ) > "$WORK/cp-domains.json" 2>/dev/null
+jq -e '.domains[] | select(.name=="gate" and .available==true)' "$WORK/cp-domains.json" >/dev/null 2>&1 \
+  && ok "control-plane exposes the gate domain" || bad "control-plane gate domain"
+if ( cd "$WORK/demo-control-plane" && bash scripts/sdlc --help ) | grep -q 'gate queue'; then
+  ok "control-plane help advertises the gate domain"
+else
+  bad "control-plane help gate"
+fi
+bash scripts/preflight.sh --json | jq -e '.ok' >/dev/null 2>&1 \
+  && ok "preflight reports the framework environment ready" || bad "preflight"
+bash scripts/agent-doctor.sh --platform claude --json > "$WORK/fw-doctor.json" 2>/dev/null
+jq -e '.ok==true and (.checks[]|select(.id=="hooks.fail_closed" and .status=="pass"))' "$WORK/fw-doctor.json" >/dev/null 2>&1 \
+  && ok "agent-doctor reaches the required level on the framework" || bad "agent-doctor framework"
+bash scripts/link-check.sh --json | jq -e '.ok==true' >/dev/null 2>&1 \
+  && ok "framework docs have no broken relative links" || bad "link-check framework"
+[ -f "$ROOT/.github/workflows/agent-compat.yml" ] && grep -q "agent-doctor" "$ROOT/.github/workflows/agent-compat.yml" \
+  && ok "agent compatibility CI matrix is present" || bad "agent-compat workflow"
+( cd "$WORK/demo-control-plane" && bash scripts/agent-doctor.sh --platform claude --json ) > "$WORK/cp-doctor.json" 2>/dev/null
+jq -e '.ok==true and .level=="C4"' "$WORK/cp-doctor.json" >/dev/null 2>&1 \
+  && ok "agent-doctor reaches C4 on the control plane" || bad "agent-doctor control plane"
 [ "$("$ROOT/scripts/new-project.sh" --print-name demo)" = "demo-control-plane" ] && ok "naming: project control repo -> <project>-control-plane" || bad "naming control-plane"
 if "$ROOT/scripts/new-project.sh" demo "$WORK/wrong-control-name" >/dev/null 2>&1; then
   bad "control-plane naming gate rejects non-conforming target"
@@ -68,6 +92,95 @@ grep -q 'out-of-order: true' "$WORK/demo-order-service-management/src/main/resou
 [ -f "$WORK/demo-order-service-management/scripts/autopilot-gate.sh" ] && ok "trust ladder autopilot gate" || bad "autopilot-gate"
 [ -f "$WORK/demo-order-service-management/scripts/scan-findings.sh" ] && ok "scanner findings tooling" || bad "scan-findings"
 [ -f "$WORK/demo-order-service-management/findings/inbox.md" ] && ok "findings inbox seeded" || bad "findings inbox"
+[ -f "$WORK/demo-order-service-management/docs/spec-template.md" ] && [ -f "$WORK/demo-order-service-management/docs/plan-template.md" ] \
+  && [ -f "$WORK/demo-order-service-management/docs/runbook-rollback-deploy.md" ] \
+  && [ -f "$WORK/demo-order-service-management/docs/github-automation.md" ] \
+  && ok "service repo ships the docs its skills reference" || bad "service referenced docs"
+( cd "$WORK/demo-order-service-management" && bash scripts/sdlc --list-domains --json ) > "$WORK/svc-domains.json" 2>/dev/null
+jq -e '.domains[] | select(.name=="gate" and .available==false)' "$WORK/svc-domains.json" >/dev/null 2>&1 \
+  && ok "service repo does not advertise the control-plane gate domain" || bad "service gate domain"
+if ( cd "$WORK/demo-order-service-management" && bash scripts/sdlc --help ) | grep -q 'gate queue'; then
+  bad "service repo help hides unavailable domains"
+else
+  ok "service repo help hides unavailable domains"
+fi
+if jq -r '.domains[] | select(.available==true) | .scripts[]' "$WORK/svc-domains.json" 2>/dev/null \
+   | while IFS= read -r s; do [ -f "$WORK/demo-order-service-management/scripts/$s" ] || exit 1; done; then
+  ok "every advertised sdlc domain has its target script"
+else
+  bad "sdlc domain target missing"
+fi
+svc_push_out="$( cd "$WORK/demo-order-service-management" && bash scripts/sdlc push verify 2>&1 || true )"
+if printf '%s' "$svc_push_out" | grep -q -E "required: cmd|invalid choice"; then
+  bad "sdlc push passes the subcommand through"
+else
+  ok "sdlc push passes the subcommand through"
+fi
+svc_gate_out="$( cd "$WORK/demo-order-service-management" && bash scripts/sdlc gate list 2>&1 || true )"
+if printf '%s' "$svc_gate_out" | grep -q -E "control-plane only|not available"; then
+  ok "sdlc gate explains the control-plane-only domain"
+else
+  bad "sdlc gate hint"
+fi
+if grep -q "framework-selftest.yml" "$WORK/demo-order-service-management/hooks/README.md"; then
+  bad "generated hooks README does not point at the framework-only CI file"
+else
+  ok "generated hooks README does not point at the framework-only CI file"
+fi
+SE="$WORK/scan-empty"
+mkdir -p "$SE/scripts" "$SE/src/main/resources"
+cp "$ROOT/scripts/scan-findings.sh" "$SE/scripts/"
+printf 'server:\n  port: 1\n' > "$SE/src/main/resources/application.yml"
+( cd "$SE" && bash scripts/scan-findings.sh >/dev/null 2>&1 ) \
+  && ok "scan-findings tolerates zero matches" || bad "scan-findings zero-match"
+( cd "$WORK/demo-order-service-management" && bash scripts/agent-doctor.sh --platform claude --json ) > "$WORK/svc-doctor-claude.json" 2>/dev/null
+jq -e '.ok==true and (.level|IN("C3","C4","C5")) and ([.checks[]|select(.id=="hooks.fail_closed" and .status=="pass")]|length==1)' \
+  "$WORK/svc-doctor-claude.json" >/dev/null 2>&1 \
+  && ok "agent-doctor reaches C3 on a generated service repo" || bad "agent-doctor service"
+( cd "$WORK/demo-order-service-management" && bash scripts/agent-doctor.sh --platform generic --json ) > "$WORK/svc-doctor-generic.json" 2>/dev/null
+jq -e '.ok==true and .level=="C3"' "$WORK/svc-doctor-generic.json" >/dev/null 2>&1 \
+  && ok "agent-doctor keeps a git-only platform at C3" || bad "agent-doctor generic platform"
+( cd "$WORK/demo-order-service-management" && bash scripts/bootstrap-agent.sh --check --json --platform claude ) > "$WORK/svc-bootstrap.json" 2>/dev/null
+jq -e '.applied==false and .doctor.ok==true' "$WORK/svc-bootstrap.json" >/dev/null 2>&1 \
+  && ok "bootstrap --check is read-only and reports readiness" || bad "bootstrap check"
+( cd "$WORK/demo-order-service-management" && bash scripts/bootstrap-agent.sh --apply --json --platform claude ) > "$WORK/svc-bootstrap-apply.json" 2>/dev/null
+jq -e '.applied==true and .doctor.ok==true' "$WORK/svc-bootstrap-apply.json" >/dev/null 2>&1 \
+  && [ -f "$WORK/demo-order-service-management/.sdlc/agent-profile.json" ] \
+  && ok "bootstrap --apply writes the local profile" || bad "bootstrap apply"
+[ -f "$WORK/demo-order-service-management/scripts/link-check.sh" ] \
+  && ( cd "$WORK/demo-order-service-management" && bash scripts/link-check.sh --json | jq -e '.ok==true' >/dev/null ) \
+  && ok "generated service repo docs have no broken links" || bad "link-check service"
+FL="$WORK/fake-live"
+mkdir -p "$FL/.agents/skills/probe" "$FL/scripts" "$FL/config"
+printf '# AGENTS.md\n\nSDLC framework probe repo.\n' > "$FL/AGENTS.md"
+printf -- '---\nname: probe\ndescription: probe skill\n---\n# Probe\n' > "$FL/.agents/skills/probe/SKILL.md"
+cat > "$FL/scripts/sdlc" <<'EOF'
+#!/usr/bin/env bash
+if [ "${1:-}" = "--list-domains" ]; then
+  printf '%s\n' '{"schema":"sdlc/domains/v1","repoRoot":".","domains":[]}'
+  exit 0
+fi
+exit 0
+EOF
+chmod +x "$FL/scripts/sdlc"
+cat > "$FL/config/agent-platforms.json" <<'EOF'
+{"schema":"sdlc/agent-platforms/v1","platforms":{"fake":{"instructions":{"mode":"native","file":"AGENTS.md"},"skills":{"mode":"native","path":".agents/skills"},"subagents":{"mode":"unsupported"},"hooks":{"mode":"git-only"},"headless":{"cmd":"fake-agent {prompt}"}}}}
+EOF
+cat > "$FL/scripts/fake-agent" <<'EOF'
+#!/usr/bin/env bash
+prompt="$1"
+path="$(printf '%s' "$prompt" | grep -o '\.sdlc/probe/[^ ]*\.json' | head -1)"
+mkdir -p .sdlc/probe
+cat > "$path" <<'JSON'
+{"schema":"sdlc/agent-probe/v1","platform":"fake","probeId":"probe","repoRoot":".","stage":"audit","skillsRead":[".agents/skills/probe/SKILL.md"],"commands":["bash scripts/sdlc --list-domains --json"]}
+JSON
+echo "probe written"
+EOF
+chmod +x "$FL/scripts/fake-agent"
+( cd "$FL" && git init -q && git add -A && git -c user.email=t@e -c user.name=t commit -qm init )
+PATH="$FL/scripts:$PATH" bash "$ROOT/scripts/agent-doctor.sh" --repo "$FL" --platform fake --live --required C1 --json > "$WORK/fake-live-doctor.json" 2>/dev/null || true
+jq -e '.checks[]|select(.id=="headless.probe" and .status=="pass")' "$WORK/fake-live-doctor.json" >/dev/null 2>&1 \
+  && ok "agent-doctor --live validates a headless probe in a temp clone" || bad "agent-doctor live probe"
 [ -f "$WORK/demo-order-service-management/.githooks/pre-commit" ] && [ -f "$WORK/demo-order-service-management/hooks/no-secrets.sh" ] \
   && ok "service repo ships the git hooks" || bad "git hooks shipped"
 [ "$(git -C "$WORK/demo-order-service-management" config core.hooksPath 2>/dev/null)" = ".githooks" ] \
@@ -88,7 +201,7 @@ git -C "$WORK/demo-order-service-management" config --unset core.hooksPath 2>/de
   && ok "install-hooks.sh enables the hooks" || bad "install-hooks.sh"
 ( cd "$WORK/demo-order-service-management" && bash scripts/install-hooks.sh >/dev/null ) \
   && ok "install-hooks.sh is idempotent" || bad "install-hooks.sh idempotent"
-jq -e '.hooks.SessionStart[0].hooks[0].command | test("install-hooks")' \
+jq -e '.hooks.SessionStart[0].hooks[0].command | test("bootstrap-agent|install-hooks")' \
   "$WORK/demo-order-service-management/.claude/settings.json" >/dev/null 2>&1 \
   && ok "agent settings install the hooks on session start" || bad "session-start wiring"
 [ -x "$WORK/demo-order-service-management/.githooks/commit-msg" ] \

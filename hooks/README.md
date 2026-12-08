@@ -6,18 +6,23 @@
    `.claude/settings.json`、`.codex/hooks.json`。
 2. **Git hooks**（拦截坏的 commit/push，对所有 agent 生效）—— `.githooks/`，
    用 `git config core.hooksPath .githooks` 安装。CI 是权威镜像
-   （见 `.github/workflows/framework-selftest.yml`）。
+   （见 `.github/workflows/` 下的 selftest / verify 工作流）。
+
+所有 hook 通过 `hooks/hook-input.sh` 读取 stdin，不再各自解析 JSON。它接受
+Claude/Codex/generic 的事件形状；平台设置在命令前加 `SDL_AGENT_EVENT=1`（见
+`.claude/settings.json`、`.codex/hooks.json`）。**agent 模式下缺必需字段时 hook 直接 exit 2**
+（fail-closed，不再静默放行）；git 模式（无 payload）回退到 staged files。
 
 生成的服务仓和控制平面仓都会自动带上 `hooks/` + `.githooks/` 并设好 `core.hooksPath`
 （bootstrap 提交之后启用）；`core.hooksPath` 是本地配置，**重新 clone 后第一时间运行**
-`bash scripts/install-hooks.sh`（幂等）即可恢复——Claude Code 通过 `.claude/settings.json` 的
+`bash scripts/bootstrap-agent.sh --apply --local`（幂等，内部调用 `install-hooks.sh`）即可恢复——Claude Code 通过 `.claude/settings.json` 的
 SessionStart hook 自动执行，其他 agent 见 `AGENTS.md` 会话协议第 0 步。
 
 | 脚本 | 作用 | 模式 |
 |---|---|---|
-| `no-secrets.sh` | 拦截 diff/编辑中的 secrets | git + PreToolUse |
-| `protect-paths.sh` | 拦截对 `build/`、`.gradle/`、生成物的编辑 | git + PreToolUse |
-| `spring-guard.sh` | 拦截 Boot 4 之前的 API + 不安全 JPA 配置 | git + PreToolUse |
+| `no-secrets.sh` | 拦截 diff/编辑中的 secrets | git + PreToolUse（agent 模式 exit 2） |
+| `protect-paths.sh` | 拦截对 `build/`、`.gradle/`、生成物的编辑 | git + PreToolUse（agent 模式 exit 2） |
+| `spring-guard.sh` | 拦截 Boot 4 之前的 API + 不安全 JPA 配置 | git + PreToolUse（agent 模式 exit 2） |
 | `permission-gate.sh` | 三档命令策略：always 放行 / ask 需人 / never 拦截；git push 需人类审批 token | PreToolUse |
 | `production-gate.sh` | 无 `RELEASE_APPROVAL` 时拦截生产部署 | PreToolUse |
 | `test-freeze.sh` | `CLAUDE_FIX_TASK=1` 期间拦截测试编辑 | PreToolUse |

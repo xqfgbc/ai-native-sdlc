@@ -5,12 +5,14 @@ Runs each eval task non-interactively through the selected agent, then applies
 the task's verify commands. Exits non-zero when the pass rate is below the
 threshold so CI can gate configuration changes on the result.
 
-Supported agents: claude (default), codex, opencode, dsh.
+Supported agents: claude (default), codex, opencode, dsh, or any platform with
+a headless command in config/agent-platforms.json / --agent-command.
 
 Usage:
   ANTHROPIC_API_KEY=... python3 evals/run.py --agent claude --threshold 0.8
   OPENAI_API_KEY=... python3 evals/run.py --agent codex --threshold 0.8
   python3 evals/run.py --agent opencode --threshold 0.8
+  python3 evals/run.py --agent-command 'my-agent --prompt {prompt}' --threshold 0.8
 """
 
 from __future__ import annotations
@@ -18,11 +20,14 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shlex
 import subprocess
 import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+
+KNOWN_AGENTS = {"claude", "codex", "opencode", "dsh"}
 
 try:
     import yaml  # type: ignore
@@ -111,8 +116,13 @@ def parse_task(path: Path) -> dict | None:
     return meta
 
 
-def build_command(agent: str, prompt: str, tools: list[str]) -> list[str]:
+def build_command(agent: str, prompt: str, tools: list[str], agent_command: str = "") -> list[str]:
     """Build the headless command for the given agent."""
+    if agent_command:
+        parts = shlex.split(agent_command)
+        if "{prompt}" in parts:
+            return [prompt if p == "{prompt}" else p for p in parts]
+        return parts + [prompt]
     if agent == "claude":
         cmd = ["claude", "-p", prompt]
         if tools:
@@ -171,11 +181,11 @@ def parse_output(agent: str, stdout: str) -> str:
     return stdout
 
 
-def run_agent(agent: str, task: dict) -> tuple[bool, str]:
+def run_agent(agent: str, task: dict, agent_command: str = "") -> tuple[bool, str]:
     prompt = task.get("prompt", "").strip()
     if not prompt:
         return False, "empty prompt"
-    cmd = build_command(agent, prompt, task.get("allowed_tools") or [])
+    cmd = build_command(agent, prompt, task.get("allowed_tools") or [], agent_command)
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
     except FileNotFoundError:
@@ -205,13 +215,29 @@ def main() -> int:
     parser.add_argument("--threshold", type=float, default=0.8)
     parser.add_argument("--tasks-dir", default=str(Path(__file__).parent / "tasks"))
     parser.add_argument("--agent", default=os.environ.get("AGENT", "claude"),
-                        choices=["claude", "codex", "opencode", "dsh"])
+                        help="agent name: claude|codex|opencode|dsh, or a platform from config/agent-platforms.json")
+    parser.add_argument("--agent-command", default="",
+                        help="headless command template; {prompt} is replaced (enables any platform)")
     parser.add_argument("--verify-only", action="store_true",
                         help="run only each task's verify commands (no agent call)")
     parser.add_argument("--report", help="write a JSON baseline/report to this path")
     parser.add_argument("--model", default=os.environ.get("MODEL", "unspecified"),
                         help="model label recorded in the report")
     args = parser.parse_args()
+
+    if not args.verify_only and args.agent not in KNOWN_AGENTS and not args.agent_command:
+        manifest_path = Path(__file__).resolve().parent.parent / "config/agent-platforms.json"
+        try:
+            manifest = json.loads(manifest_path.read_text())
+        except (OSError, json.JSONDecodeError):
+            manifest = {}
+        args.agent_command = str(
+            ((manifest.get("platforms") or {}).get(args.agent) or {}).get("headless", {}).get("cmd") or ""
+        )
+        if not args.agent_command:
+            print(f"Unknown agent {args.agent!r}: pass --agent-command or add it to {manifest_path}",
+                  file=sys.stderr)
+            return 2
 
     tasks_dir = Path(args.tasks_dir)
     tasks = []
@@ -234,7 +260,7 @@ def main() -> int:
         if args.verify_only:
             ok, detail = run_verify(task.get("verify") or [])
         else:
-            ok, detail = run_agent(args.agent, task)
+            ok, detail = run_agent(args.agent, task, args.agent_command)
             if ok:
                 ok, detail = run_verify(task.get("verify") or [])
         duration_ms = int((time.time() - t0) * 1000)
@@ -250,7 +276,8 @@ def main() -> int:
 
     rate = passed / len(tasks)
     mode = "verify-only" if args.verify_only else args.agent
-    summary = {"mode": mode, "agent": args.agent, "model": args.model,
+    summary = {"mode": mode, "agent": args.agent, "agentCommand": bool(args.agent_command),
+               "model": args.model,
                "verifyOnly": args.verify_only, "passed": passed, "total": len(tasks),
                "passRate": round(rate, 4), "threshold": args.threshold,
                "durationMs": int((time.time() - started) * 1000),

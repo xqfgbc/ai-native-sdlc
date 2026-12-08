@@ -1,0 +1,58 @@
+name: Agent compatibility
+
+# Static + contract readiness for every supported platform. No API key needed;
+# the live headless probe is opt-in (run `agent-doctor --live` locally or in a
+# scheduled job with platform credentials).
+on:
+  push:
+  pull_request:
+    paths:
+      - 'AGENTS.md'
+      - 'CLAUDE.md'
+      - '.agents/**'
+      - '.claude/**'
+      - '.codex/**'
+      - '.opencode/**'
+      - 'hooks/**'
+      - 'config/agent-platforms.json'
+      - 'config/repo-capabilities.json'
+      - 'scripts/agent-doctor.*'
+      - 'scripts/bootstrap-agent.sh'
+      - 'scripts/preflight.sh'
+      - 'scripts/link-check.*'
+      - 'tests/fixtures/agent/**'
+      - 'templates/**'
+      - 'docs/**'
+  workflow_dispatch:
+
+jobs:
+  doctor:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [claude, codex, opencode, dsh]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install jq
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq jq
+      - name: Preflight
+        run: bash scripts/preflight.sh --json
+      - name: Doctor (${{ matrix.platform }})
+        run: bash scripts/agent-doctor.sh --platform "${{ matrix.platform }}" --required C4 --json
+
+  generic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install jq
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq jq
+      - name: Doctor (generic / unknown platform, C3 baseline)
+        run: bash scripts/agent-doctor.sh --platform generic --required C3 --json
+
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Markdown link check
+        run: bash scripts/link-check.sh --json

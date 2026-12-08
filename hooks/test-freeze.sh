@@ -5,9 +5,17 @@
 # PreToolUse hook for Claude Code / Codex. Reads JSON on stdin; exit 2 blocks.
 set -uo pipefail
 
-[ "${CLAUDE_FIX_TASK:-}" = "1" ] || exit 0
+HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$HOOK_DIR/hook-input.sh"
 
-path="$(jq -r '.tool_input.file_path // empty' </dev/stdin 2>/dev/null || true)"
+fix_task=0
+[ "${CLAUDE_FIX_TASK:-}" = "1" ] && fix_task=1
+[ -n "${SDL_FIX_TASK:-}" ] && fix_task=1
+[ "$fix_task" -eq 1 ] || exit 0
+
+hook_read_stdin
+hook_require_field file_path test-freeze
+path="$HOOK_REQUIRED_VALUE"
 case "$path" in
   src/test/*|src/itest/*)
     echo "Bug-fix task in progress: test files are frozen (write the failing test first, then fix the code without editing tests)." >&2

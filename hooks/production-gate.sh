@@ -10,7 +10,12 @@
 
 set -uo pipefail
 
-cmd="$(jq -r '.tool_input.command // empty' </dev/stdin 2>/dev/null || true)"
+HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$HOOK_DIR/hook-input.sh"
+
+hook_read_stdin
+hook_require_field command production-gate
+cmd="$HOOK_REQUIRED_VALUE"
 [ -n "$cmd" ] || exit 0
 
 lower="$(printf '%s' "$cmd" | tr '[:upper:]' '[:lower:]')"

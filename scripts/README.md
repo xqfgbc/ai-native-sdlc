@@ -40,7 +40,11 @@
 
 | 命令 | 用途 |
 |---|---|
-| `install-hooks.sh` | 启用本仓 `.githooks`（`core.hooksPath`）；幂等，clone 后/会话开始先跑 |
+| `install-hooks.sh` | 启用本仓 `.githooks`（`core.hooksPath`）；幂等，`bootstrap-agent.sh` 的内部步骤 |
+| `bootstrap-agent.sh [--check\|--apply] [--platform] [--json]` | 初次自检/本机平台适配：装 hooks、写 `.sdlc/agent-profile.json`、跑 doctor |
+| `agent-doctor.sh [--platform] [--required] [--live] [--json]` | 平台能力检测 C0-C5；`--live` 在临时克隆里跑无头探针；required 未达标 exit 1 |
+| `link-check.sh [--path DIR] [--json] [--warn]` | Markdown 相对链接检查（skills/AGENTS/CI 引用的文档） |
+| `preflight.sh [--json] [--strict]` | 环境依赖检查（bash/git/jq/python3/java/容器） |
 | `signoff.py [--port 8765]` | 本地网页签核工具（仅 127.0.0.1）：AI 预判 + owner/enforcement → promote/reject/retire/debt/sync |
 | `cognition.sh [version|list|show|context] [--json]` | 读取已签核 active 认知（服务仓取 `.sdlc/cognition-pack.json`） |
 | `debt.sh <add|list|due|close|report>` | 项目债务登记表（control-plane `loop/07-maintain/debt/debt.json`） |
@@ -54,7 +58,7 @@
 | `selftest.sh` | 框架端到端自测 |
 | `e2e-knowledge-loop.sh [--keep|--json]` | 临时项目里跑完整知识闭环 |
 | `validate-skills.sh` | 技能/子代理配置校验 |
-| `sync-guardrails.sh <mgmt> [--target services\|control-plane\|all] [--write\|--check] [--json]` | 框架 hooks/scripts/skills/workflows/schemas 同步到存量服务仓与控制仓（内容/状态文件不覆盖） |
+| `sync-guardrails.sh <mgmt> [--target services\|control-plane\|all] [--write\|--check] [--json]` | 框架 hooks/scripts/skills/workflows/schemas、平台适配（`.claude`/`.codex`/`.opencode`）、manifest 与 fixtures 同步到存量仓（内容/状态文件不覆盖） |
 | `change.sh start/check/close` | 变更范围清单（pre-commit/pre-push 使用） |
 | `red-check.sh run/check` | 修 bug 的断言失败证据（pre-push 使用） |
 | `agent-run.sh start/red/item/final/verify` | 任务级范围/红测/新增 lint/digest 证据（`.sdlc/run/`） |

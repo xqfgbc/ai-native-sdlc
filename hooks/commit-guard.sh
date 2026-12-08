@@ -3,17 +3,13 @@
 # BEFORE it runs, so the agent can fix the subject immediately instead of after commit-msg.
 set -uo pipefail
 
-payload=""
-if [ ! -t 0 ]; then
-  if [ -f /dev/stdin ]; then
-    payload="$(cat 2>/dev/null || true)"
-  else
-    IFS= read -r -t 1 payload || true
-  fi
-fi
-[ -n "$payload" ] || exit 0
+HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$HOOK_DIR/hook-input.sh"
 
-cmd="$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null || true)"
+hook_read_stdin
+[ -n "$HOOK_PAYLOAD" ] || exit 0
+
+cmd="$(hook_field command)"
 case "$cmd" in *"git commit"*) ;; *) exit 0 ;; esac
 
 msg=""

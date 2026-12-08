@@ -11,6 +11,36 @@
 | **Codex**（OpenAI） | `AGENTS.md` | `.agents/skills/`（原生） | `.codex/agents/*.toml` | `.codex/hooks.json`（+ `requirements.toml`） | `codex exec … --json` |
 | **opencode** | `AGENTS.md` | `.agents/skills/`（兼容） | `.opencode/agents/*.md` | `.opencode/opencode.jsonc`（policies） | `opencode run … --format json` |
 | **DeepSeek Harness** | `AGENTS.md` + `CLAUDE.md` | `.agents/skills/`（原生） | Cordis presets（`cordis.patch.yml`） | Cordis 事件 / 沙箱策略 | `dsh headless …` / `dsh --profile sdk` |
+| **其他/未知平台** | `AGENTS.md`（generic 指针） | `.agents/skills/`（按需 Read） | 无（用独立会话代替 verifier/reviewer） | **git hooks + CI 为权威层**；会话内 hooks 由 doctor 标 `degraded` | 按平台 CLI |
+
+## 初次自检与能力分级
+
+任何平台接入后，先跑同一组**平台无关**命令；平台差异由 `config/agent-platforms.json` 选择，agent 不需要自己判断：
+
+```bash
+bash scripts/bootstrap-agent.sh --check --json   # 只读：是否已初始化、下一步
+bash scripts/bootstrap-agent.sh --apply --local  # 启用 hooks、写 .sdlc/agent-profile.json、跑 doctor
+bash scripts/agent-doctor.sh --platform <name> --json
+bash scripts/agent-doctor.sh --platform <name> --live --json   # C5：临时克隆里跑真实探针
+```
+
+`--live` 会在临时克隆里让该平台读取 `AGENTS.md` 与匹配的 `SKILL.md`，并写
+`.sdlc/probe/<id>.json`；doctor 校验 artifact（schema/platform/stage/skillsRead）后才给 C5。
+CLI 缺失时标 `degraded`，不会伪造 C5。
+
+`agent-doctor` 输出 `level` 与 `required`：
+
+| 级别 | 能力 |
+|---|---|
+| C0 | 会话能读到 `AGENTS.md` 的会话协议 |
+| C1 | 能执行 `bash scripts/sdlc`、git、preflight 所需工具 |
+| C2 | 能发现 `.agents/skills` 并保持平台视图（Claude 为 `.claude/skills` 镜像） |
+| C3 | git hooks + 平台 hook 接线 + 契约回放 + fail-closed |
+| C4 | 子代理定义在平台侧可用 |
+| C5 | 无头命令可跑（P2 live probe） |
+
+未知平台走 `generic`：仍是 C3（git hooks + CI 为权威层），只是会话内 hook 不可用，doctor 会明确标 `degraded`，不会假装成功。
+契约 fixture 在 `tests/fixtures/agent/<platform>/`，不需要 API key；`--json` 适合 CI 阻断。
 
 ## 规范位置
 
@@ -22,7 +52,9 @@
 - **Hooks（确定性层）**：`hooks/*.sh` 是 agent 无关的 bash。三处接线，确保每个 agent 都被约束：
   1. `.githooks/`（git pre-commit/pre-push）—— 通用，用 `git config core.hooksPath .githooks` 安装。
   2. 各 agent PreToolUse 接线：`.claude/settings.json`、`.codex/hooks.json`、`.opencode/opencode.jsonc`（policies）。
-     `permission-gate.sh` 做三档权限；`cognition-context.sh` 在 SessionStart 注入 S1/S2/MEMORY/HANDOFF；
+     所有 hook 通过 `hooks/hook-input.sh` 解析事件；平台命令必须带 `SDL_AGENT_EVENT=1`，
+     agent 模式下缺字段即 exit 2（fail-closed）。`permission-gate.sh` 做三档权限；
+     `cognition-context.sh` 在 SessionStart 注入 S1/S2/MEMORY/HANDOFF；
      Agent push 需要人类 `push-approval` token（opencode 仍直接 deny push）。
   3. CI 镜像（`.github/workflows/framework-selftest.yml`）—— 权威门禁。
 

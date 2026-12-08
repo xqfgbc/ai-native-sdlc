@@ -1,0 +1,39 @@
+{
+  "schema": "sdlc/repo-capabilities/v1",
+  "docs": ["spec-template.md", "plan-template.md", "runbook-rollback-deploy.md", "github-automation.md"],
+  "repoTypes": {
+    "framework": {
+      "requiredLevel": "C4",
+      "domains": ["task", "review", "accept", "api", "bug", "context", "report", "harness", "verify", "gate", "cognition", "handoff", "push"]
+    },
+    "control-plane": {
+      "requiredLevel": "C3",
+      "domains": ["task", "review", "accept", "api", "bug", "context", "report", "harness", "verify", "gate", "cognition", "handoff", "push"]
+    },
+    "business": {
+      "requiredLevel": "C3",
+      "domains": ["task", "review", "accept", "api", "bug", "context", "report", "harness", "verify", "cognition", "handoff", "push"]
+    },
+    "gateway": {
+      "requiredLevel": "C3",
+      "domains": ["task", "review", "accept", "api", "bug", "context", "report", "harness", "verify", "cognition", "handoff", "push"]
+    },
+    "config-server": {
+      "requiredLevel": "C3",
+      "domains": ["task", "review", "accept", "api", "bug", "context", "report", "harness", "verify", "cognition", "handoff", "push"]
+    },
+    "frontend-vue": {
+      "requiredLevel": "C3",
+      "domains": ["task", "review", "accept", "api", "bug", "context", "report", "harness", "verify", "cognition", "handoff", "push"]
+    },
+    "infra": {
+      "requiredLevel": "C2",
+      "domains": ["task", "review", "context", "report", "harness", "cognition", "handoff"]
+    },
+    "configuration-data": {
+      "requiredLevel": "C2",
+      "domains": ["task", "review", "context", "report", "harness", "cognition", "handoff"]
+    },
+    "unknown": { "requiredLevel": "C1", "domains": [] }
+  }
+}

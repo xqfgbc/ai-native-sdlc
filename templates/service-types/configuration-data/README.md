@@ -33,7 +33,7 @@ yq '.' application.yml >/dev/null          # 有 yq 时
 
 ## AI 如何使用本项目
 
-1. **开工前**：读 `AGENTS.md`；新 clone 首个会话自动运行 `scripts/install-hooks.sh`，其他 agent 见第 0 步。
+1. **开工前**：读 `AGENTS.md`；新 clone 首个会话自动运行 `scripts/bootstrap-agent.sh --apply --local`，其他 agent 见第 0 步。
 2. **只改配置**：不写 secrets（用 AWS Secrets Manager / SSM 引用）；不把本仓当代码仓用。
 3. **生产仓**：变更需要发布经理授权（`production-gate`）；在 commit/PR 里写清影响面，
    并回灌控制平面仓 `knowledge/context`。

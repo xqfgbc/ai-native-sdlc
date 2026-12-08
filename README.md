@@ -24,9 +24,10 @@
 ## 2. 快速开始
 
 ```bash
-# 0) clone 后先启用确定性护栏（幂等）；Claude Code 会在会话开始时自动执行
-bash scripts/install-hooks.sh
-#    框架自检：应 287 项全绿
+# 0) clone 后先做平台自检并启用护栏（幂等）；Claude Code 会在会话开始时自动执行
+bash scripts/bootstrap-agent.sh --apply --local
+bash scripts/agent-doctor.sh --json        # C0-C5 能力等级；required 未达标时 exit 1
+#    框架自检：应 309 项全绿
 bash scripts/selftest.sh
 
 # 1) 生成控制平面仓（项目管理仓：控制平面 + 实时 wiki）
@@ -57,8 +58,9 @@ bash scripts/analyze-reports.sh .
 
 - 先读 `AGENTS.md`（治理指令）和 `CLAUDE.md`（快速参考）；门禁现状与改进方向见 `todo.md`，
   已完成项在 `todo-archive.md`（`todo.md` 只保留未完成项）。
-- 新 clone 的首个 Claude Code 会话会自动运行 `scripts/install-hooks.sh`；其他 agent 按 `AGENTS.md`
-  会话协议第 0 步执行一次（幂等）。
+- 新 clone 的首个 Claude Code 会话会自动运行 `scripts/bootstrap-agent.sh --apply --local`（启用 hooks、
+  写本机 profile、跑 doctor）；其他 agent 按 `AGENTS.md` 会话协议第 0 步执行一次（幂等）。
+  任何平台接入后先看 `scripts/agent-doctor.sh --json` 的 `level` 与 `required`。
 - 生成项目/服务仓用 `scripts/new-*.sh`，不要手写模块；仓库命名规则由生成器强制。
 - 改完必跑：`bash scripts/selftest.sh`、`./scripts/validate-skills.sh`、`bash -n scripts/*.sh hooks/*.sh`。
 - 提交信息遵循 `AGENTS.md §6`；`pre-commit`、`commit-msg`、`pre-push` 会强制 secret/路径/Boot4、
@@ -171,7 +173,7 @@ jq .trustLevel service.json
 bash scripts/autopilot-gate.sh
 ```
 
-- 框架自检：`bash scripts/selftest.sh`（287 项）。
+- 框架自检：`bash scripts/selftest.sh`（309 项）。
 - 闭环端到端：`bash scripts/e2e-knowledge-loop.sh [--keep|--json]`（临时项目，不碰真实仓）。
 - 技能/子代理配置：`./scripts/validate-skills.sh`（31 skills / 8 agents）。
 - 设计说明：`DESIGN.md` §10（信任阶梯）、`docs/agent-support-matrix.md`（agent 适配/拆分）。
@@ -265,4 +267,4 @@ bash scripts/chain-ledger.sh . --check
 
 ---
 
-> 一行证明：`bash scripts/selftest.sh` → `selftest: 287 passed, 0 failed`。
+> 一行证明：`bash scripts/selftest.sh` → `selftest: 309 passed, 0 failed`。

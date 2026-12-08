@@ -33,3 +33,4 @@ __pycache__/
 # red-first evidence (local only)
 .sdlc/red/
 .sdlc/context-snapshot.json
+.sdlc/agent-profile.json

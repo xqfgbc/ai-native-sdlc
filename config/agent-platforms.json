@@ -1,0 +1,46 @@
+{
+  "schema": "sdlc/agent-platforms/v1",
+  "platforms": {
+    "claude": {
+      "detect": { "env": ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"], "cli": "claude" },
+      "instructions": { "mode": "pointer", "file": "CLAUDE.md", "points_to": "AGENTS.md" },
+      "skills": { "mode": "mirror", "from": ".agents/skills", "to": ".claude/skills" },
+      "subagents": { "mode": "mirror", "from": ".claude/agents", "to": ".claude/agents", "format": "md" },
+      "hooks": { "mode": "bridge", "file": ".claude/settings.json", "schema": "claude",
+                 "events": ["SessionStart", "PreToolUse", "Stop"] },
+      "headless": { "cmd": "claude -p {prompt} --allowedTools \"Read,Write,Bash\" --output-format json", "format": "json" }
+    },
+    "codex": {
+      "detect": { "env": ["CODEX_HOME", "CODEX"], "cli": "codex", "dir": ".codex" },
+      "instructions": { "mode": "native", "file": "AGENTS.md" },
+      "skills": { "mode": "native", "path": ".agents/skills" },
+      "subagents": { "mode": "mirror", "from": ".claude/agents", "to": ".codex/agents", "format": "toml" },
+      "hooks": { "mode": "bridge", "file": ".codex/hooks.json", "schema": "codex",
+                 "requires": [".codex/config.toml"] },
+      "headless": { "cmd": "codex exec {prompt} --json --sandbox workspace-write", "format": "jsonl" }
+    },
+    "opencode": {
+      "detect": { "env": ["OPENCODE"], "cli": "opencode", "dir": ".opencode" },
+      "instructions": { "mode": "native", "file": "AGENTS.md" },
+      "skills": { "mode": "native", "path": ".agents/skills" },
+      "subagents": { "mode": "mirror", "from": ".claude/agents", "to": ".opencode/agents", "format": "md" },
+      "hooks": { "mode": "policy", "file": ".opencode/opencode.jsonc", "schema": "opencode" },
+      "headless": { "cmd": "opencode run {prompt} --format json --auto", "format": "ndjson" }
+    },
+    "dsh": {
+      "detect": { "env": ["DSH_HOME", "DSH"], "cli": "dsh", "dir": ".dsh" },
+      "instructions": { "mode": "native", "file": "AGENTS.md" },
+      "skills": { "mode": "native", "path": ".agents/skills" },
+      "subagents": { "mode": "preset", "path": "adapters/deepseek-harness/cordis.patch.yml" },
+      "hooks": { "mode": "git-only" },
+      "headless": { "cmd": "dsh headless {prompt}", "format": "text" }
+    },
+    "generic": {
+      "detect": {},
+      "instructions": { "mode": "pointer", "file": "AGENTS.md", "points_to": "AGENTS.md" },
+      "skills": { "mode": "pointer", "path": ".agents/skills" },
+      "subagents": { "mode": "unsupported" },
+      "hooks": { "mode": "git-only" }
+    }
+  }
+}

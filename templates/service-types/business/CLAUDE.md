@@ -23,7 +23,7 @@ MEMORY.md 是 active lesson/context 的渲染；HANDOFF.md 不评审、不下发
 
 ## 开工
 
-1. 读 `AGENTS.md`；新 clone 的首个会话会自动执行 `scripts/install-hooks.sh`（其他 agent 见 AGENTS 第 0 步）。
+1. 读 `AGENTS.md`；新 clone 的首个会话会自动执行 `scripts/bootstrap-agent.sh --apply --local`（其他 agent 见 AGENTS 第 0 步）。
 2. 按需加载 `.agents/skills/` 技能；没有接受的 plan 不写代码。
 3. 跨线程：用注入的 `taskExecutor`（已带 trace/MDC 传播）；禁止裸 `Executors`/`new Thread`/默认池 `CompletableFuture`（ArchUnit 会拦）。
 4. 改完先验证：`bash scripts/app-verify.sh all`（itest 需 Docker/Podman），把输出贴进结果。

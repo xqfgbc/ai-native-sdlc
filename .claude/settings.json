@@ -27,7 +27,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/hooks/session-log-guard.sh",
+            "command": "SDL_AGENT_EVENT=1 ${CLAUDE_PROJECT_DIR}/hooks/session-log-guard.sh",
             "timeout": 5
           }
         ]
@@ -38,7 +38,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PROJECT_DIR}/scripts/install-hooks.sh\" >/dev/null 2>&1 || true",
+            "command": "bash \"${CLAUDE_PROJECT_DIR}/scripts/bootstrap-agent.sh\" --apply --local >/dev/null 2>&1 || true",
             "timeout": 10
           },
           {
@@ -55,15 +55,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/hooks/permission-gate.sh"
+            "command": "SDL_AGENT_EVENT=1 ${CLAUDE_PROJECT_DIR}/hooks/permission-gate.sh"
           },
           {
             "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/hooks/production-gate.sh"
+            "command": "SDL_AGENT_EVENT=1 ${CLAUDE_PROJECT_DIR}/hooks/production-gate.sh"
           },
           {
             "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/hooks/commit-guard.sh"
+            "command": "SDL_AGENT_EVENT=1 ${CLAUDE_PROJECT_DIR}/hooks/commit-guard.sh"
           }
         ]
       },
@@ -72,19 +72,19 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/hooks/no-secrets.sh"
+            "command": "SDL_AGENT_EVENT=1 ${CLAUDE_PROJECT_DIR}/hooks/no-secrets.sh"
           },
           {
             "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/hooks/protect-paths.sh"
+            "command": "SDL_AGENT_EVENT=1 ${CLAUDE_PROJECT_DIR}/hooks/protect-paths.sh"
           },
           {
             "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/hooks/spring-guard.sh"
+            "command": "SDL_AGENT_EVENT=1 ${CLAUDE_PROJECT_DIR}/hooks/spring-guard.sh"
           },
           {
             "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/hooks/test-freeze.sh"
+            "command": "SDL_AGENT_EVENT=1 ${CLAUDE_PROJECT_DIR}/hooks/test-freeze.sh"
           }
         ]
       }

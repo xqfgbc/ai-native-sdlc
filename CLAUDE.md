@@ -17,7 +17,10 @@ AI-Native SDLC 的**工厂/模板仓**，生成项目仓与服务仓，不承载
 
 ## 框架仓验证（根目录没有 Gradle 工程）
 
-- `bash scripts/selftest.sh` —— 应 **287 项全绿**
+- `bash scripts/selftest.sh` —— 应 **309 项全绿**
+- `bash scripts/agent-doctor.sh --json` —— 平台能力自检（C0-C5；`required` 未达标 exit 1）
+- `bash scripts/link-check.sh` —— Markdown 相对链接检查
+- `bash scripts/preflight.sh` —— 环境依赖（bash/git/jq/python3/java/容器）
 - `bash scripts/e2e-knowledge-loop.sh` —— 临时项目里跑完整知识闭环（`--keep` 保留现场）
 - `./scripts/validate-skills.sh` —— 应 **OK（31 skills / 8 agents）**
 - `bash -n scripts/*.sh` —— shell 语法检查

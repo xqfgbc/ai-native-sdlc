@@ -57,12 +57,20 @@ mkdir -p "$TARGET"/loop/{01-intent,02-spec,03-plan,04-build,05-test,06-deploy,07
          "$TARGET"/wiki/services "$TARGET"/sync/schemas
 cp "$ROOT"/schemas/*.json "$TARGET/sync/schemas/" 2>/dev/null || true
 
+# Docs referenced by skills/AGENTS/CI: keep the generated repo self-contained.
+mkdir -p "$TARGET/docs"
+for d in spec-template.md plan-template.md runbook-rollback-deploy.md github-automation.md; do
+  [ -f "$ROOT/docs/$d" ] && cp "$ROOT/docs/$d" "$TARGET/docs/" || true
+done
+
 # A1: make the management repo self-contained (analyzer/validator/promote/sync run in-repo).
 mkdir -p "$TARGET/scripts"
 cp "$ROOT/scripts/analyze-reports.sh" "$ROOT/scripts/validate-project.sh" \
    "$ROOT/scripts/promote-proposal.sh" "$ROOT/scripts/sync-cognition.sh" \
    "$ROOT/scripts/intake.sh" "$ROOT/scripts/intake-signal.sh" \
    "$ROOT/scripts/install-hooks.sh" "$ROOT/scripts/signoff.py" \
+   "$ROOT/scripts/preflight.sh" "$ROOT/scripts/agent-doctor.sh" "$ROOT/scripts/agent-doctor.py" "$ROOT/scripts/bootstrap-agent.sh" \
+   "$ROOT/scripts/link-check.sh" "$ROOT/scripts/link-check.py" \
    "$ROOT/scripts/debt.sh" "$ROOT/scripts/review-proposals.sh" "$ROOT/scripts/sync-cognition-remote.sh" \
    "$ROOT/scripts/cognition.sh" "$ROOT/scripts/sync-guardrails.sh" \
    "$ROOT/scripts/gate-queue.sh" "$ROOT/scripts/sync-project-gates.sh" \
@@ -80,6 +88,12 @@ cp "$ROOT/scripts/analyze-reports.sh" "$ROOT/scripts/validate-project.sh" \
    "$ROOT/scripts/validate-schema.py" "$TARGET/scripts/"
 chmod +x "$TARGET"/scripts/*.sh
 
+# Runtime platform manifests and hook fixtures (doctor/bootstrap fall back to
+# built-in defaults when these are absent).
+mkdir -p "$TARGET/sdlc/agent-fixtures"
+cp "$ROOT/config/agent-platforms.json" "$ROOT/config/repo-capabilities.json" "$TARGET/sdlc/" 2>/dev/null || true
+cp -R "$ROOT/tests/fixtures/agent/." "$TARGET/sdlc/agent-fixtures/" 2>/dev/null || true
+
 # Control-plane AI skills (canonical source: framework .agents/skills).
 mkdir -p "$TARGET/.agents/skills" "$TARGET/.claude/skills"
 for sk in commit-conventions debt-registry retro-to-rule review-proposals implement-gate; do
@@ -91,6 +105,11 @@ done
 mkdir -p "$TARGET/.claude" "$TARGET/.codex"
 cp "$ROOT/.claude/settings.json" "$TARGET/.claude/" 2>/dev/null || true
 cp "$ROOT/.codex/hooks.json" "$TARGET/.codex/" 2>/dev/null || true
+cp "$ROOT/.codex/config.toml" "$TARGET/.codex/" 2>/dev/null || true
+mkdir -p "$TARGET/.codex/agents" "$TARGET/.claude/agents" "$TARGET/.opencode"
+cp -R "$ROOT/.codex/agents/." "$TARGET/.codex/agents/" 2>/dev/null || true
+cp -R "$ROOT/.claude/agents/." "$TARGET/.claude/agents/" 2>/dev/null || true
+cp -R "$ROOT/.opencode/." "$TARGET/.opencode/" 2>/dev/null || true
 
 # Deterministic guardrails: ship the universal hooks with the control repo.
 cp -R "$ROOT/hooks" "$TARGET/"

@@ -11,12 +11,16 @@
 # Exit 2 blocks the stop once; stop_hook_active prevents a retry loop.
 set -uo pipefail
 
-cd "${CLAUDE_PROJECT_DIR:-.}" 2>/dev/null || exit 0
+HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$HOOK_DIR/hook-input.sh"
+
+cd "$(hook_repo_root)" 2>/dev/null || exit 0
 [ -d "sdlc/session-log" ] || exit 0          # framework / control plane: no logs
 git rev-parse --git-dir >/dev/null 2>&1 || exit 0
 
-input="$(cat 2>/dev/null || true)"
-stop_active="$(printf '%s' "$input" | jq -r '.stop_hook_active // false' 2>/dev/null || echo false)"
+hook_read_stdin
+stop_active="$(hook_field stop_active)"
+stop_active="${stop_active:-false}"
 [ "$stop_active" = "true" ] && exit 0
 
 # A log that is written but not yet committed already satisfies the protocol;

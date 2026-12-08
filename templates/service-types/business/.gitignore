@@ -17,3 +17,4 @@ build/
 # review PASS evidence (local only)
 .sdlc/review/
 .sdlc/context-snapshot.json
+.sdlc/agent-profile.json

@@ -7,7 +7,7 @@
 
 ## 常用命令（路径按实际调整）
 - 统一入口：`bash scripts/sdlc <domain> <action>`（task/review/accept/api/bug/context/report/verify/gate/cognition/push）
-- 启用护栏（clone 后首次）：`bash scripts/install-hooks.sh`（幂等）
+- 启用护栏（clone 后首次）：`bash scripts/bootstrap-agent.sh --apply --local`（幂等）
 - 分析报告：`bash <framework>/scripts/analyze-reports.sh .`
 - 校验：`bash <framework>/scripts/validate-project.sh .`
 

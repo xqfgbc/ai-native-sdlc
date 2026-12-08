@@ -83,7 +83,7 @@ bash scripts/replay-reports.sh <mgmt>       # 幂等；已存在的报告跳过
 
 0. **统一入口**：优先用 `bash scripts/sdlc <domain> <action>`（task/review/accept/api/bug/context/report/verify/cognition/handoff）。
 1. **开工前**：读 `AGENTS.md`（本仓规则）。新 clone 的首个 Claude Code 会话会自动执行
-   `scripts/install-hooks.sh`；其他 agent 按 `AGENTS.md` 第 0 步手动跑一次（幂等）。
+   `scripts/bootstrap-agent.sh --apply --local`；其他 agent 按 `AGENTS.md` 第 0 步手动跑一次（幂等）。
 2. **变更循环**：`intent → spec → plan → build → test → deploy → maintain`；没有接受的 plan 不写代码。
    按需加载 `.agents/skills/`（spring-service-conventions、spring-data-jpa、spring-testing、
    secure-api-review、resiliency-review、verify-work …），不要即兴发挥。

@@ -95,15 +95,30 @@ SERVICE_PAIRS=(
   "scripts/collect.sh|.sdlc/collect.sh"
   "scripts/debt.sh|scripts/debt.sh"
   "scripts/install-hooks.sh|scripts/install-hooks.sh"
+  "scripts/preflight.sh|scripts/preflight.sh"
+  "scripts/agent-doctor.sh|scripts/agent-doctor.sh"
+  "scripts/agent-doctor.py|scripts/agent-doctor.py"
+  "scripts/bootstrap-agent.sh|scripts/bootstrap-agent.sh"
+  "scripts/link-check.sh|scripts/link-check.sh"
+  "scripts/link-check.py|scripts/link-check.py"
   "scripts/local-cognition.sh|scripts/local-cognition.sh"
   "scripts/replay-reports.sh|scripts/replay-reports.sh"
   "scripts/scan-findings.sh|scripts/scan-findings.sh"
   "scripts/upload-report.sh|scripts/upload-report.sh"
   "scripts/validate-skills.sh|scripts/validate-skills.sh"
+  "docs/spec-template.md|docs/spec-template.md"
+  "docs/plan-template.md|docs/plan-template.md"
+  "docs/runbook-rollback-deploy.md|docs/runbook-rollback-deploy.md"
+  "docs/github-automation.md|docs/github-automation.md"
+  "config/agent-platforms.json|sdlc/agent-platforms.json"
+  "config/repo-capabilities.json|sdlc/repo-capabilities.json"
+  ".codex/config.toml|.codex/config.toml"
   ".claude/settings.json|.claude/settings.json"
   ".codex/hooks.json|.codex/hooks.json"
 )
-SERVICE_DIRS=("hooks|hooks" ".githooks|.githooks")
+SERVICE_DIRS=("hooks|hooks" ".githooks|.githooks"
+  ".claude/agents|.claude/agents" ".codex/agents|.codex/agents" ".opencode|.opencode"
+  "tests/fixtures/agent|sdlc/agent-fixtures")
 
 # --- control plane: the canonical set from new-project.sh ---------------------
 CONTROL_SCRIPTS=(
@@ -116,7 +131,8 @@ CONTROL_SCRIPTS=(
   push-approval.sh push-approval.py context-audit.sh context-audit.py
   harness-score.sh harness-score.py ratchet.sh ratchet.py
   sdlc sdlc.py cognition-entry.sh cognition-entry.py handoff.sh handoff.py
-  validate-schema.py
+  validate-schema.py preflight.sh agent-doctor.sh agent-doctor.py bootstrap-agent.sh
+  link-check.sh link-check.py
 )
 CONTROL_SKILLS=(commit-conventions debt-registry retro-to-rule review-proposals implement-gate)
 CONTROL_PAIRS=(
@@ -125,6 +141,13 @@ CONTROL_PAIRS=(
   "templates/project-management/.claude/rules/project.md|.claude/rules/project.md"
   "templates/project-management/sdlc/permissions.json|sdlc/permissions.json"
   "templates/project-management/sdlc/context-registry.json|sdlc/context-registry.json"
+  "docs/spec-template.md|docs/spec-template.md"
+  "docs/plan-template.md|docs/plan-template.md"
+  "docs/runbook-rollback-deploy.md|docs/runbook-rollback-deploy.md"
+  "docs/github-automation.md|docs/github-automation.md"
+  "config/agent-platforms.json|sdlc/agent-platforms.json"
+  "config/repo-capabilities.json|sdlc/repo-capabilities.json"
+  ".codex/config.toml|.codex/config.toml"
 )
 for s in "${CONTROL_SCRIPTS[@]}"; do
   CONTROL_PAIRS+=("scripts/$s|scripts/$s")
@@ -134,6 +157,10 @@ CONTROL_DIRS=(
   ".githooks|.githooks"
   "schemas|sync/schemas"
   "templates/project-management/.github/workflows|.github/workflows"
+  ".claude/agents|.claude/agents"
+  ".codex/agents|.codex/agents"
+  ".opencode|.opencode"
+  "tests/fixtures/agent|sdlc/agent-fixtures"
 )
 for sk in "${CONTROL_SKILLS[@]}"; do
   CONTROL_DIRS+=(".agents/skills/$sk|.agents/skills/$sk" ".claude/skills/$sk|.claude/skills/$sk")

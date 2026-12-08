@@ -6,15 +6,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "hooks/permission-gate.sh"
+            "command": "SDL_AGENT_EVENT=1 hooks/permission-gate.sh"
           },
           {
             "type": "command",
-            "command": "hooks/production-gate.sh"
+            "command": "SDL_AGENT_EVENT=1 hooks/production-gate.sh"
           },
           {
             "type": "command",
-            "command": "hooks/commit-guard.sh"
+            "command": "SDL_AGENT_EVENT=1 hooks/commit-guard.sh"
           }
         ]
       },
@@ -23,19 +23,29 @@
         "hooks": [
           {
             "type": "command",
-            "command": "hooks/no-secrets.sh"
+            "command": "SDL_AGENT_EVENT=1 hooks/no-secrets.sh"
           },
           {
             "type": "command",
-            "command": "hooks/protect-paths.sh"
+            "command": "SDL_AGENT_EVENT=1 hooks/protect-paths.sh"
           },
           {
             "type": "command",
-            "command": "hooks/spring-guard.sh"
+            "command": "SDL_AGENT_EVENT=1 hooks/spring-guard.sh"
           },
           {
             "type": "command",
-            "command": "hooks/test-freeze.sh"
+            "command": "SDL_AGENT_EVENT=1 hooks/test-freeze.sh"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "SDL_AGENT_EVENT=1 hooks/session-log-guard.sh"
           }
         ]
       }
