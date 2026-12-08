@@ -6,4 +6,4 @@
 |---|---|
 | Skills | 31 |
 | Agents | 8 |
-| Selftest | 312 |
+| Selftest | 316 |

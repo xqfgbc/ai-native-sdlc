@@ -13,10 +13,32 @@ cmd="$(hook_field command)"
 case "$cmd" in *"git commit"*) ;; *) exit 0 ;; esac
 
 msg=""
-if [[ "$cmd" =~ --message=\"([^\"]*)\" ]]; then msg="${BASH_REMATCH[1]}"
-elif [[ "$cmd" =~ --message=\'([^\']*)\' ]]; then msg="${BASH_REMATCH[1]}"
-elif [[ "$cmd" =~ -m[[:space:]]+\"([^\"]*)\" ]]; then msg="${BASH_REMATCH[1]}"
-elif [[ "$cmd" =~ -m[[:space:]]+\'([^\']*)\' ]]; then msg="${BASH_REMATCH[1]}"
+# --message=<value> (quoted or bare)
+if [[ "$cmd" =~ --message=\"([^\"]*)\" ]]; then
+  msg="${BASH_REMATCH[1]}"
+elif [[ "$cmd" =~ --message=\'([^\']*)\' ]]; then
+  msg="${BASH_REMATCH[1]}"
+elif [[ "$cmd" =~ --message=([^[:space:]]+) ]]; then
+  msg="${BASH_REMATCH[1]}"
+# --message <value>
+elif [[ "$cmd" =~ --message[[:space:]]+\"([^\"]*)\" ]]; then
+  msg="${BASH_REMATCH[1]}"
+elif [[ "$cmd" =~ --message[[:space:]]+\'([^\']*)\' ]]; then
+  msg="${BASH_REMATCH[1]}"
+elif [[ "$cmd" =~ --message[[:space:]]+([^[:space:]]+) ]]; then
+  msg="${BASH_REMATCH[1]}"
+# -m / -am / -sm ... with a separate value
+elif [[ "$cmd" =~ (^|[[:space:]])-[a-zA-Z]*m[[:space:]]+\"([^\"]*)\" ]]; then
+  msg="${BASH_REMATCH[2]}"
+elif [[ "$cmd" =~ (^|[[:space:]])-[a-zA-Z]*m[[:space:]]+\'([^\']*)\' ]]; then
+  msg="${BASH_REMATCH[2]}"
+elif [[ "$cmd" =~ (^|[[:space:]])-[a-zA-Z]*m[[:space:]]+([^[:space:]]+) ]]; then
+  msg="${BASH_REMATCH[2]}"
+# -m"..." / -am"..." (attached)
+elif [[ "$cmd" =~ (^|[[:space:]])-[a-zA-Z]*m\"([^\"]*)\" ]]; then
+  msg="${BASH_REMATCH[2]}"
+elif [[ "$cmd" =~ (^|[[:space:]])-[a-zA-Z]*m\'([^\']*)\' ]]; then
+  msg="${BASH_REMATCH[2]}"
 fi
 [ -n "$msg" ] || exit 0   # editor or -F: the commit-msg hook is the backstop
 

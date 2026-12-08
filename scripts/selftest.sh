@@ -228,6 +228,23 @@ else
 fi
 printf '{"tool_input":{"command":"git commit -m \\"[AI-Agent] #N/A feat: ok\\""}}' | bash "$ROOT/hooks/commit-guard.sh" >/dev/null 2>&1 \
   && ok "commit-guard allows a conforming subject" || bad "commit-guard allows a conforming subject"
+if printf '{"tool_input":{"command":"git commit -m bad"}}' | bash "$ROOT/hooks/commit-guard.sh" >/dev/null 2>&1; then
+  bad "commit-guard blocks an unquoted bad subject"
+else
+  ok "commit-guard blocks an unquoted bad subject"
+fi
+if printf '{"tool_input":{"command":"git commit -am bad"}}' | bash "$ROOT/hooks/commit-guard.sh" >/dev/null 2>&1; then
+  bad "commit-guard blocks a combined -am bad subject"
+else
+  ok "commit-guard blocks a combined -am bad subject"
+fi
+if printf '{"tool_input":{"command":"git commit --message=bad"}}' | bash "$ROOT/hooks/commit-guard.sh" >/dev/null 2>&1; then
+  bad "commit-guard blocks a bare --message=bad subject"
+else
+  ok "commit-guard blocks a bare --message=bad subject"
+fi
+printf '{"tool_input":{"command":"git commit -am \\"[AI-Agent] #N/A feat: ok\\""}}' | bash "$ROOT/hooks/commit-guard.sh" >/dev/null 2>&1 \
+  && ok "commit-guard allows a combined conforming subject" || bad "commit-guard allows a combined conforming subject"
 # Branch policy: release* requires a PR; every other branch may be pushed directly.
 mkdir -p "$WORK/gate-repo/.githooks"
 cp "$ROOT/.githooks/pre-push" "$WORK/gate-repo/.githooks/pre-push"

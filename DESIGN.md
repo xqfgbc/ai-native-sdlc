@@ -429,7 +429,7 @@ spec:
 3. 服务仓 commit → 采集器产出报告（facts 确定性、candidateKnowledge 带 evidenceRef、prevHash）。
 4. 报告上传管理仓（幂等）→ analyzer 生成 wiki + proposals（不自动 active）。
 5. `validate` 校验注册表/报告/pack 一致性通过。
-6. `bash scripts/selftest.sh`（312 项）+ `validate-skills.sh` 绿。
+6. `bash scripts/selftest.sh`（316 项）+ `validate-skills.sh` 绿。
 
 ---
 
