@@ -13,7 +13,7 @@
 
 | 触发时机 | 门禁 | 实现 | 拦住什么 | 绕过方式 |
 |---|---|---|---|---|
-| Claude Code 会话开始 | SessionStart | `.claude/settings.json` → `scripts/install-hooks.sh` | 未启用 `core.hooksPath` 的 clone | 接受 workspace trust 后自动执行 |
+| Claude Code 会话开始 | SessionStart | `.claude/settings.json` → `scripts/bootstrap-agent.sh --apply --local`（内部调用 install-hooks） | 未启用 `core.hooksPath` 的 clone | 接受 workspace trust 后自动执行 |
 | agent 编辑文件前 | PreToolUse | `hooks/{no-secrets,protect-paths,spring-guard,test-freeze,production-gate}.sh` | 写入 secret、受保护路径、Boot4/JPA 违规、测试冻结期改测试、无授权部署 | 不能绕过（agent 侧） |
 | git commit | `pre-commit` | `.githooks/pre-commit` → `hooks/` 三个脚本 + `change.sh --staged` | staged 文件里的 secret / 生成物 / Boot4 违规 / 越界路径 | `--no-verify`（需人类明确批准） |
 | git commit | `commit-msg` | `.githooks/commit-msg` | 不符合 `AGENTS.md §6` 的提交信息 | 同上 |
@@ -26,7 +26,7 @@
 | git push | `bug validate` | `.githooks/pre-push` | `ready_for_test` 无红测 / `closed` 无复测或后续 bug 即阻断 | 无（证据文件可审计） |
 | git commit | `bug-commit` | `scripts/bug-commit.sh` | 只允许 bug 目录/索引 + 声明修复路径 | 无 |
 | 定时/手动 | 报告归档 | `scripts/archive-reports.sh` / `prune-local-reports.sh` | 30 天热层→月 bundle + 源索引；ledger 永久 | 无 |
-| Agent Bash / git push | `permission-gate` / `push-approval` | PreToolUse + `.githooks/pre-push` | always 放行、ask 需人、never 拦截；Agent push 需 repo/branch/HEAD 绑定短时 token | 人类终端不受影响；token 可伪造仅限同机读取 secret |
+| Agent Bash / git push | `permission-gate` / `push-approval` | PreToolUse + `.githooks/pre-push` | always 放行、ask（force/delete/安装/部署/云）需人、never 拦截；非 `release*` 可直推，force/删除/`--no-verify` 需 repo/branch/HEAD 绑定短时 token | 人类终端不受影响；`SDL_PUSH_REQUIRE_APPROVAL=1` 可恢复全量 token |
 | 会话/任务开始 | 上下文快照 | SessionStart + `agent-run start` | `context-audit` 校验 registry/owner/TTL/trust/budget；写入 contextVersion/contextHash | 无 registry 时记 unknown |
 | 任务/分析 | Harness 记分卡 | `agent-run report` + `collect` + `harness-score.sh` | 首次通过率/耗时/门禁失败/review/acceptance/contextVersion | token/成本缺失记 unknown |
 | 失败/推送 | 棘轮 | pre-push 失败 + `ratchet.sh` | 失败→proposed 草稿；缺 originFailure/激活后复发报告 | 不自动 active |
@@ -116,8 +116,8 @@
 |---|---|---|---|
 | 构建/启动/测试 | ✅ | local profile + H2，不依赖 control-plane | 无 |
 | pre-commit / commit-msg / pre-push | ✅ | `hooks/` + `.githooks/` 随仓复制 | 无 |
-| SessionStart 自动装 hook | ✅ | `.claude/settings.json` + `scripts/install-hooks.sh` | 无 |
-| 技能/子代理 | ✅ | `.agents/skills` 25 个、`.claude/agents` 8 个随仓复制 | 无 |
+| SessionStart 自动装 hook | ✅ | `.claude/settings.json` + `scripts/bootstrap-agent.sh --apply --local` | 无 |
+| 技能/子代理 | ✅ | `.agents/skills` 31 个、`.claude/agents` 8 个随仓复制 | 无 |
 | `collect.sh` 本地采集 | ⚠️ 降级 | control-plane 目录不存在时走 else 分支：报告留在 `sync/reports/<sha>.json`，**仍推进 `lastCollectedSha`** | 报告滞留后再也不会被采集 |
 | 上传到 control-plane | ⚠️ 静默 no-op | `upload-report.sh` 在缺 `GH_TOKEN`/`MANAGEMENT_REPO` 时打印 skipped 并 exit 0 | CI 不会红，但也没人知道闭环断了 |
 | analyze / promote / sync | ❌ 缺失 | 三个脚本只在 control-plane 仓 | 知识闭环后半段无法执行 |

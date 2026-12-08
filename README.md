@@ -154,6 +154,10 @@ scripts/                         生成器 + 闭环 + 验证（见 scripts/READM
 hooks/ + .githooks/               确定性护栏（secret/path/spring/生产门禁/测试冻结）
 evals/                            agent 评测套件
 config/bands.yaml                 控制带（1σ/2σ/3σ）
+config/agent-platforms.json       平台适配清单（bootstrap/doctor）
+config/repo-capabilities.json     repo type → required level
+tests/fixtures/agent/             平台 hook payload fixtures
+.github/workflows/agent-compat.yml 平台就绪 + 链接 CI
 docs/                             github-automation / intake-channels / agents / 模板 ...
 research/                         上游研究
 ```
@@ -187,7 +191,10 @@ bash scripts/autopilot-gate.sh
 | QA-lite | `sdlc accept ...` | AC→结果→证据，绑定 digest |
 | API 契约 | `sdlc api ...` | OpenAPI 3.1 + 人工审批 SHA |
 | Bug 生命周期 | `sdlc bug ...` | red/retest/后续 bug |
-| 权限/push | `sdlc push approve` / `permission-gate` | 三档策略 + 人类签发短时 token |
+| 权限/push | `sdlc push approve` / `permission-gate` | 非 `release*` 直推；force/删除/`--no-verify` 人类 token |
+| 平台就绪 | `bootstrap-agent.sh` / `agent-doctor.sh --live` | C0-C5；临时克隆探针；未知平台 C3 |
+| 文档链接 | `link-check.sh` | Markdown 相对链接（skills/AGENTS/CI） |
+| 环境依赖 | `preflight.sh` | bash/git/jq/python3/java/容器 |
 | 上下文治理 | `sdlc context audit --strict --json` | registry/owner/TTL/trust/contextHash |
 | Harness 记分卡 | `sdlc report score --json` | 首次通过率/耗时/门禁失败/contextVersion |
 | 棘轮 | `sdlc cognition ...` / `sdlc report` | 失败→proposed 规则，originFailure/复发 |

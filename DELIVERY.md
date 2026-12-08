@@ -35,8 +35,13 @@ scripts/                               ★ 生成器 + 闭环脚本
   change.sh / red-check.sh             变更范围、红测证据
   validate-project.sh / validate-skills.sh  校验
   selftest.sh                          端到端自测
-.github/workflows/                     framework-selftest.yml / agent-evals.yml
-.agents/skills/                        25 个 agent 技能（Agent Skills 标准，规范源）
+  agent-doctor.sh / bootstrap-agent.sh 平台能力自检与初次适配
+  link-check.sh / preflight.sh         文档链接 / 环境依赖
+config/agent-platforms.json            平台适配清单（bootstrap/doctor）
+config/repo-capabilities.json          repo type → required level
+tests/fixtures/agent/                  平台 hook payload fixtures
+.github/workflows/                     framework-selftest.yml / agent-evals.yml / agent-compat.yml
+.agents/skills/                        31 个 agent 技能（Agent Skills 标准，规范源）
 .claude/ .codex/ .opencode/            per-agent 适配（skills/agents/settings/hooks）
 hooks/ .githooks/                      确定性护栏（secret/path/spring/生产门禁/测试冻结）
 config/                                bands.yaml（控制带）
@@ -100,6 +105,9 @@ research/                              上游研究（playbook、Spring 坑、Gi
 | 失败→规则棘轮（originFailure/复发候选退役） | `ratchet.py/.sh`、`sdlc cognition` | selftest |
 | 统一 CognitionEntry + HANDOFF 文件 | `cognition-entry.py/.sh`、`handoff.py/.sh`、`sdlc cognition/handoff` | selftest |
 | 服务仓 CI 权威门禁 | `ci-verify.sh`、`verify.yml` / `validate.yml` | 本地 + workflow 模板 |
+| 平台就绪 C0-C5 + live probe | `agent-doctor.py/.sh`、`bootstrap-agent.sh`、`config/agent-platforms.json` | selftest + `agent-compat.yml` |
+| 文档链接检查 | `link-check.py/.sh` | selftest + `agent-compat.yml` |
+| 环境依赖预检 | `preflight.sh` | selftest / `agent-doctor` |
 | Eval 任务集 + 基线报告 | `evals/tasks/*.md`、`evals/run.py --report` | verify-only 21 tasks |
 | 行为 harness（flaky/覆盖率/测试防弱化） | `test-quality.sh`、`test-weakening-guard.sh`、fixtures | selftest |
 

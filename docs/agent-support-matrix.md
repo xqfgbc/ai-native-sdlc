@@ -57,7 +57,7 @@ CLI 缺失时标 `degraded`，不会伪造 C5。
      `cognition-context.sh` 在 SessionStart 注入 S1/S2/MEMORY/HANDOFF；
      Agent 可直推非 `release*` 分支（推送前跑本仓验证）；`release*` 走 PR；
      force/删除/`--no-verify` 仍需人类 `push-approval` token（opencode policies 也拒绝这些变体）。
-  3. CI 镜像（`.github/workflows/framework-selftest.yml`）—— 权威门禁。
+  3. CI 镜像（`.github/workflows/framework-selftest.yml` + `agent-compat.yml`）—— 权威门禁。
 
 ## 无头调用（CI / evals / 维护循环）
 
@@ -69,6 +69,8 @@ CLI 缺失时标 `degraded`，不会伪造 C5。
 | DSH | `dsh headless "<prompt>"`（或 `dsh --profile sdk`） | text / SDK |
 
 `evals/run.py --agent <name>` 可通过上述任一方式跑评测集，因此每个 agent 的配置都被回归测试（见 `evals/README.md`）。
+其他平台用 `--agent-command '<cmd with {prompt}>'`，或把 `headless.cmd` 写进 `config/agent-platforms.json`
+后用 `--agent <name>`。
 
 ## 编辑约定
 

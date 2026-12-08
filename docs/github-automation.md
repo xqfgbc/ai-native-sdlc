@@ -11,6 +11,8 @@
   高风险变更必须 `agent-run final --publish` 且 `review-record record ... --publish`。
 - 控制平面 `.github/workflows/validate.yml` → `validate-project --strict` +
   `verify-report-chain` + `local-cognition-report`。
+- 框架仓 `.github/workflows/agent-compat.yml` → `agent-doctor`（claude/codex/opencode/dsh C4，
+  generic C3）+ `link-check`；不需要 API key，适合作为 PR 必过检查。
 - 本地 pre-push 只做快速失败；**CI 是权威门禁**。仍需在 GitHub 开启 required checks/分支保护。
 
 ### 1. 服务仓 → 采集（commit/push 触发）

@@ -116,6 +116,9 @@ templates/  scripts/   ──生成──► loop/ execution/  ◄──采集�
   findings/             scanner 队列（只追加）
   .sdlc/collect.sh      采集器；config.json 记录 managementRepo/lastCollectedSha
   .agents/skills/       多 agent 规范源
+  .claude/ .codex/ .opencode/  平台适配（skills/agents/hooks/policies）
+  sdlc/agent-platforms.json / repo-capabilities.json  平台与仓库能力清单
+  scripts/agent-doctor.sh / bootstrap-agent.sh         能力自检与初次适配
   .github/workflows/collect.yml   push 时采集并上传
 ```
 
@@ -333,6 +336,8 @@ spec:
 - **消费点**：本地 hooks（快速检查）、`validate-project.sh`（stdlib schema 子集）、CI（`validate.yml` / `verify.yml`）。
 - **CODEOWNERS**：固化 code owner / release manager 门禁（D16）。
 - **治理原则**：fail closed、append-only、最小权限、agent 不批准自己、不隐式升级版本。
+- **推送策略（D32）**：非 `release*` 分支允许 agent 直推（含 `main`/`master`），但 pre-push 必须先通过本仓验证；
+  `release*` 必须走 PR；force/删除/`--no-verify` 仍需人类短时 token；`SDL_PUSH_REQUIRE_APPROVAL=1` 可恢复全量审批。
 
 ### 10.1 信任阶梯（L0–L3）
 
@@ -435,4 +440,4 @@ spec:
 
 ## 16. 设计决策登记
 
-完整 D1–D31 见 `docs/decisions.md`；要点：D1 cognition pack、D2 本地生成、D3 commit 采集、D4 定时/手动分析、D5/D19 生效边界、D9 确定性/AI 分工、D10 幂等、D11 schemas 保留、D12 报告流转、D14 DORA、D15 policy-as-code、D16 CODEOWNERS、D17 Spec Kit、D18 脱敏、D20 跨模型族、D21 analyzer 自审、D22 hash 链、D23 Flyway、D24 执行证据、D25 上下文治理、D26 权限审批、D27 Harness 度量、D28 棘轮、D29 统一认知、D30 sdlc CLI、D31 eval/行为 harness。
+完整 D1–D32 见 `docs/decisions.md`；要点：D1 cognition pack、D2 本地生成、D3 commit 采集、D4 定时/手动分析、D5/D19 生效边界、D9 确定性/AI 分工、D10 幂等、D11 schemas 保留、D12 报告流转、D14 DORA、D15 policy-as-code、D16 CODEOWNERS、D17 Spec Kit、D18 脱敏、D20 跨模型族、D21 analyzer 自审、D22 hash 链、D23 Flyway、D24 执行证据、D25 上下文治理、D26 权限审批、D27 Harness 度量、D28 棘轮、D29 统一认知、D30 sdlc CLI、D31 eval/行为 harness、D32 推送策略。
