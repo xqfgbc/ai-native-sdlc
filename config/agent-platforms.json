@@ -35,6 +35,17 @@
       "hooks": { "mode": "git-only" },
       "headless": { "cmd": "dsh headless {prompt}", "format": "text" }
     },
+    "workbuddy": {
+      "detect": { "env": ["WORKBUDDY", "CODEBUDDY_PROJECT_DIR", "CODEBUDDY_SESSION_ID", "CODEBUDDY_CODE_PATH"],
+                  "cli": ["codebuddy", "cbc"], "dir": ".codebuddy" },
+      "instructions": { "mode": "pointer", "file": "CODEBUDDY.md", "points_to": "AGENTS.md" },
+      "skills": { "mode": "mirror", "from": ".agents/skills", "to": ".codebuddy/skills" },
+      "subagents": { "mode": "mirror", "from": ".claude/agents", "to": ".codebuddy/agents", "format": "md" },
+      "hooks": { "mode": "bridge", "file": ".codebuddy/settings.json", "schema": "codebuddy",
+                 "events": ["SessionStart", "PreToolUse", "Stop"] },
+      "headless": { "cmd": "codebuddy -p {prompt} --allowedTools \"Read,Write,Bash\" --output-format json",
+                    "format": "json" }
+    },
     "generic": {
       "detect": {},
       "instructions": { "mode": "pointer", "file": "AGENTS.md", "points_to": "AGENTS.md" },

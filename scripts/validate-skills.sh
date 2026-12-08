@@ -32,6 +32,27 @@ for d in "$root"/.agents/skills/*/; do
   fi
 done
 
+# 2b. WorkBuddy/CodeBuddy adapter mirrors skills and subagents.
+for d in "$root"/.agents/skills/*/; do
+  name="$(basename "$d")"
+  c="$root/.codebuddy/skills/$name/SKILL.md"
+  if [ ! -f "$c" ]; then
+    fail_msg "missing CodeBuddy adapter for '$name' (run scripts/sync-agent-adapters.sh)"
+  elif ! cmp -s "$d/SKILL.md" "$c"; then
+    fail_msg "CodeBuddy adapter for '$name' is stale (run scripts/sync-agent-adapters.sh)"
+  fi
+done
+for f in "$root"/.claude/agents/*.md; do
+  [ -f "$f" ] || continue
+  name="$(basename "$f")"
+  c="$root/.codebuddy/agents/$name"
+  if [ ! -f "$c" ]; then
+    fail_msg "missing CodeBuddy agent adapter '$name' (run scripts/sync-agent-adapters.sh)"
+  elif ! cmp -s "$f" "$c"; then
+    fail_msg "CodeBuddy agent adapter '$name' is stale (run scripts/sync-agent-adapters.sh)"
+  fi
+done
+
 # 3. Agents have name + description (Claude Markdown, Codex TOML).
 for f in "$root"/.claude/agents/*.md; do
   [ -f "$f" ] || continue

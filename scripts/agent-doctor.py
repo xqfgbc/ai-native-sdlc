@@ -83,6 +83,13 @@ EMBEDDED_PLATFORMS = {
         "hooks": {"mode": "git-only"},
         "headless": {"cmd": "dsh headless {prompt}"},
     },
+    "workbuddy": {
+        "instructions": {"mode": "pointer", "file": "CODEBUDDY.md", "points_to": "AGENTS.md"},
+        "skills": {"mode": "mirror", "from": ".agents/skills", "to": ".codebuddy/skills"},
+        "subagents": {"mode": "mirror", "from": ".claude/agents", "to": ".codebuddy/agents", "format": "md"},
+        "hooks": {"mode": "bridge", "file": ".codebuddy/settings.json", "schema": "codebuddy"},
+        "headless": {"cmd": 'codebuddy -p {prompt} --allowedTools "Read,Write,Bash" --output-format json'},
+    },
     "generic": {
         "instructions": {"mode": "pointer", "file": "AGENTS.md", "points_to": "AGENTS.md"},
         "skills": {"mode": "pointer", "path": ".agents/skills"},
@@ -122,7 +129,8 @@ def detect_platform(root: Path) -> str:
     env = os.environ
     if env.get("SDL_AGENT_PLATFORM"):
         return env["SDL_AGENT_PLATFORM"]
-    for name, keys in (("claude", ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")),
+    for name, keys in (("workbuddy", ("WORKBUDDY", "CODEBUDDY_PROJECT_DIR", "CODEBUDDY_SESSION_ID", "CODEBUDDY_CODE_PATH")),
+                       ("claude", ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")),
                        ("codex", ("CODEX_HOME", "CODEX")),
                        ("opencode", ("OPENCODE",)),
                        ("dsh", ("DSH_HOME", "DSH"))):
@@ -133,6 +141,8 @@ def detect_platform(root: Path) -> str:
         p = str(load_json(profile, {}).get("platform") or "")
         if p in EMBEDDED_PLATFORMS:
             return p
+    if (root / ".codebuddy/settings.json").is_file() and (shutil.which("codebuddy") or shutil.which("cbc")):
+        return "workbuddy"
     if (root / ".claude/settings.json").is_file() and shutil.which("claude"):
         return "claude"
     if (root / ".codex/hooks.json").is_file() and shutil.which("codex"):
@@ -215,7 +225,7 @@ def fixture(root: Path, platform: str, kind: str) -> str:
             "malformed": {"unexpected": True},
         },
     }
-    shape = shapes.get(platform) or shapes["generic"]
+    shape = shapes.get(platform) or shapes["claude" if platform == "workbuddy" else "generic"]
     return json.dumps(shape[kind], ensure_ascii=False)
 
 
@@ -466,10 +476,18 @@ Return one line: probe written.
 """
 
 
+def headless_parts(cmd_template: str) -> list[str]:
+    parts = shlex.split(cmd_template)
+    code_path = os.environ.get("CODEBUDDY_CODE_PATH", "")
+    if code_path and parts and parts[0] in ("codebuddy", "cbc"):
+        parts[0] = code_path
+    return parts
+
+
 def run_probe(root: Path, platform: str, cmd_template: str) -> tuple[bool, str]:
     probe_id = f"probe-{int(time.time())}"
     prompt = probe_prompt(platform, probe_id)
-    parts = [prompt if p == "{prompt}" else p for p in shlex.split(cmd_template)]
+    parts = [prompt if p == "{prompt}" else p for p in headless_parts(cmd_template)]
     if prompt not in parts:
         return False, "headless command has no {prompt} placeholder"
     tmp = Path(tempfile.mkdtemp(prefix="sdlc-probe-"))
@@ -522,8 +540,8 @@ def check_headless(cfg: dict, checks: list[dict], live: bool, root: Path, platfo
             "run agent-doctor --live to execute the probe")
         add(checks, "headless.probe", "dynamic", "skip", "live probe not requested")
         return
-    exe = shlex.split(cmd)[0] if cmd else ""
-    if not exe or not shutil.which(exe):
+    exe = headless_parts(cmd)[0] if cmd else ""
+    if not exe or not (Path(exe).is_file() or shutil.which(exe)):
         add(checks, "headless.command", "dynamic", "degraded",
             f"{exe or cmd} not on PATH", "install the platform CLI or pass the right --platform")
         add(checks, "headless.probe", "dynamic", "skip", "CLI unavailable")

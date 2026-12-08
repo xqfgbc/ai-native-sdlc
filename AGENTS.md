@@ -148,9 +148,9 @@ intent/<YYYY-MM-DD>-<slug>/
 | `incident-to-intent` | 阶段 6 | 诊断 + 新 `intent.md` |
 
 **技能与 agent 无关，规范源只有一处：** `.agents/skills/<name>/SKILL.md`（Agent Skills 标准）。
-Codex、opencode、DeepSeek Harness 原生读取；`.claude/skills/<name>/` 是给 Claude Code 的生成副本
-（改完技能跑 `scripts/sync-agent-adapters.sh`）。子代理在 `.claude/agents/`、`.codex/agents/`、`.opencode/agents/`
-（`verifier`、`security-auditor`、`pr-reviewer`、`code-simplifier`、`codebase-researcher`、
+Codex、opencode、DeepSeek Harness 原生读取；`.claude/skills/<name>/` 与 `.codebuddy/skills/<name>/` 是生成副本
+（改完技能跑 `scripts/sync-agent-adapters.sh`）。子代理在 `.claude/agents/`、`.codex/agents/`、`.opencode/agents/`、
+`.codebuddy/agents/`（`verifier`、`security-auditor`、`pr-reviewer`、`code-simplifier`、`codebase-researcher`、
 `spec-reviewer`、`architect`、`scanner`）。完整映射见 `docs/agent-support-matrix.md`。
 触发情境下加载技能是强制的，即使你认为自己更懂；要改技能走 PR，不要偏离。
 

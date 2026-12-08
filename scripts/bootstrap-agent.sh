@@ -46,6 +46,7 @@ fi
 
 detect_platform() {
   [ -n "${SDL_AGENT_PLATFORM:-}" ] && { printf '%s' "$SDL_AGENT_PLATFORM"; return; }
+  [ -n "${WORKBUDDY:-}${CODEBUDDY_PROJECT_DIR:-}${CODEBUDDY_SESSION_ID:-}${CODEBUDDY_CODE_PATH:-}" ] && { printf 'workbuddy'; return; }
   [ -n "${CLAUDECODE:-}${CLAUDE_CODE_ENTRYPOINT:-}" ] && { printf 'claude'; return; }
   [ -n "${CODEX_HOME:-}${CODEX:-}" ] && { printf 'codex'; return; }
   [ -n "${OPENCODE:-}" ] && { printf 'opencode'; return; }
@@ -55,6 +56,8 @@ detect_platform() {
     p="$(jq -r '.platform // empty' .sdlc/agent-profile.json 2>/dev/null || true)"
     [ -n "$p" ] && { printf '%s' "$p"; return; }
   fi
+  command -v codebuddy >/dev/null 2>&1 && { printf 'workbuddy'; return; }
+  [ -f .codebuddy/settings.json ] && { printf 'workbuddy'; return; }
   command -v claude >/dev/null 2>&1 && { printf 'claude'; return; }
   command -v codex >/dev/null 2>&1 && { printf 'codex'; return; }
   command -v opencode >/dev/null 2>&1 && { printf 'opencode'; return; }
@@ -114,6 +117,23 @@ wire_platform() {
       ;;
     opencode)
       # Policies are generated with the repo; bootstrap only reports.
+      ;;
+    workbuddy)
+      mkdir -p .codebuddy/skills .codebuddy/agents
+      [ -d .agents/skills ] && cp -R .agents/skills/. .codebuddy/skills/ 2>/dev/null || true
+      [ -d .claude/agents ] && cp .claude/agents/*.md .codebuddy/agents/ 2>/dev/null || true
+      if [ ! -f CODEBUDDY.md ]; then
+        printf '# CODEBUDDY.md\n\n> Read `AGENTS.md`; it is the authoritative governance file.\n' > CODEBUDDY.md
+      fi
+      if [ -f .codebuddy/settings.json ]; then
+        local tmp_cb
+        tmp_cb="$(mktemp)"
+        jq '
+          def prefix: if startswith("SDL_AGENT_EVENT=1 ") then . else "SDL_AGENT_EVENT=1 " + . end;
+          .hooks.PreToolUse |= map(.hooks |= map(.command |= prefix))
+          | .hooks.Stop |= map(.hooks |= map(.command |= prefix))
+        ' .codebuddy/settings.json > "$tmp_cb" && mv "$tmp_cb" .codebuddy/settings.json
+      fi
       ;;
     *)
       # generic/dsh: git hooks + CI are the authoritative layer.

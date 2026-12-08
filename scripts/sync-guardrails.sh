@@ -113,6 +113,8 @@ SERVICE_PAIRS=(
   "config/agent-platforms.json|sdlc/agent-platforms.json"
   "config/repo-capabilities.json|sdlc/repo-capabilities.json"
   ".codex/config.toml|.codex/config.toml"
+  "CODEBUDDY.md|CODEBUDDY.md"
+  ".codebuddy/settings.json|.codebuddy/settings.json"
   ".claude/settings.json|.claude/settings.json"
   ".codex/hooks.json|.codex/hooks.json"
 )
@@ -148,6 +150,8 @@ CONTROL_PAIRS=(
   "config/agent-platforms.json|sdlc/agent-platforms.json"
   "config/repo-capabilities.json|sdlc/repo-capabilities.json"
   ".codex/config.toml|.codex/config.toml"
+  "CODEBUDDY.md|CODEBUDDY.md"
+  ".codebuddy/settings.json|.codebuddy/settings.json"
 )
 for s in "${CONTROL_SCRIPTS[@]}"; do
   CONTROL_PAIRS+=("scripts/$s|scripts/$s")
@@ -191,6 +195,15 @@ scan_changes() { # <target>
     [ -f "$SOURCE/$src_rel" ] || continue
     cmp -s "$SOURCE/$src_rel" "$target/$dst_rel" || CHANGES+=("$dst_rel")
   done
+  # WorkBuddy/CodeBuddy mirrors the target's own Claude adapter (it may carry
+  # service-local skill versions, so never copy the framework's mirror here).
+  for mirror in skills agents; do
+    [ -d "$target/.claude/$mirror" ] || continue
+    while IFS= read -r -d '' f; do
+      rel="${f#"$target/.claude/$mirror"/}"
+      cmp -s "$f" "$target/.codebuddy/$mirror/$rel" || CHANGES+=(".codebuddy/$mirror/$rel")
+    done < <(find "$target/.claude/$mirror" -type f -print0)
+  done
 }
 
 # Copy CUR_PAIRS/CUR_DIRS from the framework into <target>.
@@ -207,6 +220,12 @@ write_changes() { # <target>
     [ -f "$SOURCE/$src_rel" ] || continue
     mkdir -p "$(dirname "$target/$dst_rel")"
     cp "$SOURCE/$src_rel" "$target/$dst_rel"
+  done
+  for mirror in skills agents; do
+    if [ -d "$target/.claude/$mirror" ]; then
+      mkdir -p "$target/.codebuddy/$mirror"
+      cp -R "$target/.claude/$mirror/." "$target/.codebuddy/$mirror/"
+    fi
   done
   chmod +x "$target"/hooks/*.sh "$target"/.githooks/* 2>/dev/null || true
   chmod +x "$target"/scripts/*.sh "$target/scripts/sdlc" 2>/dev/null || true

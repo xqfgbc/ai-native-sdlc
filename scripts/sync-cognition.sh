@@ -81,7 +81,7 @@ PY
 # - lesson  -> docs/cognition/<id>.md
 # - context -> docs/cognition/<id>.md
 NEW_MATERIALIZED="$SVC/.sdlc/cognition-pack.json"
-mkdir -p "$SVC/.agents/skills" "$SVC/.claude/skills" "$SVC/docs/cognition"
+mkdir -p "$SVC/.agents/skills" "$SVC/.claude/skills" "$SVC/.codebuddy/skills" "$SVC/docs/cognition"
 while IFS= read -r item; do
   [ -n "$item" ] || continue
   iid="$(printf '%s' "$item" | jq -r '.id')"
@@ -89,7 +89,7 @@ while IFS= read -r item; do
   title="$(printf '%s' "$item" | jq -r '.title // .id')"
   stmt="$(printf '%s' "$item" | jq -r '.statement // .title // ""')"
   if [ "$itype" = "skill" ]; then
-    mkdir -p "$SVC/.agents/skills/$iid" "$SVC/.claude/skills/$iid"
+    mkdir -p "$SVC/.agents/skills/$iid" "$SVC/.claude/skills/$iid" "$SVC/.codebuddy/skills/$iid"
     {
       printf '%s
 ' '---'
@@ -110,6 +110,7 @@ while IFS= read -r item; do
 ' "$VER" "$iid"
     } > "$SVC/.agents/skills/$iid/SKILL.md"
     cp "$SVC/.agents/skills/$iid/SKILL.md" "$SVC/.claude/skills/$iid/SKILL.md"
+    cp "$SVC/.agents/skills/$iid/SKILL.md" "$SVC/.codebuddy/skills/$iid/SKILL.md"
   else
     {
       printf '# %s
@@ -128,7 +129,7 @@ if [ -n "$OLD_MATERIALIZED" ]; then
   while IFS= read -r oldid; do
     [ -n "$oldid" ] || continue
     if ! jq -e --arg id "$oldid" '.items[]?|select(.id==$id and .status=="active")' "$NEW_MATERIALIZED" >/dev/null 2>&1; then
-      rm -rf "$SVC/.agents/skills/$oldid" "$SVC/.claude/skills/$oldid" "$SVC/docs/cognition/$oldid.md"
+      rm -rf "$SVC/.agents/skills/$oldid" "$SVC/.claude/skills/$oldid" "$SVC/.codebuddy/skills/$oldid" "$SVC/docs/cognition/$oldid.md"
     fi
   done <<< "$OLD_MATERIALIZED"
 fi

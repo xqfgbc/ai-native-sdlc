@@ -27,7 +27,7 @@
 # 0) clone 后先做平台自检并启用护栏（幂等）；Claude Code 会在会话开始时自动执行
 bash scripts/bootstrap-agent.sh --apply --local
 bash scripts/agent-doctor.sh --json        # C0-C5 能力等级；required 未达标时 exit 1
-#    框架自检：应 316 项全绿
+#    框架自检：应 321 项全绿
 bash scripts/selftest.sh
 
 # 1) 生成控制平面仓（项目管理仓：控制平面 + 实时 wiki）
@@ -143,14 +143,14 @@ commit-msg 校验提交信息，pre-push 要求 `release*` 走 PR、其余分支
 
 ```
 README.md / DELIVERY.md          入口 + 交付清单与使用手册
-AGENTS.md / CLAUDE.md / REVIEW.md  agent 指令、快速参考、评审策略
+AGENTS.md / CLAUDE.md / CODEBUDDY.md / REVIEW.md  agent 指令、WorkBuddy 指针、快速参考、评审策略
 DESIGN.md / docs/decisions.md    设计基线 + 需求/决策
 templates/project-management/    管理仓模板（loop/execution/knowledge/wiki/sync/intake）
 templates/service-types/         6 类服务模板 + _shared（Gradle 脚手架）
 schemas/                         execution-report / service-registry / cognition-pack
 scripts/                         生成器 + 闭环 + 验证（见 scripts/README.md）
 .agents/skills/                   31 个技能（Agent Skills 标准，规范源）
-.claude/ .codex/ .opencode/       per-agent 适配（skills/agents/settings/hooks）
+.claude/ .codex/ .opencode/ .codebuddy/  per-agent 适配（skills/agents/settings/hooks）
 hooks/ + .githooks/               确定性护栏（secret/path/spring/生产门禁/测试冻结）
 evals/                            agent 评测套件
 config/bands.yaml                 控制带（1σ/2σ/3σ）
@@ -177,7 +177,7 @@ jq .trustLevel service.json
 bash scripts/autopilot-gate.sh
 ```
 
-- 框架自检：`bash scripts/selftest.sh`（316 项）。
+- 框架自检：`bash scripts/selftest.sh`（321 项）。
 - 闭环端到端：`bash scripts/e2e-knowledge-loop.sh [--keep|--json]`（临时项目，不碰真实仓）。
 - 技能/子代理配置：`./scripts/validate-skills.sh`（31 skills / 8 agents）。
 - 设计说明：`DESIGN.md` §10（信任阶梯）、`docs/agent-support-matrix.md`（agent 适配/拆分）。
@@ -274,4 +274,4 @@ bash scripts/chain-ledger.sh . --check
 
 ---
 
-> 一行证明：`bash scripts/selftest.sh` → `selftest: 316 passed, 0 failed`。
+> 一行证明：`bash scripts/selftest.sh` → `selftest: 321 passed, 0 failed`。

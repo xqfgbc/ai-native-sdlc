@@ -95,10 +95,11 @@ cp "$ROOT/config/agent-platforms.json" "$ROOT/config/repo-capabilities.json" "$T
 cp -R "$ROOT/tests/fixtures/agent/." "$TARGET/sdlc/agent-fixtures/" 2>/dev/null || true
 
 # Control-plane AI skills (canonical source: framework .agents/skills).
-mkdir -p "$TARGET/.agents/skills" "$TARGET/.claude/skills"
+mkdir -p "$TARGET/.agents/skills" "$TARGET/.claude/skills" "$TARGET/.codebuddy/skills" "$TARGET/.codebuddy/agents"
 for sk in commit-conventions debt-registry retro-to-rule review-proposals implement-gate; do
   [ -d "$ROOT/.agents/skills/$sk" ] && cp -R "$ROOT/.agents/skills/$sk" "$TARGET/.agents/skills/" 2>/dev/null || true
   [ -d "$ROOT/.claude/skills/$sk" ] && cp -R "$ROOT/.claude/skills/$sk" "$TARGET/.claude/skills/" 2>/dev/null || true
+  [ -d "$ROOT/.codebuddy/skills/$sk" ] && cp -R "$ROOT/.codebuddy/skills/$sk" "$TARGET/.codebuddy/skills/" 2>/dev/null || true
 done
 
 # Agent wiring so a fresh clone installs the hooks on the first session.
@@ -110,6 +111,10 @@ mkdir -p "$TARGET/.codex/agents" "$TARGET/.claude/agents" "$TARGET/.opencode"
 cp -R "$ROOT/.codex/agents/." "$TARGET/.codex/agents/" 2>/dev/null || true
 cp -R "$ROOT/.claude/agents/." "$TARGET/.claude/agents/" 2>/dev/null || true
 cp -R "$ROOT/.opencode/." "$TARGET/.opencode/" 2>/dev/null || true
+mkdir -p "$TARGET/.codebuddy/skills" "$TARGET/.codebuddy/agents"
+cp "$ROOT/.codebuddy/settings.json" "$TARGET/.codebuddy/" 2>/dev/null || true
+cp -R "$ROOT/.codebuddy/agents/." "$TARGET/.codebuddy/agents/" 2>/dev/null || true
+cp "$ROOT/CODEBUDDY.md" "$TARGET/" 2>/dev/null || true
 
 # Deterministic guardrails: ship the universal hooks with the control repo.
 cp -R "$ROOT/hooks" "$TARGET/"

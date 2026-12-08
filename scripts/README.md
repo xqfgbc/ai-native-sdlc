@@ -81,6 +81,6 @@
 | `bug.sh create/start/red/fix/retest/close/list/validate` | 文件化 bug 状态机与红测/复测证据（`sdlc/bugs/<id>/bug.json`） |
 | `bug-commit.sh <BUG-ID> [--paths ...]` | 只提交该 bug 目录/索引 + 声明的修复路径 |
 | `local-cognition.sh add/list/show/deprecate` | S1 服务本地规则（正文不出仓） |
-| `sync-agent-adapters.sh` | `.agents/skills` → `.claude/skills` 同步 |
+| `sync-agent-adapters.sh` | `.agents/skills` → `.claude/skills` + `.codebuddy/skills`；`.claude/agents` → `.codebuddy/agents` |
 
 > 约定：新增脚本 = 可复用、幂等、fail-closed、**AI 可调用（非交互 + `--json` 结构化输出）**；写进本表，并在对应 skill 里只引用命令名。只有网页/人工入口的功能不算完成。

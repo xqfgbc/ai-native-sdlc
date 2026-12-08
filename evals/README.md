@@ -29,7 +29,7 @@ allowed_tools:
   - Bash(bash scripts/*)
 verify:
   - cmd: bash scripts/selftest.sh
-    expect: "316 passed"
+    expect: "321 passed"
   - cmd: ./scripts/validate-skills.sh
     expect: "validate-skills: OK"
 ---
@@ -48,6 +48,7 @@ ANTHROPIC_API_KEY=... python3 evals/run.py --agent claude --threshold 0.8 \
 OPENAI_API_KEY=...   python3 evals/run.py --agent codex --threshold 0.8
 python3 evals/run.py --agent opencode --threshold 0.8
 python3 evals/run.py --agent dsh --threshold 0.8
+python3 evals/run.py --agent workbuddy --threshold 0.8
 
 # 任意平台：--agent-command，或让 --agent 读取 config/agent-platforms.json 的 headless.cmd
 python3 evals/run.py --agent workbuddy --threshold 0.8
@@ -64,6 +65,7 @@ python3 evals/run.py --agent-command 'my-agent --prompt {prompt}' --threshold 0.
 
 ## Agent 支持
 
-`run.py --agent` 分派到各 agent 的无头 CLI：`claude -p`、`codex exec`、`opencode run`、`dsh headless`。
+`run.py --agent` 分派到各 agent 的无头 CLI：`claude -p`、`codex exec`、`opencode run`、`dsh headless`、
+`codebuddy -p`（WorkBuddy/CodeBuddy）。
 其他平台用 `--agent-command '<cmd with {prompt}>'`，或把 `headless.cmd` 写进 `config/agent-platforms.json`
 后用 `--agent <name>`。完整命令面见 `docs/agent-support-matrix.md`。

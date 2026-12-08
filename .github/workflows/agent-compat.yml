@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [claude, codex, opencode, dsh]
+        platform: [claude, codex, opencode, dsh, workbuddy]
     steps:
       - uses: actions/checkout@v4
       - name: Install jq

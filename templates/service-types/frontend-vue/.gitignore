@@ -11,3 +11,5 @@ dist/
 # red-first evidence (local only)
 .sdlc/red/
 .sdlc/agent-profile.json
+.codebuddy/settings.local.json
+.codebuddy/cache/

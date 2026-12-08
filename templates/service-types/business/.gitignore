@@ -18,3 +18,5 @@ build/
 .sdlc/review/
 .sdlc/context-snapshot.json
 .sdlc/agent-profile.json
+.codebuddy/settings.local.json
+.codebuddy/cache/

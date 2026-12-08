@@ -16,6 +16,7 @@ AGENTS.md / CLAUDE.md / REVIEW.md      agent 指令与评审策略
 DESIGN.md / docs/decisions.md          设计与决策基线
 DELIVERY.md                            本文件（交付清单 + 使用手册）
 README.md                              框架概览
+CODEBUDDY.md                           WorkBuddy/CodeBuddy 入口指针（指向 AGENTS.md）
 templates/                             ★ 生成模板
   project-management/                  管理仓模板（loop/execution/knowledge/wiki/sync）
   service-types/                       6 类服务模板 + _shared（Gradle 脚手架）
@@ -42,7 +43,7 @@ config/repo-capabilities.json          repo type → required level
 tests/fixtures/agent/                  平台 hook payload fixtures
 .github/workflows/                     framework-selftest.yml / agent-evals.yml / agent-compat.yml
 .agents/skills/                        31 个 agent 技能（Agent Skills 标准，规范源）
-.claude/ .codex/ .opencode/            per-agent 适配（skills/agents/settings/hooks）
+.claude/ .codex/ .opencode/ .codebuddy/  per-agent 适配（skills/agents/settings/hooks）
 hooks/ .githooks/                      确定性护栏（secret/path/spring/生产门禁/测试冻结）
 config/                                bands.yaml（控制带）
 evals/                                 agent 评测套件
@@ -115,8 +116,8 @@ research/                              上游研究（playbook、Spring 坑、Gi
 
 ```bash
 $ bash scripts/selftest.sh
-... 316 项 PASS ...
-selftest: 316 passed, 0 failed
+... 321 项 PASS ...
+selftest: 321 passed, 0 failed
 
 $ ./scripts/validate-skills.sh
 validate-skills: OK (31 skills, 8 agents)
@@ -331,7 +332,7 @@ bash scripts/validate-project.sh .
 ## 13. 现在怎么用（端到端一次跑通）
 
 ```bash
-# 0) 框架自检（应 316 项全绿）
+# 0) 框架自检（应 321 项全绿）
 bash scripts/selftest.sh
 
 # 1) 生成项目 + 服务

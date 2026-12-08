@@ -116,7 +116,7 @@ templates/  scripts/   ──生成──► loop/ execution/  ◄──采集�
   findings/             scanner 队列（只追加）
   .sdlc/collect.sh      采集器；config.json 记录 managementRepo/lastCollectedSha
   .agents/skills/       多 agent 规范源
-  .claude/ .codex/ .opencode/  平台适配（skills/agents/hooks/policies）
+  .claude/ .codex/ .opencode/ .codebuddy/  平台适配（skills/agents/hooks/policies）
   sdlc/agent-platforms.json / repo-capabilities.json  平台与仓库能力清单
   scripts/agent-doctor.sh / bootstrap-agent.sh         能力自检与初次适配
   .github/workflows/collect.yml   push 时采集并上传
@@ -434,7 +434,7 @@ spec:
 3. 服务仓 commit → 采集器产出报告（facts 确定性、candidateKnowledge 带 evidenceRef、prevHash）。
 4. 报告上传管理仓（幂等）→ analyzer 生成 wiki + proposals（不自动 active）。
 5. `validate` 校验注册表/报告/pack 一致性通过。
-6. `bash scripts/selftest.sh`（316 项）+ `validate-skills.sh` 绿。
+6. `bash scripts/selftest.sh`（321 项）+ `validate-skills.sh` 绿。
 
 ---
 

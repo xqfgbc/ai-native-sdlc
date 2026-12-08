@@ -27,7 +27,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-KNOWN_AGENTS = {"claude", "codex", "opencode", "dsh"}
+KNOWN_AGENTS = {"claude", "codex", "opencode", "dsh", "workbuddy"}
 
 try:
     import yaml  # type: ignore
@@ -129,6 +129,13 @@ def build_command(agent: str, prompt: str, tools: list[str], agent_command: str 
             cmd += ["--allowedTools", ",".join(tools)]
         cmd += ["--output-format", "json"]
         return cmd
+    if agent == "workbuddy":
+        exe = os.environ.get("CODEBUDDY_CODE_PATH", "codebuddy")
+        cmd = [exe, "-p", prompt]
+        if tools:
+            cmd += ["--allowedTools", ",".join(tools)]
+        cmd += ["--output-format", "json"]
+        return cmd
     if agent == "codex":
         cmd = ["codex", "exec", prompt, "--json", "--sandbox", "workspace-write"]
         return cmd
@@ -142,7 +149,7 @@ def build_command(agent: str, prompt: str, tools: list[str], agent_command: str 
 
 def parse_output(agent: str, stdout: str) -> str:
     """Extract the agent's final text answer from its structured output."""
-    if agent == "claude":
+    if agent in ("claude", "workbuddy"):
         try:
             payload = json.loads(stdout)
             return payload.get("result", "") if isinstance(payload, dict) else str(payload)

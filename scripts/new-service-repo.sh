@@ -171,6 +171,11 @@ cp "$ROOT/.codex/config.toml" "$TARGET/.codex/" 2>/dev/null || true
 mkdir -p "$TARGET/.codex/agents" "$TARGET/.opencode"
 cp -R "$ROOT/.codex/agents/." "$TARGET/.codex/agents/" 2>/dev/null || true
 cp -R "$ROOT/.opencode/." "$TARGET/.opencode/" 2>/dev/null || true
+mkdir -p "$TARGET/.codebuddy/skills" "$TARGET/.codebuddy/agents"
+cp "$ROOT/.codebuddy/settings.json" "$TARGET/.codebuddy/" 2>/dev/null || true
+cp -R "$ROOT/.codebuddy/agents/." "$TARGET/.codebuddy/agents/" 2>/dev/null || true
+cp -R "$ROOT/.agents/skills/." "$TARGET/.codebuddy/skills/" 2>/dev/null || true
+cp "$ROOT/CODEBUDDY.md" "$TARGET/" 2>/dev/null || true
 cp "$ROOT/scripts/validate-skills.sh" "$TARGET/scripts/" 2>/dev/null || true
 cp "$ROOT/scripts/install-hooks.sh" "$TARGET/scripts/" 2>/dev/null || true
 cp "$ROOT/scripts/preflight.sh" "$ROOT/scripts/agent-doctor.sh" "$ROOT/scripts/agent-doctor.py" "$ROOT/scripts/bootstrap-agent.sh" "$ROOT/scripts/link-check.sh" "$ROOT/scripts/link-check.py" "$TARGET/scripts/" 2>/dev/null || true

@@ -54,6 +54,12 @@ bash scripts/link-check.sh --json | jq -e '.ok==true' >/dev/null 2>&1 \
 ( cd "$WORK/demo-control-plane" && bash scripts/agent-doctor.sh --platform claude --json ) > "$WORK/cp-doctor.json" 2>/dev/null
 jq -e '.ok==true and .level=="C4"' "$WORK/cp-doctor.json" >/dev/null 2>&1 \
   && ok "agent-doctor reaches C4 on the control plane" || bad "agent-doctor control plane"
+[ -f "$WORK/demo-control-plane/CODEBUDDY.md" ] && [ -f "$WORK/demo-control-plane/.codebuddy/settings.json" ] \
+  && [ -d "$WORK/demo-control-plane/.codebuddy/skills" ] && [ -d "$WORK/demo-control-plane/.codebuddy/agents" ] \
+  && ok "control-plane ships the WorkBuddy adapter" || bad "control-plane WorkBuddy adapter"
+( cd "$WORK/demo-control-plane" && bash scripts/agent-doctor.sh --platform workbuddy --json ) > "$WORK/cp-workbuddy.json" 2>/dev/null
+jq -e '.ok==true and .level=="C4"' "$WORK/cp-workbuddy.json" >/dev/null 2>&1 \
+  && ok "agent-doctor reaches C4 for WorkBuddy on the control plane" || bad "agent-doctor WorkBuddy control plane"
 [ "$("$ROOT/scripts/new-project.sh" --print-name demo)" = "demo-control-plane" ] && ok "naming: project control repo -> <project>-control-plane" || bad "naming control-plane"
 if "$ROOT/scripts/new-project.sh" demo "$WORK/wrong-control-name" >/dev/null 2>&1; then
   bad "control-plane naming gate rejects non-conforming target"
@@ -147,6 +153,15 @@ jq -e '.applied==false and .doctor.ok==true' "$WORK/svc-bootstrap.json" >/dev/nu
 jq -e '.applied==true and .doctor.ok==true' "$WORK/svc-bootstrap-apply.json" >/dev/null 2>&1 \
   && [ -f "$WORK/demo-order-service-management/.sdlc/agent-profile.json" ] \
   && ok "bootstrap --apply writes the local profile" || bad "bootstrap apply"
+[ -f "$WORK/demo-order-service-management/CODEBUDDY.md" ] && [ -f "$WORK/demo-order-service-management/.codebuddy/settings.json" ] \
+  && [ -d "$WORK/demo-order-service-management/.codebuddy/skills" ] && [ -d "$WORK/demo-order-service-management/.codebuddy/agents" ] \
+  && ok "service repo ships the WorkBuddy adapter" || bad "service WorkBuddy adapter"
+( cd "$WORK/demo-order-service-management" && bash scripts/agent-doctor.sh --platform workbuddy --json ) > "$WORK/svc-workbuddy.json" 2>/dev/null
+jq -e '.ok==true and (.level|IN("C3","C4"))' "$WORK/svc-workbuddy.json" >/dev/null 2>&1 \
+  && ok "agent-doctor reaches C3+ for WorkBuddy on a generated service" || bad "agent-doctor WorkBuddy service"
+( cd "$WORK/demo-order-service-management" && bash scripts/bootstrap-agent.sh --check --json --platform workbuddy ) > "$WORK/svc-workbuddy-bootstrap.json" 2>/dev/null
+jq -e '.doctor.ok==true' "$WORK/svc-workbuddy-bootstrap.json" >/dev/null 2>&1 \
+  && ok "bootstrap --check recognizes WorkBuddy" || bad "bootstrap WorkBuddy"
 [ -f "$WORK/demo-order-service-management/scripts/link-check.sh" ] \
   && ( cd "$WORK/demo-order-service-management" && bash scripts/link-check.sh --json | jq -e '.ok==true' >/dev/null ) \
   && ok "generated service repo docs have no broken links" || bad "link-check service"
@@ -732,6 +747,7 @@ jq '.items += [
 ]' "$WORK/demo-control-plane/knowledge/pack.json" > "$WORK/pack.tmp" && mv "$WORK/pack.tmp" "$WORK/demo-control-plane/knowledge/pack.json"
 ( cd "$WORK/demo-control-plane" && bash scripts/sync-cognition.sh . "$SVC" >/dev/null )
 [ -f "$SVC/.agents/skills/P-demo-skill/SKILL.md" ] && [ -f "$SVC/.claude/skills/P-demo-skill/SKILL.md" ] \
+  && [ -f "$SVC/.codebuddy/skills/P-demo-skill/SKILL.md" ] \
   && [ -f "$SVC/docs/cognition/P-demo-lesson.md" ] \
   && ok "skill/lesson items materialize on sync" || bad "cognition materialization"
 ( cd "$SVC" && bash scripts/validate-skills.sh >/dev/null 2>&1 ) \
@@ -740,6 +756,7 @@ jq '(.items[]|select(.id=="P-demo-skill" or .id=="P-demo-lesson")|.status)="reti
   "$WORK/demo-control-plane/knowledge/pack.json" > "$WORK/pack.tmp" && mv "$WORK/pack.tmp" "$WORK/demo-control-plane/knowledge/pack.json"
 ( cd "$WORK/demo-control-plane" && bash scripts/sync-cognition.sh . "$SVC" >/dev/null )
 [ ! -e "$SVC/.agents/skills/P-demo-skill" ] && [ ! -e "$SVC/.claude/skills/P-demo-skill" ] \
+  && [ ! -e "$SVC/.codebuddy/skills/P-demo-skill" ] \
   && [ ! -e "$SVC/docs/cognition/P-demo-lesson.md" ] \
   && ok "retired cognition removes materialized assets" || bad "cognition retirement cleanup"
 jq 'del(.items[]|select(.id=="P-demo-skill" or .id=="P-demo-lesson"))' \

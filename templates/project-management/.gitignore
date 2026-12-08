@@ -3,3 +3,5 @@
 __pycache__/
 *.pyc
 .sdlc/agent-profile.json
+.codebuddy/settings.local.json
+.codebuddy/cache/

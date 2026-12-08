@@ -3,7 +3,7 @@
 这里的脚本 **agent 无关**。它们在两层运行：
 
 1. **Agent PreToolUse**（动作发生前拦截）—— 经各 agent 的设置接线：
-   `.claude/settings.json`、`.codex/hooks.json`。
+   `.claude/settings.json`、`.codex/hooks.json`、`.codebuddy/settings.json`。
 2. **Git hooks**（拦截坏的 commit/push，对所有 agent 生效）—— `.githooks/`，
    用 `git config core.hooksPath .githooks` 安装。CI 是权威镜像
    （见 `.github/workflows/` 下的 selftest / verify 工作流）。
