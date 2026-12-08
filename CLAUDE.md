@@ -1,6 +1,7 @@
 # Spring Cloud AI-Native SDLC 框架（快速参考）
 
 > 治理性指令见 `AGENTS.md`。本文件是 Claude Code / 其他 agent 的快速入口。
+> WorkBuddy/CodeBuddy 读 `CODEBUDDY.md`（指向 `AGENTS.md`），skills/agents 镜像在 `.codebuddy/`。
 
 ## 本仓库是什么
 

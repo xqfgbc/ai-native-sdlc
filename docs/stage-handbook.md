@@ -39,7 +39,7 @@
 
 - **verify-work** 反馈循环强制，每个工作项后跑：build、test、lint、itest，并粘贴输出。
 - bug 修复：先写失败测试并提交，再让它通过且不改测试（fix 任务期间 hook 强制）。
-- 改 `AGENTS.md`、`CLAUDE.md`、`.claude/**`、`.codex/**`、`.opencode/**`、`.agents/**`、`evals/**` 必须保持 eval 套件绿
+- 改 `AGENTS.md`、`CLAUDE.md`、`CODEBUDDY.md`、`.claude/**`、`.codex/**`、`.opencode/**`、`.codebuddy/**`、`.agents/**`、`evals/**` 必须保持 eval 套件绿
   （预算允许时 `python3 evals/run.py`；CI 在这些路径的 PR 上跑）。
 - 度量：agent 变更的首次 CI 通过率。
 

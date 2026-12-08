@@ -8,6 +8,7 @@
 |---|---|---|
 | `AGENTS.md` | ≤ 220 行 | 导航 + 硬规则 + 指针；细则进 docs/skills |
 | `CLAUDE.md` | ≤ 120 行 | 快速入口；不得与 AGENTS 矛盾 |
+| `CODEBUDDY.md` | ≤ 20 行 | WorkBuddy 指针；只指向 `AGENTS.md`，不复制规则 |
 | 服务 `AGENTS.md` | ≤ 180 行 | 包结构、门禁、命令；细节进 skills |
 | `.claude/rules/*.md` | 每文件 ≤ 80 行 | 目录级规则，按路径加载 |
 | skills | 按需加载 | 只读当前阶段/任务相关技能 |

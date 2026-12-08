@@ -9,7 +9,7 @@
 
 ## 2. 会话协议（强制）
 
-> 会话开始先运行 `bash scripts/bootstrap-agent.sh --apply --local`（幂等，启用 `.githooks`；Claude Code 会自动执行）。
+> 会话开始先运行 `bash scripts/bootstrap-agent.sh --apply --local`（幂等，启用 `.githooks`；Claude Code / WorkBuddy 会自动执行）。
 每次 AI 会话结束前，写 `sdlc/session-log/<YYYYMMDD-HHMM>.md`：
 - 本次要做什么（人的指令摘要）
 - AI 实际做了什么（关键改动）

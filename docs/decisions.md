@@ -18,7 +18,7 @@
 - 原型中没用的文件要删除，缺失内容按需求补齐。
 
 ### 2.2 多 AI Agent 支持
-- 支持 **Codex、DeepSeek Harness、opencode、Claude Code** 等；一套规范源 + 按 agent 适配。
+- 支持 **Codex、DeepSeek Harness、opencode、Claude Code、WorkBuddy/CodeBuddy** 等；一套规范源 + 按 agent 适配。
 
 ### 2.3 技术栈（硬性）
 - Spring Cloud **2025.1.5** + Spring Boot **4.1.5**（实际不存在→4.1.3，D7）+ **JDK 21**。
@@ -72,7 +72,7 @@
 | D5 | 蒸馏生效 | **歧义人工，否则自动**（服务内；项目级 pack 见 D19） |
 | D6 | 同步方向 | **客户端 push 报告 + 管理仓下发 cognition pack** |
 | D7 | 版本修正 | Spring Boot **4.1.3**、Cloud **2025.1.5**、JDK 21 |
-| D8 | 多 Agent 规范源 | `.agents/skills/` 规范源；`.claude/skills/` 生成副本；`validate-skills.sh` 校验 |
+| D8 | 多 Agent 规范源 | `.agents/skills/` 规范源；`.claude/skills/` 与 `.codebuddy/skills/` 生成副本；子代理镜像到 `.codebuddy/agents/`；`validate-skills.sh` 校验 |
 | D9 | 采集分工 | **facts 100% 确定性**；`candidateKnowledge` 仅 AI 摘要且**强制 evidenceRef**；`review.status` 确定性规则判定 |
 | D10 | 报告幂等 | 幂等键 = **`toSha`** |
 | D11 | schemas 去留 | **保留**，升级为正式契约（`sync/schemas/`）；`validate-project` 用 stdlib 子集校验，控制平面 `validate.yml` 在 CI 执行 |
@@ -97,6 +97,7 @@
 | **D30** | **工具收敛** | `sdlc <domain> <action>` 为统一入口；单脚本保留为内部实现/兼容入口 |
 | **D31** | **Eval/行为 harness** | 固定 20–50 个真实任务 + 基线报告；flaky/覆盖率/可选变异；测试/lint 防弱化需显式批准 |
 | **D32** | **推送策略** | 非 `release*` 分支允许 agent 直推（含 `main`/`master`），推送前必须通过本仓验证；`release*` 必须走 PR；force push / 删除远端分支 / `--no-verify` 仍需人类短时 token；`SDL_PUSH_REQUIRE_APPROVAL=1` 可恢复全量审批 |
+| **D33** | **WorkBuddy/CodeBuddy 适配** | 项目配置 `.codebuddy/`；`CODEBUDDY.md` 指针到 `AGENTS.md`；skills/agents 镜像；hooks 在 `.codebuddy/settings.json`（事件/payload 与 Claude 兼容，`CODEBUDDY_PROJECT_DIR`）；CLI `codebuddy -p`；doctor/bootstrap/evals/CI/文档同步 |
 
 ---
 

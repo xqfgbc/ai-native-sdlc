@@ -61,6 +61,8 @@ bash scripts/analyze-reports.sh .
 - 新 clone 的首个 Claude Code 会话会自动运行 `scripts/bootstrap-agent.sh --apply --local`（启用 hooks、
   写本机 profile、跑 doctor）；其他 agent 按 `AGENTS.md` 会话协议第 0 步执行一次（幂等）。
   任何平台接入后先看 `scripts/agent-doctor.sh --json` 的 `level` 与 `required`。
+- WorkBuddy/CodeBuddy 读 `CODEBUDDY.md`（指向 `AGENTS.md`）；skills/agents 镜像在 `.codebuddy/`，
+  由 `bootstrap-agent.sh` / `sync-guardrails.sh` 维护。
 - 生成项目/服务仓用 `scripts/new-*.sh`，不要手写模块；仓库命名规则由生成器强制。
 - 改完必跑：`bash scripts/selftest.sh`、`./scripts/validate-skills.sh`、`bash -n scripts/*.sh hooks/*.sh`。
 - 提交信息遵循 `AGENTS.md §6`；`pre-commit`、`commit-msg`、`pre-push` 会强制 secret/路径/Boot4、

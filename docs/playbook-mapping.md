@@ -12,7 +12,7 @@
 | 遗留系统 / source of truth | 3 Build | `DESIGN.md` §3（仓库即真相源） |
 | CLAUDE.md | 3 Build | `CLAUDE.md` + `AGENTS.md`（命令、约定、常见错、验证） |
 | 技能即组织知识 | 3 Build | `.agents/skills/*`（31 个，规范源）+ 各 agent 适配 |
-| Hooks 作为构建护栏 | 3 Build | `hooks/protect-paths.sh`、`hooks/no-secrets.sh` + `.claude/.codex/.opencode` 接线 |
+| Hooks 作为构建护栏 | 3 Build | `hooks/protect-paths.sh`、`hooks/no-secrets.sh` + `.claude/.codex/.opencode/.codebuddy` 接线 |
 | 并行会话与子代理 | 3 Build | worktrees；`verifier`、`security-auditor`、`scanner` 等子代理 |
 | 给 agent 反馈循环 | 4 Test | `verify-work` 技能；`scripts/app-verify.sh`；`hooks/test-freeze.sh` |
 | CI 中的持续评测 | 4 Test | `evals/run.py`（多 agent）、`evals/tasks/`、`.github/workflows/agent-evals.yml` |
@@ -20,7 +20,7 @@
 | 处理评审反馈 | 5 Deploy | `review-triage` 技能（接受/部分/拒绝/延后，均给理由） |
 | 工作分解 | 2/3 Build | `architect` 子代理 + `implementation-plan` 技能 |
 | Hooks 作为审批门 | 5 Deploy | `hooks/production-gate.sh`（`RELEASE_APPROVAL`） |
-| 托管设置（受监管企业） | 5 Deploy | `.claude/settings.json` 的 deny/allow 基线；可扩展为 managed settings |
+| 托管设置（受监管企业） | 5 Deploy | `.claude/settings.json` / `.codebuddy/settings.json` 的 hooks/deny 基线；可扩展为 managed settings |
 | CI/CD 与部署 | 5 Deploy | 服务仓 `.github/workflows/collect.yml`、管理仓 `analyze-reports.yml`；`gitops-deploy` 技能 |
 | 闭环 | 6 Maintain | `incident-to-intent` 技能；`config/bands.yaml`；`docs/runbook-rollback-deploy.md` |
 | 值班（渠道接入） | 6 Maintain | 进入 `incident-to-intent`（Slack/MCP 接线因组织而异） |

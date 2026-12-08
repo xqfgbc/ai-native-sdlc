@@ -23,7 +23,7 @@ bash scripts/app-verify.sh smoke   # 前端当前只返回提示，不探活
 
 ## AI 如何使用本项目
 
-1. **开工前**：读 `AGENTS.md`；新 clone 首个会话自动运行 `scripts/bootstrap-agent.sh --apply --local`，其他 agent 见第 0 步。
+1. **开工前**：读 `AGENTS.md`；新 clone 首个会话（Claude Code / WorkBuddy）自动运行 `scripts/bootstrap-agent.sh --apply --local`，其他 agent 见第 0 步。
 2. **变更循环**：`intent → spec → plan → build → test → deploy → maintain`；没有接受的 plan 不写代码。
 3. **UI 变更记录**：在报告/会话日志里写清改了哪些页面与组件、视觉与交互影响、可访问性检查结果。
 4. **验证与提交**：`npm run test && npm run build`（或 `bash scripts/app-verify.sh all`）；

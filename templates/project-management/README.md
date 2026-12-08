@@ -98,7 +98,7 @@ bash scripts/local-cognition-report.sh . --json   # 覆盖率/stale/提升候选
 ### 认知如何到达 AI
 
 签核后的 active 条目会在 `sync-cognition.sh` 时渲染进服务仓的 `CLAUDE.md` / `AGENTS.md`
-（managed block，勿手改），并在 Claude Code 会话开始时由 `hooks/cognition-context.sh` 注入上下文；
+（managed block，勿手改），并在 Claude Code / WorkBuddy 会话开始时由 `hooks/cognition-context.sh` 注入上下文；
 Agent 也可随时查询：
 
 ```bash
@@ -155,7 +155,7 @@ bash scripts/review-proposals.sh stats
 
 ## AI 如何使用本项目
 
-1. **开工前**：读 `AGENTS.md` + `loop/README.md`；新 clone 首个会话自动运行 `scripts/bootstrap-agent.sh --apply --local`，
+1. **开工前**：读 `AGENTS.md` + `loop/README.md`；新 clone 首个会话（Claude Code / WorkBuddy）自动运行 `scripts/bootstrap-agent.sh --apply --local`，
    其他 agent 按 `AGENTS.md` 第 0 步手动执行。
 2. **外环流程**：`00 constitution → 01 intent → 02 spec → 03 plan → 04 build → 05 test → 06 deploy → 07 maintain`；
    产物进 `loop/<阶段>/`，状态 `draft → accepted`，每阶段的人类门禁不可跳过。

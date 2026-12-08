@@ -1,6 +1,6 @@
 # CLAUDE.md — {{SERVICE}}（{{TYPE}}）
 
-> 完整规则见 `AGENTS.md`。本文件是 Claude Code 的快速入口。
+> 完整规则见 `AGENTS.md`。本文件是 Claude Code 的快速入口；WorkBuddy/CodeBuddy 读 `CODEBUDDY.md`（指向 `AGENTS.md`）。
 
 ## 提交信息（硬规则）
 
@@ -10,7 +10,7 @@
 
 ## 开工
 
-1. 读 `AGENTS.md`；新 clone 的首个会话会自动执行 `scripts/bootstrap-agent.sh --apply --local`（其他 agent 见 AGENTS 第 0 步）。
+1. 读 `AGENTS.md`；新 clone 的首个会话（Claude Code / WorkBuddy）会自动执行 `scripts/bootstrap-agent.sh --apply --local`（其他 agent 见 AGENTS 第 0 步）。
 2. 按需加载 `.agents/skills/` 技能；没有接受的 plan 不写代码。
 3. 改完先验证：`bash scripts/app-verify.sh all`（itest 需 Docker/Podman），把输出贴进结果。
 4. **推送**：非 `release*` 分支可直推（含 `main`/`master`），推送前会先跑本仓验证；`release*` 必须走 PR；force/删除/`--no-verify` 需人类审批。

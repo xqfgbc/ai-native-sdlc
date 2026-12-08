@@ -7,7 +7,7 @@
 ## 组成
 
 1. **固定 eval 任务集**：`evals/tasks/*.md`，20–50 个真实任务；每个带 prompt、category、risk、model_tier、verify。
-2. **基线报告**：`python3 evals/run.py --agent claude --report evals/baseline/<date>.json`；
+2. **基线报告**：`python3 evals/run.py --agent <claude|codex|opencode|dsh|workbuddy> --report evals/baseline/<date>.json`；
    harness 变更前后比较首次通过率、耗时、成本。
 3. **行为测试**：高风险路径使用 approved fixtures（`src/itest/resources/fixtures/`），
    先让行为测试失败，再修实现。

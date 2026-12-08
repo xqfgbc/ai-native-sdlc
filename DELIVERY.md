@@ -109,6 +109,7 @@ research/                              上游研究（playbook、Spring 坑、Gi
 | 平台就绪 C0-C5 + live probe | `agent-doctor.py/.sh`、`bootstrap-agent.sh`、`config/agent-platforms.json` | selftest + `agent-compat.yml` |
 | 文档链接检查 | `link-check.py/.sh` | selftest + `agent-compat.yml` |
 | 环境依赖预检 | `preflight.sh` | selftest / `agent-doctor` |
+| WorkBuddy/CodeBuddy 适配 | `CODEBUDDY.md`、`.codebuddy/settings.json`、`.codebuddy/skills` + `agents` | selftest + `agent-compat.yml` |
 | Eval 任务集 + 基线报告 | `evals/tasks/*.md`、`evals/run.py --report` | verify-only 21 tasks |
 | 行为 harness（flaky/覆盖率/测试防弱化） | `test-quality.sh`、`test-weakening-guard.sh`、fixtures | selftest |
 

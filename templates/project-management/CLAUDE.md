@@ -1,6 +1,6 @@
 # CLAUDE.md — {{PROJECT}} 项目管理仓（快速参考）
 
-> 完整规则见 `AGENTS.md`。本文件是 Claude Code / 其他 agent 的快速入口。
+> 完整规则见 `AGENTS.md`。本文件是 Claude Code / 其他 agent 的快速入口；WorkBuddy/CodeBuddy 读 `CODEBUDDY.md`（指向 `AGENTS.md`）。
 
 ## 这是什么
 项目控制平面 + 实时 wiki：`loop/`（外环 SDLC）、`execution/`（内环事实）、`knowledge/`（沉淀环）、`wiki/`（生成视图）。

@@ -22,7 +22,8 @@
 
 - 看到 skill 里有大段命令 → 抽成 `scripts/<tool>.sh`，skill 只写 `bash scripts/<tool>.sh <cmd>`。
 - 命令索引见 `scripts/README.md`。
-- skill 改动后跑 `scripts/sync-agent-adapters.sh` + `scripts/validate-skills.sh`。
+- skill 改动后跑 `scripts/sync-agent-adapters.sh` + `scripts/validate-skills.sh`；它会同步 `.claude/skills`、
+  `.codebuddy/skills`，并把 `.claude/agents` 镜像到 `.codebuddy/agents`。
 
 ## 反模式
 

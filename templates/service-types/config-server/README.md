@@ -21,7 +21,7 @@ bash scripts/app-verify.sh smoke                    # 未提供 local profile，
 
 ## AI 如何使用本项目
 
-1. **开工前**：读 `AGENTS.md`；新 clone 首个会话自动运行 `scripts/bootstrap-agent.sh --apply --local`，其他 agent 见第 0 步。
+1. **开工前**：读 `AGENTS.md`；新 clone 首个会话（Claude Code / WorkBuddy）自动运行 `scripts/bootstrap-agent.sh --apply --local`，其他 agent 见第 0 步。
 2. **变更循环**：`intent → spec → plan → build → test → deploy → maintain`；没有接受的 plan 不写代码。
 3. **职责边界**：本仓只改配置分发能力（后端、安全、刷新策略）。具体配置值写到
    `configuration-data` 仓；生产配置变更需要发布经理授权。
