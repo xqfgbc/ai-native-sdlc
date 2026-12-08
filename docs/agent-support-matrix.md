@@ -55,7 +55,8 @@ CLI 缺失时标 `degraded`，不会伪造 C5。
      所有 hook 通过 `hooks/hook-input.sh` 解析事件；平台命令必须带 `SDL_AGENT_EVENT=1`，
      agent 模式下缺字段即 exit 2（fail-closed）。`permission-gate.sh` 做三档权限；
      `cognition-context.sh` 在 SessionStart 注入 S1/S2/MEMORY/HANDOFF；
-     Agent push 需要人类 `push-approval` token（opencode 仍直接 deny push）。
+     Agent 可直推非 `release*` 分支（推送前跑本仓验证）；`release*` 走 PR；
+     force/删除/`--no-verify` 仍需人类 `push-approval` token（opencode policies 也拒绝这些变体）。
   3. CI 镜像（`.github/workflows/framework-selftest.yml`）—— 权威门禁。
 
 ## 无头调用（CI / evals / 维护循环）

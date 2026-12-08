@@ -37,7 +37,9 @@ SessionStart hook 自动执行，其他 agent 见 `AGENTS.md` 会话协议第 0 
 - `pre-push` → 只有 `release*` 分支必须走 PR；其他分支（含 `main/master`）可直推，但推送前必须跑本仓验证：
   服务仓 `app-verify build+test+lint`、控制平面仓 `validate-project`（有 `gates/strict` 时加 `--strict`）、
   框架仓 `selftest`；同时校验变更范围（`change.sh --range`）和修复任务的`红测`证据（`red-check.sh`）。
-  Agent 推送（`SDL_AGENT_CONTEXT=1`）还需要人类签发的 `push-approval` token（repo/branch/HEAD 绑定、短时）。
+  Agent 可直推非 `release*` 分支（推送前仍跑本仓验证）；`release*` 必须走 PR；
+  force/删除/`--no-verify` 仍需人类 `push-approval` token。设置 `SDL_PUSH_REQUIRE_APPROVAL=1`
+  可让仓库恢复“每次 push 都要 token”的严格模式。
   验证结果写入 `.sdlc/verify/<HEAD>.json` 并随 collect 上报；跳过验证必须 `SDL_SKIP_VERIFY=1` +
   `SDL_SKIP_REASON=<why>`。
 

@@ -11,7 +11,8 @@
       "bash scripts/*", "python3 scripts/*", "bash .githooks/*", "bash hooks/*"
     ],
     "ask": [
-      "git push*", "git push --force*",
+      "git push --force*", "git push * --force*", "git push -f*", "git push * -f*",
+      "git push --delete*", "git push * --delete*",
       "npm install*", "npm ci*", "pnpm install*", "yarn install*",
       "pip install*", "poetry add*", "uv add*",
       "docker *", "podman *", "kubectl *", "helm *", "flux *",
@@ -21,6 +22,7 @@
     "never": [
       "sudo *", "rm -rf /", "rm -rf /*", "chmod 777 *",
       "*approve-push*", "*push-secret*", "*push-approval*",
+      "*--no-verify*",
       "curl * | bash*", "wget * | bash*"
     ]
   },

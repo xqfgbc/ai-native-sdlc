@@ -17,7 +17,7 @@ AI-Native SDLC 的**工厂/模板仓**，生成项目仓与服务仓，不承载
 
 ## 框架仓验证（根目录没有 Gradle 工程）
 
-- `bash scripts/selftest.sh` —— 应 **309 项全绿**
+- `bash scripts/selftest.sh` —— 应 **312 项全绿**
 - `bash scripts/agent-doctor.sh --json` —— 平台能力自检（C0-C5；`required` 未达标 exit 1）
 - `bash scripts/link-check.sh` —— Markdown 相对链接检查
 - `bash scripts/preflight.sh` —— 环境依赖（bash/git/jq/python3/java/容器）
@@ -105,7 +105,8 @@ AI-Native SDLC 的**工厂/模板仓**，生成项目仓与服务仓，不承载
 - API 契约：`bash scripts/api-contract.sh validate/approve/verify`（OpenAPI 3.1 + 审批 SHA）
 - QA-lite：`bash scripts/acceptance.sh add/check --task <task>`（AC/结果/证据绑定 digest）
 - Bug 生命周期：`bash scripts/bug.sh create/start/red/fix/retest/close`（`sdlc/bugs/<id>/bug.json`）
-- 权限/推送：`sdlc/permissions.json`；Agent push 需人类 `bash scripts/push-approval.sh approve --owner <name>`
+- 权限/推送：`sdlc/permissions.json`；Agent 可直推非 `release*` 分支（推送前跑本仓验证），`release*` 走 PR；
+  force/删除/`--no-verify` 需人类 `bash scripts/push-approval.sh approve --owner <name>`
 - 上下文治理：`bash scripts/context-audit.sh . --strict --json`（registry/优先级/TTL/trust/contextHash）
 - Harness 记分卡：`bash scripts/harness-score.sh . --json` / `--markdown`（首次通过率/耗时/门禁失败/成本）
 - 棘轮：`bash scripts/ratchet.sh . capture --stage ... --command ... --log ...` / `report --json`（originFailure/复发）

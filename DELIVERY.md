@@ -94,7 +94,7 @@ research/                              上游研究（playbook、Spring 坑、Gi
 | QA-lite 验收证据 | `acceptance.py/.sh`、`sdlc accept` | selftest |
 | OpenAPI 3.1 契约 + 人工审批 SHA | `api-contract.py/.sh`、`sdlc api` | selftest |
 | Bug 生命周期 + 红测/复测 + 后续 bug | `bug.py/.sh`、`sdlc bug` | selftest |
-| 三档权限 + 人类 push 审批 token | `permission-gate.sh`、`push-approval.py/.sh` | selftest |
+| 三档权限：非 `release*` 可直推；force/`--no-verify` 仍需人类审批 token | `permission-gate.sh`、`push-approval.py/.sh` | selftest |
 | 上下文注册表 / owner / 优先级 / TTL / contextHash | `context-audit.py/.sh`、`sdlc context` | selftest |
 | Harness 记分卡 | `harness-score.py/.sh`、`wiki/harness.md` | selftest |
 | 失败→规则棘轮（originFailure/复发候选退役） | `ratchet.py/.sh`、`sdlc cognition` | selftest |
@@ -107,8 +107,8 @@ research/                              上游研究（playbook、Spring 坑、Gi
 
 ```bash
 $ bash scripts/selftest.sh
-... 309 项 PASS ...
-selftest: 309 passed, 0 failed
+... 312 项 PASS ...
+selftest: 312 passed, 0 failed
 
 $ ./scripts/validate-skills.sh
 validate-skills: OK (31 skills, 8 agents)
@@ -270,7 +270,7 @@ bash scripts/validate-project.sh .
 | 交叉评审 | reviewer 与 writer 可用不同模型族（D20），共模盲区已知限制 |
 | 执行证据 | agent-run 基线/范围/红测/final digest + review/acceptance/API 审批（D24） |
 | 上下文治理 | registry + owner/优先级/TTL/trust + contextHash；冲突按阶梯 fail closed（D25） |
-| 权限/审批 | 三档 always/ask/never；Agent push 需人类短时 token；不提供沙箱（D26） |
+| 权限/审批 | 三档 always/ask/never；非 `release*` agent 可直推，`release*` 走 PR；force/删除/`--no-verify` 需人类短时 token；不提供沙箱（D26/D32） |
 | Harness 度量 | agent-run/collect metrics + harness-score；unknown 不当 0（D27） |
 | 棘轮 | 失败→proposed 规则（originFailure）；复发→candidate-retire（D28） |
 | 统一认知 | 一个 CognitionEntry（scope=service/project）；HANDOFF 纯文件（D29） |
@@ -323,7 +323,7 @@ bash scripts/validate-project.sh .
 ## 13. 现在怎么用（端到端一次跑通）
 
 ```bash
-# 0) 框架自检（应 309 项全绿）
+# 0) 框架自检（应 312 项全绿）
 bash scripts/selftest.sh
 
 # 1) 生成项目 + 服务

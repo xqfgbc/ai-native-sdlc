@@ -3,9 +3,11 @@
 # hooks/permission-gate.sh — three-tier command policy for agent Bash calls.
 #
 # Policy: sdlc/permissions.json (service) or config/permissions.json (framework).
-# Tiers: always -> allow, ask -> require a human (git push may use a signed
-# push-approval token), never -> block. Read-only/verification commands stay
-# frictionless; package install, deploy, cloud and push actions are gated.
+# Tiers: always -> allow, ask -> require a human (force/delete pushes may use a
+# signed push-approval token), never -> block. Normal pushes to non-release
+# branches are allowed; release* is blocked by the git pre-push hook (PR only).
+# Read-only/verification commands stay frictionless; package install, deploy,
+# cloud and destructive push actions are gated.
 #
 # PreToolUse (Bash) hook for Claude Code / Codex. Exit 2 blocks the action.
 set -uo pipefail
@@ -49,7 +51,7 @@ if matches "$(tier ask)" "$cmd"; then
          && bash "$root/scripts/push-approval.sh" verify --quiet >/dev/null 2>&1; then
         exit 0
       fi
-      echo "permission-gate: git push needs a human approval token; ask the human to run scripts/push-approval.sh approve --owner <name>" >&2
+      echo "permission-gate: force/delete push needs a human approval token; ask the human to run scripts/push-approval.sh approve --owner <name>" >&2
       exit 2
       ;;
     *)

@@ -1094,11 +1094,20 @@ fi
 # Refresh a valid token for the gate tests.
 ( cd "$SVC" && HOME="$WORK/push-home" bash scripts/push-approval.sh approve --owner tester --ttl 120 --json > "$WORK/push-approval.json" )
 push_token="$(jq -r '.token' "$WORK/push-approval.json")"
-gate_rc=0
-( cd "$SVC" && HOME="$WORK/push-home-empty" bash hooks/permission-gate.sh <<< '{"tool_input":{"command":"git push origin master"}}' >/dev/null 2>&1 ) || gate_rc=$?
-[ "$gate_rc" -eq 2 ] && ok "permission-gate blocks an unapproved push" || bad "gate unapproved push"
-( cd "$SVC" && HOME="$WORK/push-home" SDL_PUSH_APPROVAL="$push_token" bash hooks/permission-gate.sh <<< '{"tool_input":{"command":"git push origin master"}}' >/dev/null 2>&1 ) \
-  && ok "permission-gate allows an approved push" || bad "gate approved push"
+( cd "$SVC" && HOME="$WORK/push-home-empty" bash hooks/permission-gate.sh <<< '{"tool_input":{"command":"git push origin master"}}' >/dev/null 2>&1 ) \
+  && ok "permission-gate allows a non-release push without approval" || bad "gate non-release push"
+if ( cd "$SVC" && HOME="$WORK/push-home-empty" bash hooks/permission-gate.sh <<< '{"tool_input":{"command":"git push --force origin master"}}' >/dev/null 2>&1 ); then
+  bad "permission-gate blocks an unapproved force push"
+else
+  ok "permission-gate blocks an unapproved force push"
+fi
+( cd "$SVC" && HOME="$WORK/push-home" SDL_PUSH_APPROVAL="$push_token" bash hooks/permission-gate.sh <<< '{"tool_input":{"command":"git push --force origin master"}}' >/dev/null 2>&1 ) \
+  && ok "permission-gate allows an approved force push" || bad "gate approved force push"
+if ( cd "$SVC" && HOME="$WORK/push-home-empty" bash hooks/permission-gate.sh <<< '{"tool_input":{"command":"git push origin master --no-verify"}}' >/dev/null 2>&1 ); then
+  bad "permission-gate blocks --no-verify pushes"
+else
+  ok "permission-gate blocks --no-verify pushes"
+fi
 ( cd "$SVC" && bash hooks/permission-gate.sh <<< '{"tool_input":{"command":"ls -la"}}' >/dev/null 2>&1 ) \
   && ok "permission-gate allows read-only commands" || bad "gate read-only"
 if ( cd "$SVC" && bash hooks/permission-gate.sh <<< '{"tool_input":{"command":"npm install left-pad"}}' >/dev/null 2>&1 ); then
@@ -1120,13 +1129,15 @@ cp "$ROOT/scripts/push-approval.sh" "$ROOT/scripts/push-approval.py" "$PA/script
   && echo init > README.md && git add -A && git commit -qm init )
 ( cd "$PA" && HOME="$WORK/push-home" bash scripts/push-approval.sh approve --owner tester --ttl 120 --json > "$WORK/pa-token.json" )
 pa_token="$(jq -r '.token' "$WORK/pa-token.json")"
-( cd "$PA" && HOME="$WORK/push-home" SDL_PUSH_APPROVAL="$pa_token" SDL_AGENT_CONTEXT=1 SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest bash .githooks/pre-push >/dev/null 2>&1 ) \
-  && ok "pre-push allows an agent with approval" || bad "pre-push agent approval"
-if ( cd "$PA" && HOME="$WORK/push-home-empty" SDL_AGENT_CONTEXT=1 SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest bash .githooks/pre-push >/dev/null 2>&1 ); then
-  bad "pre-push blocks an agent without approval"
+( cd "$PA" && HOME="$WORK/push-home-empty" SDL_AGENT_CONTEXT=1 SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest bash .githooks/pre-push >/dev/null 2>&1 ) \
+  && ok "pre-push allows an agent non-release push without approval" || bad "pre-push agent non-release"
+if ( cd "$PA" && HOME="$WORK/push-home-empty" SDL_AGENT_CONTEXT=1 SDL_PUSH_REQUIRE_APPROVAL=1 SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest bash .githooks/pre-push >/dev/null 2>&1 ); then
+  bad "SDL_PUSH_REQUIRE_APPROVAL=1 blocks an unapproved agent push"
 else
-  ok "pre-push blocks an agent without approval"
+  ok "SDL_PUSH_REQUIRE_APPROVAL=1 blocks an unapproved agent push"
 fi
+( cd "$PA" && HOME="$WORK/push-home" SDL_PUSH_APPROVAL="$pa_token" SDL_AGENT_CONTEXT=1 SDL_PUSH_REQUIRE_APPROVAL=1 SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest bash .githooks/pre-push >/dev/null 2>&1 ) \
+  && ok "SDL_PUSH_REQUIRE_APPROVAL=1 allows an approved agent push" || bad "pre-push opt-in approval"
 ( cd "$PA" && HOME="$WORK/push-home-empty" SDL_SKIP_VERIFY=1 SDL_SKIP_REASON=selftest bash .githooks/pre-push >/dev/null 2>&1 ) \
   && ok "pre-push keeps human terminals working" || bad "pre-push human"
 

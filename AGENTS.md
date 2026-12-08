@@ -70,10 +70,12 @@ DeepSeek Harness，或任何遵守 `AGENTS.md` 的 agent。它定义你要跑的
   旧脚本保留为内部实现与兼容入口。
 - 认知模型只有一种：CognitionEntry（`scope=service|project`、type、status、owner、TTL）；MEMORY 是 active
   lesson/context 的渲染；HANDOFF 是纯任务文件，不评审、不下发。
-- 权限三档：`always`（读/测/构建）可直接做；`ask`（安装/推送/部署/云）必须由人执行或人类签发审批；
-  `never`（sudo、破坏性删除、读取 push secret）禁止。策略见 `config/permissions.json`。
-- Agent 不得自行 push；需要时请人类在独立终端运行 `scripts/push-approval.sh approve --owner <name>`，
-  不要自行生成/伪造审批 token。
+- 权限三档：`always`（读/测/构建/普通 push）可直接做；`ask`（force/delete push、安装/部署/云）
+  必须由人执行或人类签发审批；`never`（sudo、破坏性删除、`--no-verify`、读取 push secret）禁止。
+  策略见 `config/permissions.json`。
+- Agent 可直推非 `release*` 分支（含 `main`/`master`），推送前必须通过本仓验证；`release*` 必须走 PR。
+  force push、删除远端分支、`--no-verify` 仍需人类在独立终端运行
+  `scripts/push-approval.sh approve --owner <name>`；不要自行生成/伪造审批 token。
 
 ---
 
@@ -166,7 +168,8 @@ Codex、opencode、DeepSeek Harness 原生读取；`.claude/skills/<name>/` 是�
   （`release*` 必须走 PR；其余分支可直推，但推送前跑变更范围、红测证据与本仓验证，结果写
   `.sdlc/verify/<HEAD>.json`）。跳过验证必须 `SDL_SKIP_VERIFY=1` + `SDL_SKIP_REASON`；
   `--no-verify` 只有人类明确批准时才可用。
-- **Agent 不自行 push**：推送前必须由人确认（含服务仓）；推送以远端为准交接。
+- **Agent 可直推非 `release*` 分支**（含 `main`/`master`），推送前必须通过本仓验证；`release*` 必须走 PR；
+  force push / 删除远端分支 / `--no-verify` 仍需人类批准；推送后以远端为准交接。
 
 ---
 

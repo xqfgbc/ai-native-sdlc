@@ -90,12 +90,13 @@
 | **D23** | **迁移版本** | Flyway 迁移用 `Vyyyy_MM_dd_HH_mm__Description.sql`，描述风格仅作建议，开启 `out-of-order`；已应用文件不可变 |
 | **D24** | **交付执行证据** | agent-run（基线/范围/红测/final digest）+ review PASS + acceptance + API 审批；final 后改代码即失效 |
 | **D25** | **上下文治理** | `context-registry` 记录 owner/scope/precedence/load/TTL/trust/redaction；`contextHash` 写入 task report；冲突按阶梯 fail closed |
-| **D26** | **权限与审批** | Bash 三档 always/ask/never；Agent push 需人类签发 repo/branch/HEAD 绑定短时 token；不提供运行时沙箱 |
+| **D26** | **权限与审批** | Bash 三档 always/ask/never；Agent push 默认需人类签发 repo/branch/HEAD 绑定短时 token（D32 放宽非 `release*` 分支）；不提供运行时沙箱 |
 | **D27** | **Harness 度量** | agent-run/collect 产 metrics；`harness-score` 出首次通过率/耗时/门禁失败/contextVersion；unknown 不当 0 |
 | **D28** | **棘轮** | 失败日志 → proposed 规则（originFailure）；缺来源标黄；激活后原失败复发 → candidate-retire |
 | **D29** | **统一认知** | 只有一个 CognitionEntry：scope=service(S1)/project(S2)；MEMORY 是 active lesson/context 的渲染；HANDOFF 是纯文件，不评审/不下发 |
 | **D30** | **工具收敛** | `sdlc <domain> <action>` 为统一入口；单脚本保留为内部实现/兼容入口 |
 | **D31** | **Eval/行为 harness** | 固定 20–50 个真实任务 + 基线报告；flaky/覆盖率/可选变异；测试/lint 防弱化需显式批准 |
+| **D32** | **推送策略** | 非 `release*` 分支允许 agent 直推（含 `main`/`master`），推送前必须通过本仓验证；`release*` 必须走 PR；force push / 删除远端分支 / `--no-verify` 仍需人类短时 token；`SDL_PUSH_REQUIRE_APPROVAL=1` 可恢复全量审批 |
 
 ---
 

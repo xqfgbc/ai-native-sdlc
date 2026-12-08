@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Human approval token for git push.
+"""Human approval token for gated pushes.
 
-An agent may prepare a push, but a human must approve the exact repository,
-branch and HEAD. The token is HMAC-signed, short-lived and one repository only.
-The human runs `approve` in their own terminal; agents are blocked from running
-it by the permission gate.
+Agents may push non-release branches directly. A token is required for
+force/delete/--no-verify pushes, and for repos that set
+SDL_PUSH_REQUIRE_APPROVAL=1. The token is HMAC-signed, short-lived and one
+repository only. The human runs `approve` in their own terminal; agents are
+blocked from running it by the permission gate.
 
 Usage:
   scripts/push-approval.sh approve --owner <name> [--ttl 900] [--json]
